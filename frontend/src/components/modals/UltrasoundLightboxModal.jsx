@@ -7,7 +7,8 @@ import {
   PlusCircle,
   ZoomIn,
   Sun,
-  Contrast
+  Contrast,
+  Check
 } from 'lucide-react';
 
 export const ORGAOS_PRE_SELECAO = [
@@ -37,15 +38,12 @@ export default function UltrasoundLightboxModal({
   const [zoom, setZoom] = useState(100);
   const [brightness, setBrightness] = useState(100);
   const [contrast, setContrast] = useState(100);
-  const [trackOffsetPct, setTrackOffsetPct] = useState(-100);
   const [dragDeltaPx, setDragDeltaPx] = useState(0);
-  const [isAnimating, setIsAnimating] = useState(false);
-  const [overridePrevSrc, setOverridePrevSrc] = useState(null);
-  const [overrideNextSrc, setOverrideNextSrc] = useState(null);
+  const [isDragging, setIsDragging] = useState(false);
 
   const viewportRef = useRef(null);
   const dragRef = useRef({ active: false, startX: 0, deltaX: 0 });
-  const animTimerRef = useRef(null);
+  const thumbRefs = useRef({});
 
   const currentIdx = images.findIndex((img) => img.id === activeImageId);
   const currentImg = currentIdx >= 0 ? images[currentIdx] : null;
@@ -56,48 +54,33 @@ export default function UltrasoundLightboxModal({
     setContrast(100);
   }, []);
 
+  // Auto-centraliza a miniatura ativa na barra inferior (igual Vetaro Studio)
   useEffect(() => {
-    return () => {
-      if (animTimerRef.current) clearTimeout(animTimerRef.current);
-    };
-  }, []);
+    if (!activeImageId) return;
+    const el = thumbRefs.current[activeImageId];
+    if (el && typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }
+  }, [activeImageId]);
 
-  const slideToIndex = useCallback(
-    (targetIdx, direction) => {
-      if (isAnimating || images.length <= 1 || targetIdx < 0 || targetIdx >= images.length) return;
-      const targetImg = images[targetIdx];
-      if (!targetImg || targetImg.id === activeImageId) return;
-
-      if (direction > 0) {
-        setOverrideNextSrc(targetImg.previewUrl);
-      } else {
-        setOverridePrevSrc(targetImg.previewUrl);
-      }
-
-      setIsAnimating(true);
-      setDragDeltaPx(0);
-      setTrackOffsetPct(direction > 0 ? -200 : 0);
-
-      if (animTimerRef.current) clearTimeout(animTimerRef.current);
-      animTimerRef.current = setTimeout(() => {
-        onSelectActiveId(targetImg.id);
-        resetFilters();
-        setIsAnimating(false);
-        setTrackOffsetPct(-100);
-        setOverridePrevSrc(null);
-        setOverrideNextSrc(null);
-      }, 275);
+  const goToIndex = useCallback(
+    (targetIdx) => {
+      if (images.length <= 1) return;
+      const wrapped = ((targetIdx % images.length) + images.length) % images.length;
+      const target = images[wrapped];
+      if (!target || target.id === activeImageId) return;
+      onSelectActiveId(target.id);
+      resetFilters();
     },
-    [isAnimating, images, activeImageId, onSelectActiveId, resetFilters]
+    [images, activeImageId, onSelectActiveId, resetFilters]
   );
 
   const navigateDelta = useCallback(
     (delta) => {
       if (currentIdx < 0 || images.length <= 1) return;
-      const nextIdx = (currentIdx + delta + images.length) % images.length;
-      slideToIndex(nextIdx, delta >= 0 ? 1 : -1);
+      goToIndex(currentIdx + delta);
     },
-    [currentIdx, images.length, slideToIndex]
+    [currentIdx, images.length, goToIndex]
   );
 
   useEffect(() => {
@@ -123,12 +106,11 @@ export default function UltrasoundLightboxModal({
 
   const selectedImages = images.filter((i) => i.selected);
   const selectedOrder = selectedImages.findIndex((i) => i.id === currentImg.id) + 1;
-  const prevImg = images[(currentIdx - 1 + images.length) % images.length];
-  const nextImg = images[(currentIdx + 1) % images.length];
 
   const handlePointerDown = (e) => {
-    if (isAnimating || e.target.closest('button') || zoom > 105 || images.length <= 1) return;
+    if (e.target.closest('button') || zoom > 105 || images.length <= 1) return;
     dragRef.current = { active: true, startX: e.clientX, deltaX: 0 };
+    setIsDragging(true);
     if (viewportRef.current?.setPointerCapture) {
       try {
         viewportRef.current.setPointerCapture(e.pointerId);
@@ -140,7 +122,7 @@ export default function UltrasoundLightboxModal({
     if (!dragRef.current.active) return;
     const width = viewportRef.current?.clientWidth || 360;
     const rawDelta = e.clientX - dragRef.current.startX;
-    const clamped = Math.max(-width * 0.95, Math.min(width * 0.95, rawDelta));
+    const clamped = Math.max(-width * 0.9, Math.min(width * 0.9, rawDelta));
     dragRef.current.deltaX = clamped;
     setDragDeltaPx(clamped);
   };
@@ -149,28 +131,19 @@ export default function UltrasoundLightboxModal({
     if (!dragRef.current.active) return;
     const deltaX = dragRef.current.deltaX;
     dragRef.current.active = false;
+    setIsDragging(false);
+    setDragDeltaPx(0);
+
     const width = viewportRef.current?.clientWidth || 360;
-    const threshold = Math.min(72, width * 0.16);
+    const threshold = Math.min(72, width * 0.14);
     if (deltaX <= -threshold) {
       navigateDelta(1);
     } else if (deltaX >= threshold) {
       navigateDelta(-1);
-    } else {
-      setDragDeltaPx(0);
     }
   };
 
-  const trackTransform =
-    dragDeltaPx !== 0
-      ? `translate3d(calc(-100% + ${dragDeltaPx}px), 0, 0)`
-      : `translate3d(${trackOffsetPct}%, 0, 0)`;
-
-  const trackTransition =
-    dragRef.current.active
-      ? 'none'
-      : isAnimating || dragDeltaPx === 0
-      ? 'transform 265ms cubic-bezier(0.22, 1, 0.36, 1)'
-      : 'none';
+  const trackTransform = `translate3d(calc(-${currentIdx * 100}% + ${dragDeltaPx}px), 0, 0)`;
 
   return (
     <div className="fixed inset-0 z-50 bg-black/95 backdrop-blur-sm flex flex-col">
@@ -233,74 +206,63 @@ export default function UltrasoundLightboxModal({
         </div>
       </div>
 
-      {/* Trilha contínua de 3 slides com arraste fluido */}
+      {/* Carrossel contínuo com TODAS as imagens montadas (zero pulo/flash, aproveita telas grandes) */}
       <div
         ref={viewportRef}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        className="flex-1 relative flex flex-col items-center justify-center overflow-hidden py-3 select-none touch-pan-y cursor-grab active:cursor-grabbing"
+        className="flex-1 min-h-0 relative flex flex-col items-center justify-center overflow-hidden py-2 sm:py-3 select-none touch-pan-y cursor-grab active:cursor-grabbing"
       >
         {images.length > 1 && (
           <button
             type="button"
             onClick={() => navigateDelta(-1)}
-            className="absolute left-2 sm:left-5 top-1/2 -translate-y-1/2 z-20 p-2 sm:p-3 rounded-full bg-[#0F1C26]/90 border border-[#1E3545] text-white hover:border-[#00D296] hover:text-[#00D296] transition shadow-lg"
+            className="absolute left-2 sm:left-5 top-1/2 -translate-y-1/2 z-20 p-2.5 sm:p-3 rounded-full bg-[#0F1C26]/90 border border-[#1E3545] text-white hover:border-[#00D296] hover:text-[#00D296] transition shadow-lg"
           >
-            <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
+            <ChevronLeft className="w-5 h-5 sm:w-6 sm:h-6" />
           </button>
         )}
 
-        <div className="w-full flex-1 overflow-hidden flex items-center">
+        <div className="w-full flex-1 min-h-0 overflow-hidden">
           <div
-            className="flex w-full h-full items-center will-change-transform"
+            className="flex w-full h-full will-change-transform"
             style={{
               transform: trackTransform,
-              transition: trackTransition
+              transition: isDragging ? 'none' : 'transform 300ms cubic-bezier(0.22, 1, 0.36, 1)'
             }}
           >
-            {/* Slide 0: Anterior */}
-            <div className="w-full h-full shrink-0 flex items-center justify-center px-4 sm:px-14">
-              {prevImg && (
-                <img
-                  src={overridePrevSrc || prevImg.previewUrl}
-                  alt={prevImg.name}
-                  draggable={false}
-                  className="max-h-[54vh] sm:max-h-[62vh] max-w-full rounded-xl border border-slate-700/80 shadow-2xl opacity-90"
-                />
-              )}
-            </div>
-
-            {/* Slide 1: Atual */}
-            <div className="w-full h-full shrink-0 flex items-center justify-center px-4 sm:px-14 overflow-auto">
-              <img
-                src={currentImg.previewUrl}
-                alt={currentImg.name}
-                draggable={false}
-                style={{
-                  transform: `scale(${zoom / 100})`,
-                  filter: `brightness(${brightness}%) contrast(${contrast}%)`
-                }}
-                className="max-h-[54vh] sm:max-h-[62vh] max-w-full rounded-xl border border-slate-700 shadow-2xl transition-transform duration-150"
-              />
-            </div>
-
-            {/* Slide 2: Próxima */}
-            <div className="w-full h-full shrink-0 flex items-center justify-center px-4 sm:px-14">
-              {nextImg && (
-                <img
-                  src={overrideNextSrc || nextImg.previewUrl}
-                  alt={nextImg.name}
-                  draggable={false}
-                  className="max-h-[54vh] sm:max-h-[62vh] max-w-full rounded-xl border border-slate-700/80 shadow-2xl opacity-90"
-                />
-              )}
-            </div>
+            {images.map((item) => {
+              const isCurrent = item.id === currentImg.id;
+              return (
+                <div
+                  key={item.id}
+                  className="w-full h-full shrink-0 flex items-center justify-center px-4 sm:px-16 overflow-auto"
+                >
+                  <img
+                    src={item.previewUrl}
+                    alt={item.name}
+                    draggable={false}
+                    style={
+                      isCurrent
+                        ? {
+                            transform: `scale(${zoom / 100})`,
+                            filter: `brightness(${brightness}%) contrast(${contrast}%)`
+                          }
+                        : undefined
+                    }
+                    className={`max-h-full max-w-full w-auto h-full object-contain rounded-xl border shadow-2xl transition-transform duration-150 ${
+                      isCurrent ? 'border-slate-700' : 'border-slate-800/80 opacity-85'
+                    }`}
+                  />
+                </div>
+              );
+            })}
           </div>
         </div>
 
-        <div className="mt-1.5 flex items-center gap-2 text-[10px] sm:text-[11px] text-slate-400 font-semibold z-10">
+        <div className="mt-1.5 flex items-center gap-2 text-[10px] sm:text-[11px] text-slate-400 font-semibold z-10 shrink-0">
           <span>
             {currentIdx + 1} / {images.length}
           </span>
@@ -316,15 +278,15 @@ export default function UltrasoundLightboxModal({
           <button
             type="button"
             onClick={() => navigateDelta(1)}
-            className="absolute right-2 sm:right-5 top-1/2 -translate-y-1/2 z-20 p-2 sm:p-3 rounded-full bg-[#0F1C26]/90 border border-[#1E3545] text-white hover:border-[#00D296] hover:text-[#00D296] transition shadow-lg"
+            className="absolute right-2 sm:right-5 top-1/2 -translate-y-1/2 z-20 p-2.5 sm:p-3 rounded-full bg-[#0F1C26]/90 border border-[#1E3545] text-white hover:border-[#00D296] hover:text-[#00D296] transition shadow-lg"
           >
-            <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
+            <ChevronRight className="w-5 h-5 sm:w-6 sm:h-6" />
           </button>
         )}
       </div>
 
-      {/* Controles + Filmstrip */}
-      <div className="px-3 sm:px-6 py-2.5 sm:py-3 border-t border-slate-800 bg-[#09121A] space-y-2.5 sm:space-y-3">
+      {/* Controles + Filmstrip (Borda verde EXCLUSIVA na imagem aberta, igual Vetaro Studio) */}
+      <div className="px-3 sm:px-6 py-2.5 sm:py-3 border-t border-slate-800 bg-[#09121A] space-y-2.5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
           <div className="flex items-center gap-3 overflow-x-auto no-scrollbar pb-0.5">
             <label className="flex items-center gap-1.5 text-slate-300 font-semibold shrink-0">
@@ -392,29 +354,37 @@ export default function UltrasoundLightboxModal({
           </div>
         </div>
 
-        {/* Barra de miniaturas */}
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+        {/* Barra de miniaturas: SOMENTE a miniatura aberta fica com borda verde (igual Vetaro Studio) */}
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 px-0.5">
           {images.map((item, idx) => {
             const isCurrent = item.id === currentImg.id;
             return (
               <button
                 key={item.id}
-                type="button"
-                onClick={() => {
-                  if (idx === currentIdx) return;
-                  slideToIndex(idx, idx > currentIdx ? 1 : -1);
+                ref={(el) => {
+                  thumbRefs.current[item.id] = el;
                 }}
-                className={`relative w-16 h-12 rounded-lg overflow-hidden border-2 shrink-0 transition ${
-                  item.selected ? 'border-[#00D296]' : 'border-slate-700 opacity-45'
-                } ${isCurrent ? 'ring-2 ring-white scale-105 opacity-100' : ''}`}
+                type="button"
+                onClick={() => goToIndex(idx)}
+                className={`relative w-20 h-14 sm:w-24 sm:h-16 rounded-lg overflow-hidden border-2 shrink-0 transition ${
+                  isCurrent
+                    ? 'border-[#00D296] ring-2 ring-[#00D296]/40 scale-105 z-10'
+                    : 'border-slate-800 hover:border-slate-600'
+                } ${!item.selected && !isCurrent ? 'opacity-45' : ''}`}
               >
                 <img
                   src={item.previewUrl}
                   alt={item.name}
                   className="w-full h-full object-cover"
                 />
-                <span className="absolute bottom-0 inset-x-0 bg-black/75 text-[8px] font-bold text-white px-1 truncate">
-                  {item.sigla || item.organ}
+                {/* Indicador discreto de incluída no laudo sem pintar a borda */}
+                {item.selected && (
+                  <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-[#00D296]/90 text-[#052925] flex items-center justify-center shadow">
+                    <Check className="w-2.5 h-2.5 stroke-[3]" />
+                  </span>
+                )}
+                <span className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent text-[9px] font-extrabold text-white px-1.5 py-0.5 truncate text-left">
+                  {idx + 1}. {item.sigla || item.organ}
                 </span>
               </button>
             );

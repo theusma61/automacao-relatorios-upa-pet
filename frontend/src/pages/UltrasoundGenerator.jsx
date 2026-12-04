@@ -545,6 +545,54 @@ export default function UltrasoundGenerator({
     }
   };
 
+  const handleRetriageTab = useCallback(async () => {
+    if (!activeTab || activeTab.isTriaging || activeTab.mindrayFiles.length === 0) return;
+    const tabId = activeTab.id;
+    const itens = activeTab.mindrayFiles.filter((img) => img.file);
+    if (itens.length === 0) return;
+
+    updateTabById(tabId, { isTriaging: true });
+    try {
+      const miniaturas = await Promise.all(itens.map((img) => gerarMiniaturaTriagem(img.file, 384, 0.78)));
+      const fd = new FormData();
+      miniaturas.forEach((m) => fd.append('miniaturas', m));
+      const res = await api.triarImagensUltrassom(fd);
+      const itensTriagem = Array.isArray(res?.itens) ? res.itens : [];
+
+      updateTabById(tabId, (tabAtual) => {
+        const mapaPorId = new Map();
+        itens.forEach((item, idx) => {
+          const t = itensTriagem[idx];
+          if (t) {
+            mapaPorId.set(item.id, {
+              organ: t.orgao || 'Sem identificação',
+              sigla: t.sigla || '',
+              quality: t.qualidade || 'ok',
+              measure: t.medida || '',
+              selected: t.qualidade === 'borrada' || t.qualidade === 'duplicada' ? false : item.selected
+            });
+          }
+        });
+        let atualizados = tabAtual.mindrayFiles.map((img) => {
+          const patch = mapaPorId.get(img.id);
+          return patch ? { ...img, ...patch } : img;
+        });
+        if (tabAtual.autoOrganOrder) atualizados = ordenarImagensPorOrgao(atualizados);
+        return {
+          ...tabAtual,
+          isTriaging: false,
+          mindrayFiles: atualizados,
+          rawFiles: atualizados.map((i) => i.file)
+        };
+      });
+      if (onToast) onToast('Órgãos identificados e ordenados!');
+    } catch (err) {
+      console.warn('Erro ao reclassificar órgãos:', err?.message || err);
+      updateTabById(tabId, { isTriaging: false });
+      if (onToast) onToast('Não foi possível identificar automaticamente agora.');
+    }
+  }, [activeTab, updateTabById, onToast]);
+
   const handleToggleImageSelected = useCallback((imgId) => {
     if (!activeTab) return;
     updateTabById(activeTab.id, (t) => {
@@ -1209,6 +1257,7 @@ export default function UltrasoundGenerator({
               updateTabById(activeTab.id, { mindrayFiles: [], rawFiles: [], isTriaging: false });
               if (fileInputRef.current) fileInputRef.current.value = '';
             }}
+            onRetriage={handleRetriageTab}
             onOpenLightbox={(imgId) => setLightboxImageId(imgId)}
           />
         ) : (

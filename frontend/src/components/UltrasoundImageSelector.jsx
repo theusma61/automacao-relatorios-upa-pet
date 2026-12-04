@@ -48,6 +48,7 @@ export default function UltrasoundImageSelector({
   onToggleSelectAll,
   onAddMoreFiles,
   onClearAll,
+  onRetriage,
   onOpenLightbox
 }) {
   const [filter, setFilter] = useState('all'); // 'all' | 'selected' | 'excluded'
@@ -180,6 +181,18 @@ export default function UltrasoundImageSelector({
             </span>
             <span>Ordenar por órgão</span>
           </button>
+
+          {onRetriage && images.some((i) => !i.organ || i.organ === 'Sem identificação') && (
+            <button
+              type="button"
+              onClick={onRetriage}
+              title="Identifica automaticamente os órgãos das capturas"
+              className="px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-extrabold border border-[#00D296]/40 bg-[#00D296]/15 text-[#00D296] hover:bg-[#00D296]/25 flex items-center gap-1.5 transition whitespace-nowrap"
+            >
+              <Sparkles className="w-3.5 h-3.5 shrink-0" />
+              <span>Identificar órgãos</span>
+            </button>
+          )}
 
           <button
             type="button"
