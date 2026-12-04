@@ -1067,7 +1067,8 @@ function inferirTriagemPorNomeArquivo(nomeArquivo = '', idx = 0) {
   const upper = String(nomeArquivo || '')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .toUpperCase();
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, ' ');
 
   let orgao = 'Sem identificação';
   let sigla = 'IMG';
