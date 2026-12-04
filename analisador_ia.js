@@ -1176,12 +1176,23 @@ async function triarImagensUltrassom(caminhosArquivos = [], opcoes = {}) {
   }
 
   const chavePrincipal = String(process.env.GEMINI_API_KEY || '').trim();
-  const chavePaga = String(process.env.GEMINI_API_KEY_PAGA || '').trim();
+  const chavePaga = String(
+    process.env.GEMINI_API_KEY_PAID ||
+    process.env.GEMINI_PAID_API_KEY ||
+    process.env.GEMINI_API_KEY_PAGA ||
+    ''
+  ).trim();
   const chavesDisponiveis = [];
-  if (chavePrincipal) chavesDisponiveis.push({ key: chavePrincipal, rotulo: 'chave-principal' });
-  if (chavePaga && chavePaga !== chavePrincipal) chavesDisponiveis.push({ key: chavePaga, rotulo: 'chave-paga' });
+  if (chavePrincipal) chavesDisponiveis.push({ key: chavePrincipal, rotulo: 'CHAVE FREE' });
+  if (chavePaga && chavePaga !== chavePrincipal) chavesDisponiveis.push({ key: chavePaga, rotulo: 'CHAVE PAGA' });
 
-  const modeloTriagem = String(process.env.GEMINI_TRIAGE_MODEL || 'gemini-2.5-flash-lite').trim();
+  const modelosTriagem = Array.from(
+    new Set([
+      String(process.env.GEMINI_TRIAGE_MODEL || 'gemini-2.5-flash-lite').trim(),
+      'gemini-3.5-flash-lite',
+      'gemini-3.8-flash'
+    ].filter(Boolean))
+  );
 
   const promptTriagem = `Você é um classificador rápido de capturas de ultrassonografia abdominal veterinária (Mindray e similares).
 Recebeu ${lista.length} imagens numeradas de 0 a ${lista.length - 1}.
@@ -1204,24 +1215,26 @@ Responda EXCLUSIVAMENTE em JSON válido neste formato:
   });
 
   for (const { key, rotulo } of chavesDisponiveis) {
-    try {
-      const client = new GoogleGenerativeAI(key);
-      const model = client.getGenerativeModel({
-        model: modeloTriagem,
-        generationConfig: {
-          responseMimeType: 'application/json',
-          temperature: 0.1
-        }
-      });
+    const client = new GoogleGenerativeAI(key);
+    for (const modeloTriagem of modelosTriagem) {
+      try {
+        console.log(`🤖 [TRIAGEM - ${rotulo}] Classificando ${lista.length} miniatura(s) com ${modeloTriagem}...`);
+        const model = client.getGenerativeModel({
+          model: modeloTriagem,
+          generationConfig: {
+            responseMimeType: 'application/json',
+            temperature: 0.1
+          }
+        });
 
-      const result = await model.generateContent(partesMultimodais);
-      const texto = result?.response?.text?.() || '';
-      const resumoTokens = calcularResumoTokens(
-        result?.response?.usageMetadata,
-        modeloTriagem,
-        rotulo,
-        lista.length
-      );
+        const result = await model.generateContent(partesMultimodais);
+        const texto = result?.response?.text?.() || '';
+        const resumoTokens = calcularResumoTokens(
+          result?.response?.usageMetadata,
+          modeloTriagem,
+          rotulo,
+          lista.length
+        );
 
       if (resumoTokens) {
         console.log(
@@ -1250,14 +1263,15 @@ Responda EXCLUSIVAMENTE em JSON válido neste formato:
         mapaPorIndice.get(idx) || inferirTriagemPorNomeArquivo(nomesOriginais[idx] || path.basename(caminho), idx)
       );
 
-      return {
-        itens,
-        tokens: resumoTokens,
-        modoSimulacao: false,
-        fallback: false
-      };
-    } catch (err) {
-      console.warn(`⚠️ [TRIAGEM IA] Falha na ${rotulo} (${modeloTriagem}): ${err.message}`);
+        return {
+          itens,
+          tokens: resumoTokens,
+          modoSimulacao: false,
+          fallback: false
+        };
+      } catch (err) {
+        console.warn(`⚠️ [TRIAGEM IA] Falha na ${rotulo} (${modeloTriagem}): ${err.message}`);
+      }
     }
   }
 

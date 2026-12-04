@@ -530,9 +530,14 @@ export default function UltrasoundGenerator({
       });
 
       if (onToast) {
-        onToast(`${novosArquivos.length} captura(s) organizada(s) por órgão!`);
+        onToast(
+          res?.fallback
+            ? `${novosArquivos.length} captura(s) carregada(s). Selecione os órgãos manualmente se necessário.`
+            : `${novosArquivos.length} captura(s) organizada(s) por órgão!`
+        );
       }
-    } catch (_) {
+    } catch (err) {
+      console.warn('Triagem automática indisponível:', err?.message || err);
       updateTabById(tabId, { isTriaging: false });
       if (onToast) {
         onToast(`${novosArquivos.length} captura(s) carregada(s) para seleção manual.`);
