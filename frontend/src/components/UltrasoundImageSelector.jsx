@@ -21,7 +21,6 @@ export function ordenarImagensPorOrgao(imagens = []) {
     const pa = ia === -1 ? 99 : ia;
     const pb = ib === -1 ? 99 : ib;
     if (pa !== pb) return pa - pb;
-    if (Boolean(a.selected) !== Boolean(b.selected)) return a.selected ? -1 : 1;
     return (a.origIndex || 0) - (b.origIndex || 0);
   });
 }

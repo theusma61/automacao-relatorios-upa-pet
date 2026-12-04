@@ -596,10 +596,9 @@ export default function UltrasoundGenerator({
   const handleToggleImageSelected = useCallback((imgId) => {
     if (!activeTab) return;
     updateTabById(activeTab.id, (t) => {
-      let lista = t.mindrayFiles.map((img) =>
+      const lista = t.mindrayFiles.map((img) =>
         img.id === imgId ? { ...img, selected: !img.selected } : img
       );
-      if (t.autoOrganOrder) lista = ordenarImagensPorOrgao(lista);
       return { ...t, mindrayFiles: lista, rawFiles: lista.map((i) => i.file) };
     });
   }, [activeTab, updateTabById]);
@@ -669,12 +668,11 @@ export default function UltrasoundGenerator({
   const handleSmartClean = useCallback(() => {
     if (!activeTab) return;
     updateTabById(activeTab.id, (t) => {
-      let lista = t.mindrayFiles.map((img) =>
+      const lista = t.mindrayFiles.map((img) =>
         img.quality === 'borrada' || img.quality === 'duplicada'
           ? { ...img, selected: false }
           : img
       );
-      if (t.autoOrganOrder) lista = ordenarImagensPorOrgao(lista);
       return { ...t, mindrayFiles: lista, rawFiles: lista.map((i) => i.file) };
     });
     if (onToast) onToast('Capturas borradas ou duplicadas removidas da seleção.');
@@ -684,8 +682,7 @@ export default function UltrasoundGenerator({
     if (!activeTab) return;
     updateTabById(activeTab.id, (t) => {
       const allSel = t.mindrayFiles.every((i) => i.selected !== false);
-      let lista = t.mindrayFiles.map((img) => ({ ...img, selected: !allSel }));
-      if (t.autoOrganOrder) lista = ordenarImagensPorOrgao(lista);
+      const lista = t.mindrayFiles.map((img) => ({ ...img, selected: !allSel }));
       return { ...t, mindrayFiles: lista, rawFiles: lista.map((i) => i.file) };
     });
   }, [activeTab, updateTabById]);
