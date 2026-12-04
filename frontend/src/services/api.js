@@ -98,6 +98,11 @@ export const api = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     }),
+  extrairModeloCirurgicoDeRelatorio: (formData) =>
+    requestJson('/api/modelos-cirurgicos/extrair-de-relatorio', {
+      method: 'POST',
+      body: formData
+    }),
   clonarModeloCirurgico: (id) =>
     requestJson(`/api/modelos-cirurgicos/${encodeURIComponent(id)}/clonar`, {
       method: 'POST'

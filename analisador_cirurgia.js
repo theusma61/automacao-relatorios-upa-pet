@@ -300,6 +300,304 @@ REGRAS DE FORMATAÇÃO E ESTILO (CRÍTICAS):
   throw new Error(`Não foi possível analisar os dados cirúrgicos: ${ultimoErro?.message}`);
 }
 
+
+function normalizarModeloExtraido(raw = {}, fallbackNome = '') {
+  const nomeBruto = String(raw.nome || raw.procedimento || fallbackNome || 'Modelo Cirúrgico Extraído')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const nome = (nomeBruto.length >= 3 ? nomeBruto : 'Modelo Cirúrgico Extraído').slice(0, 120);
+
+  const procBruto = String(raw.procedimento || nome).replace(/\s+/g, ' ').trim();
+  const procedimento = (procBruto.length >= 5 ? procBruto : nome).slice(0, 5000);
+
+  const diagnosticoPreCirurgico = String(raw.diagnosticoPreCirurgico || raw.diagnostico || '')
+    .trim()
+    .slice(0, 2000);
+
+  let sinonimosArr = [];
+  if (Array.isArray(raw.sinonimos)) {
+    sinonimosArr = raw.sinonimos;
+  } else if (typeof raw.sinonimos === 'string') {
+    sinonimosArr = raw.sinonimos.split(',');
+  }
+  const vistos = new Set();
+  const sinonimos = [];
+  for (const item of sinonimosArr) {
+    const limpo = String(item || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    const chave = limpo.toLowerCase();
+    if (limpo && !vistos.has(chave)) {
+      vistos.add(chave);
+      sinonimos.push(limpo);
+      if (sinonimos.length >= 20) break;
+    }
+  }
+
+  const descricaoProcedimento = String(raw.descricaoProcedimento || raw.descricao || '')
+    .replace(/\r\n/g, '\n')
+    .trim()
+    .slice(0, 15000);
+
+  const evolucaoConsideracoes = String(raw.evolucaoConsideracoes || raw.evolucao || raw.consideracoes || '')
+    .replace(/\r\n/g, '\n')
+    .trim()
+    .slice(0, 5000);
+
+  return {
+    nome,
+    procedimento,
+    diagnosticoPreCirurgico,
+    sinonimos,
+    descricaoProcedimento,
+    evolucaoConsideracoes
+  };
+}
+
+async function montarModeloLocalSimulado(arquivoPath, textoRelatorio = '', nomeArquivoOriginal = '') {
+  let textoBase = String(textoRelatorio || '').trim();
+  if (!textoBase && arquivoPath && fs.existsSync(arquivoPath)) {
+    const ext = path.extname(arquivoPath).toLowerCase();
+    if (ext === '.txt' || ext === '.json') {
+      textoBase = fs.readFileSync(arquivoPath, 'utf8').trim();
+    } else if (ext === '.docx') {
+      try {
+        textoBase = (await extrairTextoDocx(arquivoPath)).trim();
+      } catch (_) {}
+    } else if (ext === '.pages') {
+      try {
+        const conteudoPages = await extrairConteudoPages(arquivoPath);
+        if (conteudoPages?.texto) textoBase = String(conteudoPages.texto).trim();
+      } catch (_) {}
+    }
+  }
+
+  const baseNomeArq = nomeArquivoOriginal
+    ? path.basename(nomeArquivoOriginal, path.extname(nomeArquivoOriginal)).replace(/[_-]+/g, ' ').trim()
+    : '';
+
+  const matchProc = textoBase.match(/PROCEDIMENTO\s*:\s*([^\n]+)/i);
+  const matchDiag = textoBase.match(/DIAGN[ÓO]STICO(?:\s+PR[ÉE]-CIR[ÚU]RGICO)?\s*:\s*([^\n]+)/i);
+  const matchDesc = textoBase.match(/DESCRI[ÇC][ÃA]O(?:\s+DO\s+PROCEDIMENTO(?:\s+CIR[ÚU]RGICO)?)?\s*:\s*([\s\S]*?)(?=\n\s*(?:EVOLU[ÇC][ÃA]O|CONSIDERA[ÇC][ÕO]ES|$))/i);
+  const matchEvol = textoBase.match(/(?:EVOLU[ÇC][ÃA]O(?:\s+E\s+CONSIDERA[ÇC][ÕO]ES)?|CONSIDERA[ÇC][ÕO]ES(?:\s+P[ÓO]S-OPERAT[ÓO]RIAS)?)\s*:\s*([\s\S]*)$/i);
+
+  const nomeInferido = (matchProc?.[1] || baseNomeArq || 'Modelo Extraído (Simulação Local)').trim();
+  const descricaoInferida =
+    (matchDesc?.[1] || '').trim() ||
+    (textoBase.length >= 20 ? textoBase : '') ||
+    'Paciente posicionado em decúbito dorsal sob anestesia geral e monitorização contínua. Realizada antissepsia cirúrgica rigorosa em três ciclos com clorexidina degermante seguida de alcoólica. Executada abordagem cirúrgica padronizada conforme relatório enviado, revisão cuidadosa de hemostasia e síntese anatômica por planos.';
+  const evolucaoInferida =
+    (matchEvol?.[1] || '').trim() ||
+    '[MODO SIMULAÇÃO LOCAL — 0 TOKENS] Recuperação anestésica estável, sem intercorrências transoperatórias.';
+
+  const sinonimosBase = nomeInferido
+    .toLowerCase()
+    .split(/[^a-z0-9à-ÿ]+/i)
+    .filter((p) => p.length >= 4)
+    .slice(0, 6);
+
+  return {
+    modelo: normalizarModeloExtraido(
+      {
+        nome: nomeInferido,
+        procedimento: nomeInferido,
+        diagnosticoPreCirurgico: (matchDiag?.[1] || '').trim() || 'Indicação cirúrgica conforme avaliação clínica pré-operatória.',
+        sinonimos: sinonimosBase.length > 0 ? sinonimosBase : ['cirurgia', 'modelo personalizado'],
+        descricaoProcedimento: descricaoInferida,
+        evolucaoConsideracoes: evolucaoInferida
+      },
+      nomeInferido
+    ),
+    modoSimulado: true,
+    tokens: {
+      modelo: 'mock-local',
+      totalTokens: 0,
+      custoEstimadoUsd: 0
+    }
+  };
+}
+
+async function extrairModeloCirurgicoDeRelatorio(arquivoPath, apiKey, opcoes = {}) {
+  const textoRelatorio = typeof opcoes.textoRelatorio === 'string' ? opcoes.textoRelatorio.trim() : '';
+  const nomeArquivoOriginal = String(opcoes.nomeArquivoOriginal || (arquivoPath ? path.basename(arquivoPath) : '')).trim();
+
+  if (!arquivoPath && textoRelatorio.length < 20) {
+    throw new Error('Envie um arquivo de relatório (PDF, DOCX, Pages, TXT ou imagem) ou cole o texto do relatório (mínimo 20 caracteres).');
+  }
+
+  if (opcoes?.usarMockLocal === true && isAmbienteLocalSeguro(opcoes.req || null)) {
+    console.log('🧪 [MODO LOCAL - 0 TOKENS] Extraindo modelo cirúrgico simulado sem chamar API Gemini.');
+    return montarModeloLocalSimulado(arquivoPath, textoRelatorio, nomeArquivoOriginal);
+  }
+
+  const genAI = new GoogleGenerativeAI(apiKey);
+  const promptInstrucoes = `
+Você é um especialista sênior em cirurgia veterinária e estruturação de modelos padronizados de relatórios cirúrgicos.
+Sua missão é analisar o relatório cirúrgico enviado pelo médico veterinário (seja em PDF, DOCX, Pages, TXT, imagem ou texto colado) e criar a partir dele um **MODELO CIRÚRGICO REUTILIZÁVEL** (template) para a biblioteca do sistema.
+
+REGRAS CRÍTICAS DE EXTRAÇÃO E PADRONIZAÇÃO:
+1. **Preservação fiel da técnica e do estilo do veterinário**:
+   - Mantenha a terminologia cirúrgica, sequência de tempos operatórios, antissepsia, fios, calibres, padrões de sutura, abordagem anatômica e estilo de redação presentes no relatório enviado.
+   - Preserve a separação em parágrafos coerentes usando dupla quebra de linha (\\n\\n) no campo "descricaoProcedimento".
+2. **Anonimização / Generalização obrigatória**:
+   - REMOVA todos os dados específicos do paciente e do atendimento individual: nome do animal, nome do tutor/responsável, data específica, clínica, CRMV/assinatura do veterinário, idade/peso/raça particulares (a menos que a técnica seja específica para uma espécie, ex: canina ou felina).
+   - O texto resultante deve estar pronto para ser reutilizado como padrão em futuros pacientes submetidos ao mesmo procedimento.
+3. **Campos estruturados**:
+   - "nome": Nome curto, claro e descritivo para identificar este modelo na biblioteca (ex: "Cistotomia com Cistolitotomia", "OSH Terapêutica — Piometra", "Exérese de Nódulo Cutâneo"). Entre 3 e 100 caracteres.
+   - "procedimento": Nome técnico oficial do procedimento cirúrgico.
+   - "diagnosticoPreCirurgico": Diagnóstico pré-cirúrgico padrão inferido do relatório (sem dados pessoais). Se não houver no documento, indique um diagnóstico típico compatível ou deixe string vazia "".
+   - "sinonimos": Array com 4 a 10 sinônimos, siglas, termos populares e palavras-chave em português que ajudem a IA a reconhecer este procedimento no futuro (ex: ["osh", "castração", "ovariohisterectomia", "piometra"]).
+   - "descricaoProcedimento": Texto completo da técnica cirúrgica padronizada extraída do relatório, limpa de dados identificáveis do paciente.
+   - "evolucaoConsideracoes": Texto padrão de evolução e considerações pós-operatórias extraído do relatório (anonimizado). Se o relatório não tiver essa seção, redija uma frase padrão sóbria e concisa compatível com o procedimento.
+4. **Retorno Obrigatório em JSON**:
+   Retorne APENAS um bloco JSON válido, sem comentários ou markdown fora do JSON, no formato exato:
+\`\`\`json
+{
+  "nome": "Nome do Modelo",
+  "procedimento": "Nome oficial do procedimento",
+  "diagnosticoPreCirurgico": "Diagnóstico pré-cirúrgico padrão",
+  "sinonimos": ["palavra 1", "palavra 2", "sigla"],
+  "descricaoProcedimento": "Parágrafo 1 da técnica cirúrgica...\\n\\nParágrafo 2 da técnica cirúrgica...",
+  "evolucaoConsideracoes": "Texto padrão de evolução e considerações pós-operatórias."
+}
+\`\`\`
+`;
+
+  const partes = [{ text: promptInstrucoes }];
+
+  if (textoRelatorio) {
+    partes.push({
+      text: `[TEXTO DO RELATÓRIO CIRÚRGICO FORNECIDO PELO VETERINÁRIO]:\n"""\n${textoRelatorio}\n"""`
+    });
+  }
+
+  if (arquivoPath && fs.existsSync(arquivoPath)) {
+    const ext = path.extname(arquivoPath).toLowerCase();
+    const labelArq = nomeArquivoOriginal || path.basename(arquivoPath);
+
+    if (ext === '.pdf') {
+      const pdfBuffer = fs.readFileSync(arquivoPath);
+      partes.push({
+        inlineData: {
+          mimeType: 'application/pdf',
+          data: pdfBuffer.toString('base64')
+        }
+      });
+      partes.push({ text: `[Relatório cirúrgico em PDF fornecido: ${labelArq}]` });
+    } else if (ext === '.docx') {
+      const textoDocx = await extrairTextoDocx(arquivoPath);
+      if (!textoDocx || !textoDocx.trim()) {
+        throw new Error('Não foi possível extrair texto do arquivo DOCX enviado.');
+      }
+      partes.push({ text: `[Relatório cirúrgico em Word DOCX (${labelArq})]:\n${textoDocx}` });
+    } else if (ext === '.pages') {
+      const conteudoPages = await extrairConteudoPages(arquivoPath);
+      if (conteudoPages.tipo === 'pdf') {
+        partes.push({
+          inlineData: {
+            mimeType: 'application/pdf',
+            data: conteudoPages.buffer.toString('base64')
+          }
+        });
+        partes.push({ text: `[Relatório cirúrgico em Apple Pages (${labelArq}) — visualização PDF]` });
+      } else if (conteudoPages.tipo === 'imagem') {
+        partes.push({
+          inlineData: {
+            mimeType: 'image/jpeg',
+            data: conteudoPages.buffer.toString('base64')
+          }
+        });
+        partes.push({ text: `[Relatório cirúrgico em Apple Pages (${labelArq}) — visualização em imagem]` });
+      } else if (conteudoPages.tipo === 'texto') {
+        partes.push({ text: `[Relatório cirúrgico em Apple Pages (${labelArq})]:\n${conteudoPages.texto}` });
+      }
+    } else if (/\.(txt|json|md)$/i.test(ext)) {
+      const conteudoTxt = fs.readFileSync(arquivoPath, 'utf8');
+      partes.push({ text: `[Relatório cirúrgico em texto (${labelArq})]:\n${conteudoTxt}` });
+    } else if (/\.(jpe?g|png|webp)$/i.test(ext)) {
+      const imgBuffer = fs.readFileSync(arquivoPath);
+      partes.push({
+        inlineData: {
+          mimeType: obterMimeTypeImagem(arquivoPath),
+          data: imgBuffer.toString('base64')
+        }
+      });
+      partes.push({ text: `[Foto/imagem do relatório cirúrgico fornecido: ${labelArq}]` });
+    } else {
+      throw new Error(`Formato de arquivo não suportado para extração de modelo (${ext || 'desconhecido'}). Use PDF, DOCX, Pages, TXT ou imagem.`);
+    }
+  }
+
+  const modelosIA = [
+    'gemini-flash-lite-latest',
+    'gemini-3.5-flash-lite',
+    'gemini-flash-latest',
+    'gemini-3.5-flash',
+    'gemini-3.8-flash'
+  ];
+
+  const fallbackNome = nomeArquivoOriginal
+    ? path.basename(nomeArquivoOriginal, path.extname(nomeArquivoOriginal)).replace(/[_-]+/g, ' ').trim()
+    : '';
+
+  const tentarComCliente = async (client, listaModelos, rotulo) => {
+    let ultimoErroLocal = null;
+    for (const modeloNome of listaModelos) {
+      try {
+        console.log(`🧩 [EXTRAIR MODELO CIRÚRGICO - ${rotulo}] Tentando com ${modeloNome}...`);
+        const model = client.getGenerativeModel({ model: modeloNome });
+        const resultado = await model.generateContent(partes);
+        const texto = resultado.response.text();
+        const jsonMatch = texto.match(/\{[\s\S]*\}/);
+        if (jsonMatch) {
+          const parsed = JSON.parse(jsonMatch[0]);
+          const normalizado = normalizarModeloExtraido(parsed, fallbackNome);
+          if (!normalizado.descricaoProcedimento || normalizado.descricaoProcedimento.length < 20) {
+            throw new Error('A IA não conseguiu extrair uma descrição técnica cirúrgica suficiente do documento enviado.');
+          }
+          return {
+            modelo: normalizado,
+            modoSimulado: false,
+            tokens: { modelo: modeloNome }
+          };
+        }
+      } catch (err) {
+        console.warn(`Aviso [Extrair Modelo - ${rotulo}] falha com ${modeloNome}: ${err.message}`);
+        ultimoErroLocal = err;
+        await new Promise((r) => setTimeout(r, 800));
+      }
+    }
+    throw ultimoErroLocal || new Error('Falha ao extrair modelo cirúrgico.');
+  };
+
+  let ultimoErro = null;
+  try {
+    return await tentarComCliente(genAI, modelosIA, 'CHAVE FREE');
+  } catch (errFree) {
+    ultimoErro = errFree;
+  }
+
+  const paidApiKey = opcoes.paidApiKey || process.env.GEMINI_API_KEY_PAID || process.env.GEMINI_PAID_API_KEY;
+  if (paidApiKey && paidApiKey !== apiKey) {
+    console.log('💳 [EXTRAIR MODELO CIRÚRGICO] Acionando fallback para CHAVE PAGA...');
+    const genAIPaid = new GoogleGenerativeAI(paidApiKey);
+    const modelosPagos = [
+      'gemini-flash-lite-latest',
+      'gemini-3.5-flash-lite',
+      'gemini-flash-latest',
+      'gemini-3.8-flash',
+      'gemini-3.5-flash'
+    ];
+    try {
+      return await tentarComCliente(genAIPaid, modelosPagos, 'CHAVE PAGA');
+    } catch (errPago) {
+      ultimoErro = errPago;
+    }
+  }
+
+  throw new Error(`Não foi possível criar o modelo a partir do relatório enviado: ${ultimoErro?.message || 'erro desconhecido'}`);
+}
+
 module.exports = {
-  analisarCirurgiaComIA
+  analisarCirurgiaComIA,
+  extrairModeloCirurgicoDeRelatorio,
+  normalizarModeloExtraido
 };

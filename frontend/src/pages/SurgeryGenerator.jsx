@@ -1222,17 +1222,34 @@ Recuperação: Paciente extubado acordado, sem hipotermia ou sangramentos.`}
           </div>
 
           {podeEmitir && (
-            <button
-              type="button"
-              onClick={() => {
-                setModeloSelecionado(null);
-                setModalMode('form');
-              }}
-              className="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-[#00D296] text-[#062E2B] flex items-center gap-1.5 self-start sm:self-auto"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Novo Modelo Cirúrgico</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+              <button
+                type="button"
+                onClick={() => {
+                  setModeloSelecionado(null);
+                  setModalMode('import');
+                }}
+                className={`px-3.5 py-2 rounded-xl text-xs font-extrabold border flex items-center gap-1.5 transition ${
+                  darkMode
+                    ? 'bg-[#00D296]/10 border-[#00D296]/40 text-[#00D296] hover:bg-[#00D296]/20'
+                    : 'bg-[#00D296]/10 border-[#0D5C56]/30 text-[#0D5C56] hover:bg-[#00D296]/20'
+                }`}
+              >
+                <Sparkles className="w-4 h-4" />
+                <span>Criar de Relatório</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setModeloSelecionado(null);
+                  setModalMode('form');
+                }}
+                className="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-[#00D296] text-[#062E2B] flex items-center gap-1.5"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Novo Modelo Cirúrgico</span>
+              </button>
+            </div>
           )}
         </div>
 

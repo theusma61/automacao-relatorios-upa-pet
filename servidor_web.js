@@ -27,7 +27,7 @@ const {
   deveUsarMockLocal
 } = require('./analisador_ia');
 const { gerarDocumentosExame } = require('./motor_laudo');
-const { analisarCirurgiaComIA } = require('./analisador_cirurgia');
+const { analisarCirurgiaComIA, extrairModeloCirurgicoDeRelatorio } = require('./analisador_cirurgia');
 const { gerarDocumentosCirurgicos, gerarPdfCirurgico } = require('./motor_cirurgia');
 const {
   carregarModelosCirurgicos,
@@ -1222,6 +1222,61 @@ app.post('/api/modelos-cirurgicos', exigirPermissao('gerar_cirurgia'), validate(
   } catch (err) {
     logger.error('Erro ao salvar modelo cirúrgico', { stack: err.stack, message: err.message });
     res.status(400).json({ error: err.message });
+  }
+});
+
+app.post('/api/modelos-cirurgicos/extrair-de-relatorio', limiterGeracaoPesada, exigirPermissao('gerar_cirurgia'), (req, res, next) => {
+  upload.single('relatorio')(req, res, (err) => {
+    if (err) {
+      return res.status(400).json({ error: err.message || 'Erro ao receber o arquivo do relatório.' });
+    }
+    next();
+  });
+}, async (req, res) => {
+  const arquivo = req.file || null;
+  const textoRelatorio = typeof req.body?.textoRelatorio === 'string' ? req.body.textoRelatorio.trim() : '';
+
+  try {
+    if (!arquivo && textoRelatorio.length < 20) {
+      return res.status(400).json({
+        error: 'Envie um relatório (PDF, DOCX, Pages, TXT ou imagem) ou cole o texto do relatório (mínimo 20 caracteres).'
+      });
+    }
+
+    const usarMockLocal = deveUsarMockLocal(req);
+    const key = process.env.GEMINI_API_KEY || apiKey || config.geminiApiKey;
+    if (!usarMockLocal && !key) {
+      return res.status(500).json({ error: 'Chave de API do Gemini não configurada no servidor.' });
+    }
+
+    const resultado = await extrairModeloCirurgicoDeRelatorio(arquivo ? arquivo.path : null, key, {
+      textoRelatorio,
+      nomeArquivoOriginal: arquivo?.originalname || '',
+      usuario: req.usuario,
+      usarMockLocal,
+      req
+    });
+
+    logger.info('Modelo cirúrgico extraído de relatório', {
+      modelo: resultado.modelo?.nome,
+      arquivo: arquivo?.originalname || null,
+      modoSimulado: Boolean(resultado.modoSimulado),
+      por: req.usuario.email
+    });
+
+    res.json({
+      sucesso: true,
+      modeloSugerido: resultado.modelo,
+      modoSimulado: Boolean(resultado.modoSimulado),
+      arquivoOriginal: arquivo?.originalname || null
+    });
+  } catch (err) {
+    logger.error('Erro ao extrair modelo cirúrgico de relatório', { stack: err.stack, message: err.message });
+    res.status(400).json({ error: err.message || 'Não foi possível estruturar o modelo a partir do relatório.' });
+  } finally {
+    if (arquivo && arquivo.path && fs.existsSync(arquivo.path)) {
+      try { fs.unlinkSync(arquivo.path); } catch (_) {}
+    }
   }
 });
 
