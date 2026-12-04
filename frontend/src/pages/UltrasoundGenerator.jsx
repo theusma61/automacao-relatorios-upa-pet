@@ -30,6 +30,8 @@ import ReportPreviewModal from '../components/modals/ReportPreviewModal';
 import { api } from '../services/api';
 import { salvarFotosRascunho, carregarFotosRascunho, limparFotosRascunho } from '../services/offlineDraftDb';
 import VolanteSelectorBar from '../components/VolanteSelectorBar';
+import UltrasoundImageSelector, { ordenarImagensPorOrgao } from '../components/UltrasoundImageSelector';
+import UltrasoundLightboxModal from '../components/modals/UltrasoundLightboxModal';
 
 // Limites seguros calibrados para VPS Linux 2 vCPUs / 4 GB RAM
 // (Ultrassom carrega até 25 capturas Mindray por aba -> 4 abas abertas e até 2 gerações simultâneas; excedentes entram em fila)
@@ -42,6 +44,8 @@ function createEmptyTab(seq) {
     seq,
     mindrayFiles: [],
     rawFiles: [],
+    autoOrganOrder: true,
+    isTriaging: false,
     status: 'idle', // 'idle' | 'queued' | 'generating' | 'done' | 'error'
     errorMessage: '',
     generatedOutput: '',
@@ -62,7 +66,10 @@ function getTabLabel(tab) {
     return nomeGerado.trim().slice(0, 22);
   }
   if (tab.mindrayFiles.length > 0) {
-    return `Exame #${tab.seq} (${tab.mindrayFiles.length})`;
+    const selCount = tab.mindrayFiles.filter((f) => f.selected !== false).length;
+    return selCount !== tab.mindrayFiles.length
+      ? `Exame #${tab.seq} (${selCount}/${tab.mindrayFiles.length})`
+      : `Exame #${tab.seq} (${tab.mindrayFiles.length})`;
   }
   return `Exame #${tab.seq}`;
 }
@@ -91,6 +98,47 @@ async function comprimirImagemUltrassom(file, maxDim = 1600, quality = 0.88) {
             URL.revokeObjectURL(url);
             if (!blob || blob.size >= file.size) return resolve(file);
             const safeName = (file.name || 'captura').replace(/\.[^.]+$/, '') + '.jpg';
+            resolve(new File([blob], safeName, { type: 'image/jpeg', lastModified: Date.now() }));
+          },
+          'image/jpeg',
+          quality
+        );
+      } catch (_) {
+        URL.revokeObjectURL(url);
+        resolve(file);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve(file);
+    };
+    img.src = url;
+  });
+}
+
+async function gerarMiniaturaTriagem(file, maxDim = 384, quality = 0.78) {
+  if (!file || !file.type || !file.type.startsWith('image/')) return file;
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          const ratio = Math.min(maxDim / width, maxDim / height);
+          width = Math.max(1, Math.round(width * ratio));
+          height = Math.max(1, Math.round(height * ratio));
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        canvas.toBlob(
+          (blob) => {
+            URL.revokeObjectURL(url);
+            if (!blob) return resolve(file);
+            const safeName = (file.name || 'miniatura').replace(/\.[^.]+$/, '') + '.jpg';
             resolve(new File([blob], safeName, { type: 'image/jpeg', lastModified: Date.now() }));
           },
           'image/jpeg',
@@ -148,6 +196,7 @@ export default function UltrasoundGenerator({
   darkMode,
   isMobileLayout = false,
   newUiEnabled = false,
+  preSelectionEnabled = true,
   userProfile,
   layoutConfig,
   setLayoutConfig,
@@ -178,6 +227,7 @@ export default function UltrasoundGenerator({
 
   const [activeTabId, setActiveTabId] = useState(() => tabs[0]?.id || '');
   const [previewModalTabId, setPreviewModalTabId] = useState(null);
+  const [lightboxImageId, setLightboxImageId] = useState(null);
   const [volanteInfo, setVolanteInfo] = useState({ clinicaParceiraId: '', valorExame: '', quemPagou: 'CLINICA' });
 
   const tabsRef = useRef(tabs);
@@ -228,12 +278,23 @@ export default function UltrasoundGenerator({
         prev.map((tab) => {
           const match = updates.find((u) => u.tabId === tab.id);
           if (!match || (tab.rawFiles && tab.rawFiles.length > 0)) return tab;
-          const mindrayFiles = match.files.map((f, i) => ({
-            id: `${tab.id}-restored-${i}-${Date.now()}`,
-            name: f.name,
-            size: f.size,
-            previewUrl: URL.createObjectURL(f)
-          }));
+          const mindrayFiles = match.files.map((f, i) => {
+            const meta = f._vetaroDraftMeta || {};
+            return {
+              id: meta.id || `${tab.id}-restored-${i}-${Date.now()}`,
+              file: f,
+              name: f.name,
+              size: f.size,
+              sizeLabel: `${Math.max(1, Math.round(f.size / 1024))} KB`,
+              measure: meta.measure || '',
+              organ: meta.organ || 'Sem identificação',
+              sigla: meta.sigla || '',
+              quality: meta.quality || 'ok',
+              selected: meta.selected !== false,
+              origIndex: typeof meta.origIndex === 'number' ? meta.origIndex : i,
+              previewUrl: URL.createObjectURL(f)
+            };
+          });
           return { ...tab, rawFiles: match.files, mindrayFiles };
         })
       );
@@ -251,7 +312,16 @@ export default function UltrasoundGenerator({
       if (t.status === 'done' || !t.rawFiles || t.rawFiles.length === 0) {
         limparFotosRascunho(key);
       } else {
-        salvarFotosRascunho(key, t.rawFiles);
+        const metaList = (t.mindrayFiles || []).map((m) => ({
+          id: m.id,
+          organ: m.organ,
+          sigla: m.sigla,
+          quality: m.quality,
+          measure: m.measure,
+          selected: m.selected !== false,
+          origIndex: m.origIndex
+        }));
+        salvarFotosRascunho(key, t.rawFiles, metaList);
       }
     });
   }, [tabs, storageKey]);
@@ -369,27 +439,203 @@ export default function UltrasoundGenerator({
     if (onToast) onToast('Aba limpa e pronta para um novo exame!');
   };
 
-  const handleFilesSelected = (fileList) => {
+  const handleFilesSelected = async (fileList, { append = false } = {}) => {
     if (!activeTab) return;
     if (isCotaBloqueada) {
       if (onToast) onToast('Limite de cota mensal atingido. Faça upgrade do plano para enviar novas imagens.');
       return;
     }
-    const arr = Array.from(fileList || []).slice(0, 25);
-    if (arr.length === 0) return;
-
-    revokeTabFiles(activeTab);
-    updateTabById(activeTab.id, {
-      rawFiles: arr,
-      mindrayFiles: arr.map((f) => ({
-        name: f.name,
-        measure: `${(f.size / 1024).toFixed(0)} KB`,
-        previewUrl: URL.createObjectURL(f)
-      }))
-    });
+    const incomingAll = Array.from(fileList || []).filter((f) => f && f.type && f.type.startsWith('image/'));
+    if (incomingAll.length === 0) return;
     if (fileInputRef.current) fileInputRef.current.value = '';
-    if (onToast) onToast(`${arr.length} imagem(ns) selecionada(s) na aba "${getTabLabel(activeTab)}"!`);
+
+    const tabId = activeTab.id;
+    const baseExisting = append && preSelectionEnabled ? activeTab.mindrayFiles : [];
+    const remainingSlots = Math.max(0, 25 - baseExisting.length);
+    if (remainingSlots === 0) {
+      if (onToast) onToast('Limite de 25 fotos por exame atingido nesta aba.');
+      return;
+    }
+
+    const novosArquivos = incomingAll.slice(0, remainingSlots);
+    if (!append) {
+      revokeTabFiles(activeTab);
+    }
+
+    const novosItens = novosArquivos.map((f, idx) => ({
+      id: `${tabId}-img-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+      file: f,
+      name: f.name,
+      size: f.size,
+      sizeLabel: `${Math.max(1, Math.round(f.size / 1024))} KB`,
+      measure: preSelectionEnabled ? '' : `${(f.size / 1024).toFixed(0)} KB`,
+      organ: 'Sem identificação',
+      sigla: '',
+      quality: 'ok',
+      selected: true,
+      origIndex: baseExisting.length + idx,
+      previewUrl: URL.createObjectURL(f)
+    }));
+
+    const combinados = [...baseExisting, ...novosItens];
+    updateTabById(tabId, {
+      rawFiles: combinados.map((i) => i.file),
+      mindrayFiles: combinados,
+      isTriaging: preSelectionEnabled
+    });
+
+    if (!preSelectionEnabled) {
+      if (onToast) onToast(`${novosArquivos.length} imagem(ns) selecionada(s) na aba "${getTabLabel(activeTab)}"!`);
+      return;
+    }
+
+    // Triagem leve via miniaturas fixas 384x384 px
+    try {
+      const miniaturas = await Promise.all(novosArquivos.map((f) => gerarMiniaturaTriagem(f, 384, 0.78)));
+      const fd = new FormData();
+      miniaturas.forEach((m) => fd.append('miniaturas', m));
+      const res = await api.triarImagensUltrassom(fd);
+      const itensTriagem = Array.isArray(res?.itens) ? res.itens : [];
+
+      updateTabById(tabId, (tabAtual) => {
+        const mapaPorId = new Map();
+        novosItens.forEach((item, idx) => {
+          const t = itensTriagem[idx];
+          if (t) {
+            mapaPorId.set(item.id, {
+              organ: t.orgao || 'Sem identificação',
+              sigla: t.sigla || '',
+              quality: t.qualidade || 'ok',
+              measure: t.medida || '',
+              selected: t.qualidade === 'borrada' || t.qualidade === 'duplicada' ? false : true
+            });
+          }
+        });
+
+        let atualizados = tabAtual.mindrayFiles.map((img) => {
+          const patch = mapaPorId.get(img.id);
+          return patch ? { ...img, ...patch } : img;
+        });
+
+        if (tabAtual.autoOrganOrder) {
+          atualizados = ordenarImagensPorOrgao(atualizados);
+        }
+
+        return {
+          ...tabAtual,
+          isTriaging: false,
+          mindrayFiles: atualizados,
+          rawFiles: atualizados.map((i) => i.file)
+        };
+      });
+
+      if (onToast) {
+        onToast(`${novosArquivos.length} captura(s) organizada(s) por órgão!`);
+      }
+    } catch (_) {
+      updateTabById(tabId, { isTriaging: false });
+      if (onToast) {
+        onToast(`${novosArquivos.length} captura(s) carregada(s) para seleção manual.`);
+      }
+    }
   };
+
+  const handleToggleImageSelected = useCallback((imgId) => {
+    if (!activeTab) return;
+    updateTabById(activeTab.id, (t) => {
+      let lista = t.mindrayFiles.map((img) =>
+        img.id === imgId ? { ...img, selected: !img.selected } : img
+      );
+      if (t.autoOrganOrder) lista = ordenarImagensPorOrgao(lista);
+      return { ...t, mindrayFiles: lista, rawFiles: lista.map((i) => i.file) };
+    });
+  }, [activeTab, updateTabById]);
+
+  const handleToggleOrganOrder = useCallback(() => {
+    if (!activeTab) return;
+    updateTabById(activeTab.id, (t) => {
+      const nextAuto = !t.autoOrganOrder;
+      const lista = nextAuto ? ordenarImagensPorOrgao(t.mindrayFiles) : t.mindrayFiles;
+      return {
+        ...t,
+        autoOrganOrder: nextAuto,
+        mindrayFiles: lista,
+        rawFiles: lista.map((i) => i.file)
+      };
+    });
+  }, [activeTab, updateTabById]);
+
+  const handleChangeImageOrgan = useCallback((imgId, newOrgan) => {
+    if (!activeTab) return;
+    updateTabById(activeTab.id, (t) => {
+      let lista = t.mindrayFiles.map((img) =>
+        img.id === imgId ? { ...img, organ: newOrgan } : img
+      );
+      if (t.autoOrganOrder) lista = ordenarImagensPorOrgao(lista);
+      return { ...t, mindrayFiles: lista, rawFiles: lista.map((i) => i.file) };
+    });
+  }, [activeTab, updateTabById]);
+
+  const handleMoveImage = useCallback((imgId, delta) => {
+    if (!activeTab) return;
+    updateTabById(activeTab.id, (t) => {
+      const idx = t.mindrayFiles.findIndex((i) => i.id === imgId);
+      if (idx < 0) return t;
+      const targetIdx = idx + delta;
+      if (targetIdx < 0 || targetIdx >= t.mindrayFiles.length) return t;
+      const lista = [...t.mindrayFiles];
+      const [moved] = lista.splice(idx, 1);
+      lista.splice(targetIdx, 0, moved);
+      return {
+        ...t,
+        autoOrganOrder: false,
+        mindrayFiles: lista,
+        rawFiles: lista.map((i) => i.file)
+      };
+    });
+  }, [activeTab, updateTabById]);
+
+  const handleReorderDrag = useCallback((fromId, toId) => {
+    if (!activeTab || fromId === toId) return;
+    updateTabById(activeTab.id, (t) => {
+      const fromIdx = t.mindrayFiles.findIndex((i) => i.id === fromId);
+      const toIdx = t.mindrayFiles.findIndex((i) => i.id === toId);
+      if (fromIdx < 0 || toIdx < 0) return t;
+      const lista = [...t.mindrayFiles];
+      const [moved] = lista.splice(fromIdx, 1);
+      lista.splice(toIdx, 0, moved);
+      return {
+        ...t,
+        autoOrganOrder: false,
+        mindrayFiles: lista,
+        rawFiles: lista.map((i) => i.file)
+      };
+    });
+  }, [activeTab, updateTabById]);
+
+  const handleSmartClean = useCallback(() => {
+    if (!activeTab) return;
+    updateTabById(activeTab.id, (t) => {
+      let lista = t.mindrayFiles.map((img) =>
+        img.quality === 'borrada' || img.quality === 'duplicada'
+          ? { ...img, selected: false }
+          : img
+      );
+      if (t.autoOrganOrder) lista = ordenarImagensPorOrgao(lista);
+      return { ...t, mindrayFiles: lista, rawFiles: lista.map((i) => i.file) };
+    });
+    if (onToast) onToast('Capturas borradas ou duplicadas removidas da seleção.');
+  }, [activeTab, updateTabById, onToast]);
+
+  const handleToggleSelectAll = useCallback(() => {
+    if (!activeTab) return;
+    updateTabById(activeTab.id, (t) => {
+      const allSel = t.mindrayFiles.every((i) => i.selected !== false);
+      let lista = t.mindrayFiles.map((img) => ({ ...img, selected: !allSel }));
+      if (t.autoOrganOrder) lista = ordenarImagensPorOrgao(lista);
+      return { ...t, mindrayFiles: lista, rawFiles: lista.map((i) => i.file) };
+    });
+  }, [activeTab, updateTabById]);
 
   const executeGenerationForTab = useCallback(async (tabId) => {
     const currentTab = tabsRef.current.find((t) => t.id === tabId);
@@ -415,8 +661,13 @@ export default function UltrasoundGenerator({
 
     try {
       const fd = new FormData();
+      const arquivosParaEnvio = preSelectionEnabled
+        ? currentTab.mindrayFiles
+            .filter((img) => img.selected !== false && img.file)
+            .map((img) => img.file)
+        : currentTab.rawFiles;
       const arquivosOtimizados = await Promise.all(
-        currentTab.rawFiles.map((f) => comprimirImagemUltrassom(f))
+        arquivosParaEnvio.map((f) => comprimirImagemUltrassom(f))
       );
       arquivosOtimizados.forEach((f) => fd.append('imagens', f));
       if (volanteInfo?.clinicaParceiraId) fd.append('clinicaParceiraId', volanteInfo.clinicaParceiraId);
@@ -440,7 +691,7 @@ export default function UltrasoundGenerator({
         }) | Responsável: ${pac.tutor || 'Não informado'}\n` +
         `Responsável Técnico: ${userProfile.name} (${userProfile.crmv}) — ${userProfile.clinicName}\n` +
         `--------------------------------------------------------------------------------\n` +
-        `Laudo oficial em PDF e Word (.docx) compilado com sucesso a partir de ${currentTab.rawFiles.length} captura(s) do aparelho.`;
+        `Laudo oficial em PDF e Word (.docx) compilado com sucesso a partir de ${arquivosParaEnvio.length} captura(s) do aparelho.`;
 
       const novoRelatorio = {
         id: `ultra-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
@@ -516,6 +767,10 @@ export default function UltrasoundGenerator({
     if (activeTab.rawFiles.length === 0) {
       if (onToast) onToast('Selecione pelo menos uma captura de ultrassom antes de gerar o laudo.');
       if (fileInputRef.current) fileInputRef.current.click();
+      return;
+    }
+    if (preSelectionEnabled && activeTab.mindrayFiles.filter((f) => f.selected !== false).length === 0) {
+      if (onToast) onToast('Marque pelo menos uma imagem selecionada antes de gerar o laudo.');
       return;
     }
 
@@ -919,10 +1174,40 @@ export default function UltrasoundGenerator({
           multiple
           accept="image/jpeg,image/png,image/webp,image/*"
           className="hidden"
-          onChange={(e) => handleFilesSelected(e.target.files)}
+          onChange={(e) => handleFilesSelected(e.target.files, { append: preSelectionEnabled && activeTab.mindrayFiles.length > 0 })}
         />
 
-        {/* Dropzone Tracejada */}
+        {/* Pré-Seleção Inteligente de Imagens (quando habilitada nas Configurações e houver capturas) */}
+        {preSelectionEnabled && (activeTab.mindrayFiles.length > 0 || activeTab.isTriaging) ? (
+          <UltrasoundImageSelector
+            darkMode={darkMode}
+            images={activeTab.mindrayFiles}
+            autoOrganOrder={activeTab.autoOrganOrder !== false}
+            isTriaging={Boolean(activeTab.isTriaging)}
+            layoutConfig={layoutConfig}
+            onToggleSelected={handleToggleImageSelected}
+            onToggleOrganOrder={handleToggleOrganOrder}
+            onChangeOrgan={handleChangeImageOrgan}
+            onMoveImage={handleMoveImage}
+            onReorderDrag={handleReorderDrag}
+            onSmartClean={handleSmartClean}
+            onToggleSelectAll={handleToggleSelectAll}
+            onAddMoreFiles={(files) => {
+              if (files) {
+                handleFilesSelected(files, { append: true });
+              } else if (fileInputRef.current) {
+                fileInputRef.current.click();
+              }
+            }}
+            onClearAll={() => {
+              revokeTabFiles(activeTab);
+              updateTabById(activeTab.id, { mindrayFiles: [], rawFiles: [], isTriaging: false });
+              if (fileInputRef.current) fileInputRef.current.value = '';
+            }}
+            onOpenLightbox={(imgId) => setLightboxImageId(imgId)}
+          />
+        ) : (
+        /* Dropzone Tracejada */
         <div
           onClick={() => {
             if (isCotaBloqueada) {
@@ -1032,6 +1317,7 @@ export default function UltrasoundGenerator({
             </div>
           )}
         </div>
+        )}
 
         {/* Alerta de erro desta aba, se houver */}
         {activeTab.status === 'error' && activeTab.errorMessage && (
@@ -1117,6 +1403,10 @@ export default function UltrasoundGenerator({
               <span>
                 {isGenerating
                   ? (activeTab?.progressStage || 'Analisando capturas do Mindray com IA e compilando PDF/DOCX (15-30s)...')
+                  : preSelectionEnabled && activeTab.mindrayFiles.length > 0
+                  ? `Gerar Laudo Oficial com IA (${activeTab.mindrayFiles.filter((f) => f.selected !== false).length} ${
+                      activeTab.mindrayFiles.filter((f) => f.selected !== false).length === 1 ? 'foto' : 'fotos'
+                    })`
                   : 'Gerar Laudo Oficial com IA'}
               </span>
             </>
@@ -1251,6 +1541,18 @@ export default function UltrasoundGenerator({
             </div>
           </div>
         </div>
+      )}
+
+      {/* Visualizador Ampliado com Arraste Fluido (Pré-Seleção) */}
+      {lightboxImageId && activeTab && (
+        <UltrasoundLightboxModal
+          images={activeTab.mindrayFiles}
+          activeImageId={lightboxImageId}
+          onClose={() => setLightboxImageId(null)}
+          onSelectActiveId={(id) => setLightboxImageId(id)}
+          onToggleSelected={handleToggleImageSelected}
+          onChangeOrgan={handleChangeImageOrgan}
+        />
       )}
 
       {/* Modal de Pré-Visualização e Edição de Texto / Órgãos (vinculado à aba que o abriu) */}

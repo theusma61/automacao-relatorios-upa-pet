@@ -66,6 +66,7 @@ export default function App() {
   const [settingsTab, setSettingsTab] = useState('perfil');
   const [padroesTab, setPadroesTab] = useState('ultrassom');
   const [newUiEnabled, setNewUiEnabled] = useState(true);
+  const [preSelectionEnabled, setPreSelectionEnabled] = useState(true);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [adminModalOpen, setAdminModalOpen] = useState(false);
 
@@ -260,6 +261,13 @@ export default function App() {
 
   useEffect(() => {
     if (usuario) {
+      try {
+        const preSelKey = `vetaro_pre_selecao_us_v1_${usuario?.id || usuario?.email || 'default'}`;
+        const savedPreSel = localStorage.getItem(preSelKey);
+        setPreSelectionEnabled(savedPreSel !== 'false');
+      } catch (_) {
+        setPreSelectionEnabled(true);
+      }
       carregarHistoricoServidor();
       api
         .getDevIaMock()
@@ -318,6 +326,19 @@ export default function App() {
       } catch (_) {}
     }
   }, [carregarHistoricoServidor, usuario, showToast]);
+
+  const handleTogglePreSelection = (ativo) => {
+    setPreSelectionEnabled(ativo);
+    try {
+      const key = `vetaro_pre_selecao_us_v1_${usuario?.id || usuario?.email || 'default'}`;
+      localStorage.setItem(key, ativo ? 'true' : 'false');
+    } catch (_) {}
+    showToast(
+      ativo
+        ? 'Pré-seleção de imagens de ultrassom ativada.'
+        : 'Pré-seleção desativada. O envio volta ao modo direto.'
+    );
+  };
 
   const handleToggleNewUi = (ativo) => {
     setNewUiEnabled(ativo);
@@ -462,6 +483,7 @@ export default function App() {
           darkMode={darkMode}
           isMobileLayout={isMobile}
           newUiEnabled={newUiEnabled}
+          preSelectionEnabled={preSelectionEnabled}
           userProfile={usuario}
           layoutConfig={layoutConfig}
           setLayoutConfig={setLayoutConfig}
@@ -528,6 +550,8 @@ export default function App() {
         activitiesCount={activities.length}
         newUiEnabled={newUiEnabled}
         onToggleNewUi={handleToggleNewUi}
+        preSelectionEnabled={preSelectionEnabled}
+        onTogglePreSelection={handleTogglePreSelection}
         onOpenMeusPadroes={openMeusPadroes}
         onOpenAdminModal={() => setAdminModalOpen(true)}
         onToast={showToast}

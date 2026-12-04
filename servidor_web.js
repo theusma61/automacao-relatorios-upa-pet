@@ -21,6 +21,7 @@ const { prisma } = require('./db');
 const { fecharBrowserCompartilhado } = require('./compilador_pdf');
 const {
   analisarExameComIA,
+  triarImagensUltrassom,
   obterConfigIaRuntime,
   salvarConfigIaRuntime,
   isAmbienteLocalSeguro,
@@ -2254,6 +2255,57 @@ app.get('/api/assinatura/status-cota', exigirAutenticacao, async (req, res) => {
     });
   } catch (err) {
     res.status(500).json({ error: 'Erro ao verificar cota: ' + err.message });
+  }
+});
+
+// Endpoint leve de pré-seleção: classifica órgãos e qualidade em miniaturas 384x384 (sem debitar cota mensal)
+app.post('/api/ultrassom/triagem', exigirPermissao('gerar_ultrassom'), upload.array('miniaturas', 25), async (req, res) => {
+  const limparMiniaturasTemp = () => {
+    if (Array.isArray(req.files)) {
+      req.files.forEach((f) => {
+        try { fs.unlinkSync(f.path); } catch (_) {}
+      });
+    }
+  };
+
+  try {
+    if (!req.files || req.files.length === 0) {
+      return res.status(400).json({ error: 'Envie ao menos uma miniatura para classificação.' });
+    }
+
+    const caminhos = req.files.map((f) => f.path);
+    const nomesOriginais = req.files.map((f) => f.originalname || f.filename || '');
+    const resultado = await triarImagensUltrassom(caminhos, { req, nomesOriginais });
+
+    if (resultado?.tokens) {
+      logger.info('Triagem de pré-seleção de ultrassom concluída', {
+        usuarioId: req.usuario?.id,
+        imagensQtd: req.files.length,
+        modelo: resultado.tokens.modelo,
+        promptTokens: resultado.tokens.promptTokens,
+        outputTokens: resultado.tokens.outputTokens,
+        totalTokens: resultado.tokens.totalTokens,
+        custoEstimadoUsd: resultado.tokens.custoEstimadoUsd,
+        modoSimulacao: resultado.modoSimulacao,
+        fallback: resultado.fallback
+      });
+    }
+
+    return res.json({
+      sucesso: true,
+      itens: resultado.itens,
+      tokens: resultado.tokens,
+      modoSimulacao: resultado.modoSimulacao,
+      fallback: resultado.fallback
+    });
+  } catch (err) {
+    logger.error('Erro na triagem de imagens de ultrassom', {
+      usuarioId: req.usuario?.id,
+      message: err.message
+    });
+    return res.status(500).json({ error: 'Erro ao classificar miniaturas: ' + err.message });
+  } finally {
+    limparMiniaturasTemp();
   }
 });
 

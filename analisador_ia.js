@@ -189,10 +189,12 @@ function calcularResumoTokens(usageMetadata, nomeModelo, rotuloChave, imagensQtd
   const outputTokens = candidatesTokens + thoughtsTokens;
   const totalTokens = Number(usageMetadata.totalTokenCount || (promptTokens + outputTokens));
 
-  // Preços de referência por 1M tokens (USD): Hydrogen $1.50/$7.50 | 3.8 Flash $0.75/$3.75 (promo até 31/12/2026)
-  const ehHydrogen = /hydrogen/i.test(nomeModelo || '');
-  const precoIn = ehHydrogen ? 1.50 : 0.75;
-  const precoOut = ehHydrogen ? 7.50 : 3.75;
+  // Preços de referência por 1M tokens (USD): Hydrogen $1.50/$7.50 | 3.8 Flash $0.75/$3.75 | 2.5 Flash-Lite $0.10/$0.40
+  const modeloLower = String(nomeModelo || '').toLowerCase();
+  const ehHydrogen = /hydrogen/i.test(modeloLower);
+  const ehFlashLite = /flash-lite/i.test(modeloLower);
+  const precoIn = ehHydrogen ? 1.50 : ehFlashLite ? 0.10 : 0.75;
+  const precoOut = ehHydrogen ? 7.50 : ehFlashLite ? 0.40 : 3.75;
   const custoEstimadoUsd = Number((((promptTokens / 1e6) * precoIn) + ((outputTokens / 1e6) * precoOut)).toFixed(5));
 
   return {
@@ -1044,8 +1046,248 @@ Rim direito: ${itemRD.texto || ''}`.trim()
   return itens;
 }
 
+
+const ORGAOS_TRIAGEM_CANONICOS = [
+  'Fígado',
+  'Vesícula Biliar',
+  'Baço',
+  'Rim Esquerdo',
+  'Rim Direito',
+  'Bexiga',
+  'Estômago',
+  'Alças Intestinais',
+  'Adrenal Esquerda',
+  'Adrenal Direita',
+  'Pâncreas',
+  'Próstata / Útero',
+  'Sem identificação'
+];
+
+function inferirTriagemPorNomeArquivo(nomeArquivo = '', idx = 0) {
+  const upper = String(nomeArquivo || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase();
+
+  let orgao = 'Sem identificação';
+  let sigla = 'IMG';
+  if (/\b(FIG|FIGADO|LIVER)\b|FIG/.test(upper)) { orgao = 'Fígado'; sigla = 'FIG'; }
+  else if (/\b(VB|VESICULA)\b|VES_BIL/.test(upper)) { orgao = 'Vesícula Biliar'; sigla = 'VB'; }
+  else if (/\b(BACO|SPLEEN)\b|BAC/.test(upper)) { orgao = 'Baço'; sigla = 'BACO'; }
+  else if (/\b(RE|RIM_E|RIM_ESQ)\b/.test(upper)) { orgao = 'Rim Esquerdo'; sigla = 'RE'; }
+  else if (/\b(RD|RIM_D|RIM_DIR)\b/.test(upper)) { orgao = 'Rim Direito'; sigla = 'RD'; }
+  else if (/\b(BEX|BEXIGA|URIN)\b/.test(upper)) { orgao = 'Bexiga'; sigla = 'BEX'; }
+  else if (/\b(EST|ESTOMAGO)\b/.test(upper)) { orgao = 'Estômago'; sigla = 'EST'; }
+  else if (/\b(DUO|JJ|CD|INTEST|ALCA)\b/.test(upper)) { orgao = 'Alças Intestinais'; sigla = 'DUO'; }
+  else if (/\b(AE|ADR_E|ADRENAL_E)\b/.test(upper)) { orgao = 'Adrenal Esquerda'; sigla = 'AE'; }
+  else if (/\b(AD|ADR_D|ADRENAL_D)\b/.test(upper)) { orgao = 'Adrenal Direita'; sigla = 'AD'; }
+  else if (/\b(PANC|PANCREAS)\b/.test(upper)) { orgao = 'Pâncreas'; sigla = 'PANC'; }
+  else if (/\b(PROST|UTERO|OE|OD|TE|TD|PTT)\b/.test(upper)) { orgao = 'Próstata / Útero'; sigla = 'PROST'; }
+
+  let qualidade = 'ok';
+  if (/BORR|BLUR|RUIM|ARTEF/.test(upper)) qualidade = 'borrada';
+  else if (/DUP|REP|COPIA/.test(upper)) qualidade = 'duplicada';
+
+  return {
+    index: idx,
+    sigla,
+    orgao,
+    qualidade,
+    medida: ''
+  };
+}
+
+function normalizarOrgaoTriagem(valor = '', sigla = '') {
+  const txt = String(valor || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .trim();
+  const s = String(sigla || '').toUpperCase().trim();
+
+  if (s === 'FIG' || txt.includes('FIGAD')) return 'Fígado';
+  if (s === 'VB' || txt.includes('BILIAR') || (txt.includes('VESICULA') && !txt.includes('URIN'))) return 'Vesícula Biliar';
+  if (s === 'BACO' || txt.includes('BACO')) return 'Baço';
+  if (s === 'RE' || (txt.includes('RIM') && txt.includes('ESQ'))) return 'Rim Esquerdo';
+  if (s === 'RD' || (txt.includes('RIM') && txt.includes('DIR'))) return 'Rim Direito';
+  if (s === 'BEX' || s === 'SED' || txt.includes('BEXIG') || txt.includes('URINAR')) return 'Bexiga';
+  if (s === 'EST' || txt.includes('ESTOMAG')) return 'Estômago';
+  if (['DUO', 'JJ', 'CD', 'ILEO'].includes(s) || txt.includes('INTEST') || txt.includes('DUODEN') || txt.includes('JEJUN') || txt.includes('COLON') || txt.includes('ALCA')) return 'Alças Intestinais';
+  if (s === 'AE' || (txt.includes('ADRENAL') && txt.includes('ESQ'))) return 'Adrenal Esquerda';
+  if (s === 'AD' || (txt.includes('ADRENAL') && txt.includes('DIR'))) return 'Adrenal Direita';
+  if (s === 'PANC' || txt.includes('PANCREA')) return 'Pâncreas';
+  if (['PROST', 'UTERO', 'OE', 'OD', 'TE', 'TD', 'PTT'].includes(s) || txt.includes('PROSTAT') || txt.includes('UTER') || txt.includes('OVAR') || txt.includes('TESTIC')) return 'Próstata / Útero';
+
+  const exato = ORGAOS_TRIAGEM_CANONICOS.find(
+    (item) => item.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase() === txt
+  );
+  return exato || 'Sem identificação';
+}
+
+/**
+ * Triagem leve de miniaturas (384x384 px) para a tela de Pré-Seleção de Imagens.
+ * Usa gemini-2.5-flash-lite (sem thinking) para classificar órgão, sigla, medida visível e qualidade
+ * com custo mínimo (~258 tokens/miniatura), registrando log detalhado de tokens gastos.
+ */
+async function triarImagensUltrassom(caminhosArquivos = [], opcoes = {}) {
+  const lista = Array.isArray(caminhosArquivos) ? caminhosArquivos : [];
+  const nomesOriginais = Array.isArray(opcoes.nomesOriginais) ? opcoes.nomesOriginais : [];
+
+  if (lista.length === 0) {
+    return {
+      itens: [],
+      tokens: {
+        modelo: 'nenhum',
+        chave: 'vazio',
+        imagensQtd: 0,
+        promptTokens: 0,
+        candidatesTokens: 0,
+        thoughtsTokens: 0,
+        outputTokens: 0,
+        totalTokens: 0,
+        custoEstimadoUsd: 0
+      },
+      modoSimulacao: false,
+      fallback: false
+    };
+  }
+
+  // Respeita a trava dupla fail-closed do modo simulação local (0 tokens)
+  if (deveUsarMockLocal(opcoes.req || null)) {
+    const itensMock = lista.map((caminho, idx) =>
+      inferirTriagemPorNomeArquivo(nomesOriginais[idx] || path.basename(caminho), idx)
+    );
+    const tokensMock = {
+      modelo: 'mock-local',
+      chave: 'local-0-tokens',
+      imagensQtd: lista.length,
+      promptTokens: 0,
+      candidatesTokens: 0,
+      thoughtsTokens: 0,
+      outputTokens: 0,
+      totalTokens: 0,
+      custoEstimadoUsd: 0
+    };
+    console.log(
+      `🧪 [TOKENS TRIAGEM] Modo simulação local ativo (0 tokens) | Imagens: ${lista.length}`
+    );
+    return { itens: itensMock, tokens: tokensMock, modoSimulacao: true, fallback: false };
+  }
+
+  const chavePrincipal = String(process.env.GEMINI_API_KEY || '').trim();
+  const chavePaga = String(process.env.GEMINI_API_KEY_PAGA || '').trim();
+  const chavesDisponiveis = [];
+  if (chavePrincipal) chavesDisponiveis.push({ key: chavePrincipal, rotulo: 'chave-principal' });
+  if (chavePaga && chavePaga !== chavePrincipal) chavesDisponiveis.push({ key: chavePaga, rotulo: 'chave-paga' });
+
+  const modeloTriagem = String(process.env.GEMINI_TRIAGE_MODEL || 'gemini-2.5-flash-lite').trim();
+
+  const promptTriagem = `Você é um classificador rápido de capturas de ultrassonografia abdominal veterinária (Mindray e similares).
+Recebeu ${lista.length} imagens numeradas de 0 a ${lista.length - 1}.
+Para CADA imagem, identifique:
+- "index": número de 0 a ${lista.length - 1}
+- "sigla": sigla visível na tela (ex: FIG, VB, BACO, RE, RD, BEX, EST, DUO, AE, AD, PANC, PROST) ou "" se não houver
+- "orgao": escolha EXATAMENTE uma opção desta lista: ${ORGAOS_TRIAGEM_CANONICOS.join(', ')}
+- "qualidade": "ok", "borrada" (artefato/sem foco/sombra que impede leitura) ou "duplicada" (praticamente idêntica a outra imagem já listada do mesmo órgão)
+- "medida": medida principal dos calipers se legível (ex: "4.82 cm") ou ""
+
+Responda EXCLUSIVAMENTE em JSON válido neste formato:
+{"imagens":[{"index":0,"sigla":"FIG","orgao":"Fígado","qualidade":"ok","medida":""}]}`;
+
+  const partesMultimodais = [{ text: promptTriagem }];
+  lista.forEach((caminho, idx) => {
+    const ext = path.extname(caminho).toLowerCase();
+    const mime = ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg';
+    partesMultimodais.push({ text: `Imagem ${idx}:` });
+    partesMultimodais.push(fileToGenerativePart(caminho, mime));
+  });
+
+  for (const { key, rotulo } of chavesDisponiveis) {
+    try {
+      const client = new GoogleGenerativeAI(key);
+      const model = client.getGenerativeModel({
+        model: modeloTriagem,
+        generationConfig: {
+          responseMimeType: 'application/json',
+          temperature: 0.1
+        }
+      });
+
+      const result = await model.generateContent(partesMultimodais);
+      const texto = result?.response?.text?.() || '';
+      const resumoTokens = calcularResumoTokens(
+        result?.response?.usageMetadata,
+        modeloTriagem,
+        rotulo,
+        lista.length
+      );
+
+      if (resumoTokens) {
+        console.log(
+          `📊 [TOKENS TRIAGEM] Modelo: ${resumoTokens.modelo} (${resumoTokens.chave}) | Imagens: ${resumoTokens.imagensQtd} | Entrada: ${resumoTokens.promptTokens} | Saída: ${resumoTokens.outputTokens}${resumoTokens.thoughtsTokens ? ` (thinking: ${resumoTokens.thoughtsTokens})` : ''} | Total: ${resumoTokens.totalTokens} tokens | Custo est.: US$ ${resumoTokens.custoEstimadoUsd}`
+        );
+      }
+
+      const limpo = texto.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+      const parsed = JSON.parse(limpo);
+      const arr = Array.isArray(parsed?.imagens) ? parsed.imagens : Array.isArray(parsed) ? parsed : [];
+
+      const mapaPorIndice = new Map();
+      arr.forEach((item, pos) => {
+        const idx = Number.isInteger(item?.index) ? item.index : pos;
+        if (idx >= 0 && idx < lista.length) {
+          const sigla = String(item?.sigla || '').trim().slice(0, 16);
+          const orgao = normalizarOrgaoTriagem(item?.orgao, sigla);
+          const qRaw = String(item?.qualidade || 'ok').toLowerCase().trim();
+          const qualidade = qRaw === 'borrada' || qRaw === 'duplicada' ? qRaw : 'ok';
+          const medida = String(item?.medida || '').trim().slice(0, 32);
+          mapaPorIndice.set(idx, { index: idx, sigla, orgao, qualidade, medida });
+        }
+      });
+
+      const itens = lista.map((caminho, idx) =>
+        mapaPorIndice.get(idx) || inferirTriagemPorNomeArquivo(nomesOriginais[idx] || path.basename(caminho), idx)
+      );
+
+      return {
+        itens,
+        tokens: resumoTokens,
+        modoSimulacao: false,
+        fallback: false
+      };
+    } catch (err) {
+      console.warn(`⚠️ [TRIAGEM IA] Falha na ${rotulo} (${modeloTriagem}): ${err.message}`);
+    }
+  }
+
+  // Fallback seguro: nunca trava o fluxo do veterinário se a triagem falhar
+  const itensFallback = lista.map((caminho, idx) =>
+    inferirTriagemPorNomeArquivo(nomesOriginais[idx] || path.basename(caminho), idx)
+  );
+  console.log(`⚠️ [TOKENS TRIAGEM] Fallback local aplicado (0 tokens) | Imagens: ${lista.length}`);
+  return {
+    itens: itensFallback,
+    tokens: {
+      modelo: 'fallback-local',
+      chave: 'sem-ia',
+      imagensQtd: lista.length,
+      promptTokens: 0,
+      candidatesTokens: 0,
+      thoughtsTokens: 0,
+      outputTokens: 0,
+      totalTokens: 0,
+      custoEstimadoUsd: 0
+    },
+    modoSimulacao: false,
+    fallback: true
+  };
+}
+
 module.exports = {
   analisarExameComIA,
+  triarImagensUltrassom,
+  calcularResumoTokens,
+  ORGAOS_TRIAGEM_CANONICOS,
   obterConfigIaRuntime,
   salvarConfigIaRuntime,
   isAmbienteLocalSeguro,

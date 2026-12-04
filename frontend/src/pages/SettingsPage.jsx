@@ -42,6 +42,8 @@ export default function SettingsPage({
   activitiesCount = 142,
   newUiEnabled = false,
   onToggleNewUi,
+  preSelectionEnabled = true,
+  onTogglePreSelection,
   onOpenMeusPadroes,
   onOpenAdminModal,
   onToast
@@ -1618,6 +1620,41 @@ export default function SettingsPage({
                 </div>
               </div>
             ))}
+
+            {/* Toggle da Tela de Pré-Seleção de Imagens de Ultrassom (default: ligado) */}
+            {onTogglePreSelection && (
+              <div
+                onClick={() => onTogglePreSelection(!preSelectionEnabled)}
+                className={`p-4 rounded-xl border flex items-center justify-between gap-4 cursor-pointer ${
+                  darkMode
+                    ? 'bg-[#0A141D] border-slate-800'
+                    : 'bg-slate-50 border-slate-200'
+                }`}
+              >
+                <div>
+                  <p className="text-xs sm:text-sm font-extrabold">
+                    Pré-seleção de imagens de ultrassom
+                  </p>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Permite revisar, ordenar por órgão e escolher quais capturas entram no laudo antes de gerar.
+                  </p>
+                </div>
+                <div
+                  className={`w-12 h-6 rounded-full p-0.5 transition-colors flex items-center shrink-0 ${
+                    preSelectionEnabled ? 'bg-[#00D296]' : 'bg-slate-300 dark:bg-slate-600'
+                  }`}
+                >
+                  <span
+                    className="w-5 h-5 rounded-full bg-white shadow transform transition-transform"
+                    style={{
+                      transform: preSelectionEnabled
+                        ? 'translateX(22px)'
+                        : 'translateX(2px)'
+                    }}
+                  />
+                </div>
+              </div>
+            )}
 
             {/* Alternador de Modo Claro / Escuro sincronizado com PostgreSQL */}
             <div

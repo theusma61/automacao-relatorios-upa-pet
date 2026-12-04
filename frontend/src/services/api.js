@@ -77,6 +77,11 @@ export const api = {
   },
 
   // Geradores com IA Gemini
+  triarImagensUltrassom: (formData) =>
+    requestJson('/api/ultrassom/triagem', {
+      method: 'POST',
+      body: formData
+    }),
   gerarUltrassom: (formData) =>
     requestJson('/api/ultrassom', {
       method: 'POST',

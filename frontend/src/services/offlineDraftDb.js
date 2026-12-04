@@ -22,7 +22,7 @@ function openDraftDb() {
   });
 }
 
-export async function salvarFotosRascunho(tabKey, files) {
+export async function salvarFotosRascunho(tabKey, files, metaList = null) {
   try {
     const db = await openDraftDb();
     if (!db) return;
@@ -32,11 +32,12 @@ export async function salvarFotosRascunho(tabKey, files) {
       if (!Array.isArray(files) || files.length === 0) {
         store.delete(tabKey);
       } else {
-        const serialized = files.map((f) => ({
+        const serialized = files.map((f, idx) => ({
           name: f.name || 'captura.jpg',
           type: f.type || 'image/jpeg',
           lastModified: f.lastModified || Date.now(),
-          blob: f
+          blob: f,
+          meta: Array.isArray(metaList) && metaList[idx] ? metaList[idx] : null
         }));
         store.put({ updatedAt: Date.now(), files: serialized }, tabKey);
       }
@@ -66,14 +67,21 @@ export async function carregarFotosRascunho(tabKey) {
     }
     return record.files
       .filter((item) => item && item.blob)
-      .map((item) =>
-        item.blob instanceof File
-          ? item.blob
-          : new File([item.blob], item.name || 'captura.jpg', {
-              type: item.type || 'image/jpeg',
-              lastModified: item.lastModified || Date.now()
-            })
-      );
+      .map((item) => {
+        const file =
+          item.blob instanceof File
+            ? item.blob
+            : new File([item.blob], item.name || 'captura.jpg', {
+                type: item.type || 'image/jpeg',
+                lastModified: item.lastModified || Date.now()
+              });
+        if (item.meta && typeof item.meta === 'object') {
+          try {
+            file._vetaroDraftMeta = item.meta;
+          } catch (_) {}
+        }
+        return file;
+      });
   } catch (_) {
     return [];
   }
