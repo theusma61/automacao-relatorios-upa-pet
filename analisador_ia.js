@@ -189,12 +189,13 @@ function calcularResumoTokens(usageMetadata, nomeModelo, rotuloChave, imagensQtd
   const outputTokens = candidatesTokens + thoughtsTokens;
   const totalTokens = Number(usageMetadata.totalTokenCount || (promptTokens + outputTokens));
 
-  // Preços de referência por 1M tokens (USD): Hydrogen $1.50/$7.50 | 3.8 Flash $0.75/$3.75 | 2.5 Flash-Lite $0.10/$0.40
+  // Preços de referência por 1M tokens (USD): Hydrogen $1.50/$7.50 | 3.8 Flash $0.75/$3.75 | 3.5 Flash-Lite $0.30/$2.50 | 2.5 Flash-Lite $0.10/$0.40
   const modeloLower = String(nomeModelo || '').toLowerCase();
   const ehHydrogen = /hydrogen/i.test(modeloLower);
-  const ehFlashLite = /flash-lite/i.test(modeloLower);
-  const precoIn = ehHydrogen ? 1.50 : ehFlashLite ? 0.10 : 0.75;
-  const precoOut = ehHydrogen ? 7.50 : ehFlashLite ? 0.40 : 3.75;
+  const ehFlashLite35 = /3\.5-flash-lite/i.test(modeloLower);
+  const ehFlashLite25 = /2\.5-flash-lite|flash-lite/i.test(modeloLower);
+  const precoIn = ehHydrogen ? 1.50 : ehFlashLite35 ? 0.30 : ehFlashLite25 ? 0.10 : 0.75;
+  const precoOut = ehHydrogen ? 7.50 : ehFlashLite35 ? 2.50 : ehFlashLite25 ? 0.40 : 3.75;
   const custoEstimadoUsd = Number((((promptTokens / 1e6) * precoIn) + ((outputTokens / 1e6) * precoOut)).toFixed(5));
 
   return {
@@ -1188,7 +1189,7 @@ async function triarImagensUltrassom(caminhosArquivos = [], opcoes = {}) {
 
   const modelosTriagem = Array.from(
     new Set([
-      String(process.env.GEMINI_TRIAGE_MODEL || 'gemini-2.5-flash-lite').trim(),
+      String(process.env.GEMINI_TRIAGE_MODEL || 'gemini-3.5-flash-lite').trim(),
       'gemini-3.5-flash-lite',
       'gemini-3.8-flash'
     ].filter(Boolean))
@@ -1219,15 +1220,29 @@ Responda EXCLUSIVAMENTE em JSON válido neste formato:
     for (const modeloTriagem of modelosTriagem) {
       try {
         console.log(`🤖 [TRIAGEM - ${rotulo}] Classificando ${lista.length} miniatura(s) com ${modeloTriagem}...`);
-        const model = client.getGenerativeModel({
-          model: modeloTriagem,
-          generationConfig: {
-            responseMimeType: 'application/json',
-            temperature: 0.1
+        const genConfigEconomico = {
+          responseMimeType: 'application/json',
+          mediaResolution: 'MEDIA_RESOLUTION_LOW',
+          thinkingConfig: { thinkingLevel: 'MINIMAL' }
+        };
+        let result;
+        try {
+          const modelEco = client.getGenerativeModel({
+            model: modeloTriagem,
+            generationConfig: genConfigEconomico
+          });
+          result = await modelEco.generateContent(partesMultimodais);
+        } catch (errCfg) {
+          if (/400|invalid|unknown|mediaResolution|thinkingConfig|temperature/i.test(String(errCfg?.message || ''))) {
+            const modelBase = client.getGenerativeModel({
+              model: modeloTriagem,
+              generationConfig: { responseMimeType: 'application/json' }
+            });
+            result = await modelBase.generateContent(partesMultimodais);
+          } else {
+            throw errCfg;
           }
-        });
-
-        const result = await model.generateContent(partesMultimodais);
+        }
         const texto = result?.response?.text?.() || '';
         const resumoTokens = calcularResumoTokens(
           result?.response?.usageMetadata,

@@ -9,24 +9,24 @@ const {
 } = require('../analisador_ia');
 
 describe('Triagem Leve de Imagens de Ultrassom (Pré-Seleção)', () => {
-  test('calcularResumoTokens aplica tarifa gemini-2.5-flash-lite ($0.10/$0.40 por 1M)', () => {
+  test('calcularResumoTokens aplica tarifa gemini-3.5-flash-lite ($0.30/$2.50 por 1M)', () => {
     const resumo = calcularResumoTokens(
       {
-        promptTokenCount: 4120,
-        candidatesTokenCount: 350,
+        promptTokenCount: 5300,
+        candidatesTokenCount: 700,
         thoughtsTokenCount: 0,
-        totalTokenCount: 4470
+        totalTokenCount: 6000
       },
-      'gemini-2.5-flash-lite',
-      'chave-principal',
-      15
+      'gemini-3.5-flash-lite',
+      'CHAVE PAGA',
+      18
     );
 
-    expect(resumo.modelo).toBe('gemini-2.5-flash-lite');
-    expect(resumo.promptTokens).toBe(4120);
-    expect(resumo.outputTokens).toBe(350);
-    expect(resumo.totalTokens).toBe(4470);
-    expect(resumo.custoEstimadoUsd).toBe(0.00055);
+    expect(resumo.modelo).toBe('gemini-3.5-flash-lite');
+    expect(resumo.promptTokens).toBe(5300);
+    expect(resumo.outputTokens).toBe(700);
+    expect(resumo.totalTokens).toBe(6000);
+    expect(resumo.custoEstimadoUsd).toBe(0.00334);
   });
 
   test('triarImagensUltrassom em modo simulacao local (0 tokens) classifica por nome e marca borrada/duplicada', async () => {
