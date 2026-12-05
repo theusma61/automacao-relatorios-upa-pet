@@ -6,9 +6,13 @@ const {
   normalizarOrgaosCanonica,
   construirHtmlLaudo
 } = require('../renderizador_layout_laudo');
-const { compilarPDF } = require('../compilador_pdf');
+const { compilarPDF, fecharBrowserCompartilhado } = require('../compilador_pdf');
 
 describe('Auto-Fit Dinâmico e Agnóstico da Página Textual de Ultrassom', () => {
+  afterAll(async () => {
+    await fecharBrowserCompartilhado();
+  });
+
   const laudoLuaReal = [
     {
       orgao: 'BEXIGA',

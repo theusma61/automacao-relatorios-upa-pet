@@ -125,15 +125,19 @@ async function compilarPDFInterno(caminhoHtml, caminhoPdf) {
   const msedge = edgePaths.find(p => p && fs.existsSync(p));
   if (msedge) {
     const fileUrl = 'file:///' + path.resolve(caminhoHtml).replace(/\\/g, '/');
-    execFileSync(msedge, [
-      '--headless',
-      '--disable-gpu',
-      '--run-all-compositor-stages-before-draw',
-      '--no-pdf-header-footer',
-      `--print-to-pdf=${caminhoPdf}`,
-      fileUrl
-    ], { stdio: 'pipe', timeout: 60000 });
-    return caminhoPdf;
+    try {
+      execFileSync(msedge, [
+        '--headless',
+        '--disable-gpu',
+        '--run-all-compositor-stages-before-draw',
+        '--no-pdf-header-footer',
+        `--print-to-pdf=${caminhoPdf}`,
+        fileUrl
+      ], { stdio: 'pipe', timeout: 60000 });
+      return caminhoPdf;
+    } catch (errEdge) {
+      throw new Error(`Falha ao compilar PDF via Edge CLI: ${errEdge.message || String(errEdge)}`);
+    }
   }
 
   let puppeteer;
@@ -157,12 +161,33 @@ async function compilarPDFInterno(caminhoHtml, caminhoPdf) {
       '--metrics-recording-only'
     ];
 
-    const executablePath = process.env.PUPPETEER_EXECUTABLE_PATH || (fs.existsSync('/usr/bin/google-chrome') ? '/usr/bin/google-chrome' : (fs.existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined));
-
+    // Prioriza PUPPETEER_EXECUTABLE_PATH (Docker/VPS); depois o Chrome gerenciado pelo próprio Puppeteer;
+    // por fim, binários do sistema operacional como fallback.
+    const candidatosExecutable = [];
+    if (process.env.PUPPETEER_EXECUTABLE_PATH && fs.existsSync(process.env.PUPPETEER_EXECUTABLE_PATH)) {
+      candidatosExecutable.push(process.env.PUPPETEER_EXECUTABLE_PATH);
+    }
     try {
-      return await compilarComPuppeteer(puppeteer, fileUrl, caminhoPdf, argsLaunch, executablePath);
-    } catch (errPup) {
-      console.warn('Aviso Puppeteer:', errPup.message);
+      const bundledPath = typeof puppeteer.executablePath === 'function' ? puppeteer.executablePath() : null;
+      if (bundledPath && fs.existsSync(bundledPath)) {
+        candidatosExecutable.push(undefined);
+      }
+    } catch (_) {}
+    for (const sysBin of ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser']) {
+      if (fs.existsSync(sysBin) && !candidatosExecutable.includes(sysBin)) {
+        candidatosExecutable.push(sysBin);
+      }
+    }
+    if (candidatosExecutable.length === 0) {
+      candidatosExecutable.push(undefined);
+    }
+
+    for (const executablePath of candidatosExecutable) {
+      try {
+        return await compilarComPuppeteer(puppeteer, fileUrl, caminhoPdf, argsLaunch, executablePath);
+      } catch (errPup) {
+        console.warn(`Aviso Puppeteer (${executablePath || 'bundled'}):`, errPup.message);
+      }
     }
   }
 
@@ -170,16 +195,25 @@ async function compilarPDFInterno(caminhoHtml, caminhoPdf) {
   const linuxBin = linuxBinaries.find(b => b && fs.existsSync(b));
   if (linuxBin) {
     const fileUrl = 'file:///' + path.resolve(caminhoHtml).replace(/\\/g, '/');
-    execFileSync(linuxBin, [
-      '--headless',
-      '--no-sandbox',
-      '--disable-gpu',
-      '--run-all-compositor-stages-before-draw',
-      '--no-pdf-header-footer',
-      `--print-to-pdf=${caminhoPdf}`,
-      fileUrl
-    ], { stdio: 'pipe', timeout: 60000 });
-    return caminhoPdf;
+    try {
+      execFileSync(linuxBin, [
+        '--headless',
+        '--no-sandbox',
+        '--disable-dev-shm-usage',
+        '--disable-gpu',
+        '--run-all-compositor-stages-before-draw',
+        '--no-pdf-header-footer',
+        `--print-to-pdf=${caminhoPdf}`,
+        fileUrl
+      ], { stdio: 'pipe', timeout: 60000 });
+      return caminhoPdf;
+    } catch (errLinux) {
+      // Evita propagar o erro bruto do execFileSync (possui referência circular .error que quebra o jest-worker)
+      const stderrTxt = errLinux?.stderr ? String(errLinux.stderr).trim().slice(0, 400) : '';
+      throw new Error(
+        `Falha ao compilar PDF via ${linuxBin}: ${errLinux.message || String(errLinux)}${stderrTxt ? ` | stderr: ${stderrTxt}` : ''}`
+      );
+    }
   }
 
   throw new Error('Falha na compilação do PDF: Nenhum motor compatível encontrado (Edge, Puppeteer ou Chromium).');

@@ -3,6 +3,7 @@ const path = require('path');
 const os = require('os');
 const { gerarDocumentosExame } = require('../motor_laudo');
 const { gerarDocumentosCirurgicos } = require('../motor_cirurgia');
+const { fecharBrowserCompartilhado } = require('../compilador_pdf');
 
 describe('Recompilação e Edição de Laudos e Cirurgias (motor_laudo.js e motor_cirurgia.js)', () => {
   jest.setTimeout(90000);
@@ -12,7 +13,8 @@ describe('Recompilação e Edição de Laudos e Cirurgias (motor_laudo.js e moto
     fs.mkdirSync(tmpDir, { recursive: true });
   });
 
-  afterAll(() => {
+  afterAll(async () => {
+    await fecharBrowserCompartilhado();
     try {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     } catch (_) {}
