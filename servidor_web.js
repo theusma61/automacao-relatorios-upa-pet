@@ -2399,10 +2399,27 @@ app.post('/api/ultrassom', limiterGeracaoPesada, exigirPermissao('gerar_ultrasso
       assinaturaUrl: req.usuario?.assinaturaUrl || perfilDoUsuario?.templateVisual?.assinaturaUrl || layoutUsuario?.assinatura_extraida_url || layoutUsuario?.visual_config_json?.assinaturaUrl || null
     };
 
+    let observacoesImagensReq = [];
+    if (req.body?.observacoesImagens) {
+      try {
+        const parsedObs = typeof req.body.observacoesImagens === 'string'
+          ? JSON.parse(req.body.observacoesImagens)
+          : req.body.observacoesImagens;
+        if (Array.isArray(parsedObs)) {
+          observacoesImagensReq = parsedObs;
+        }
+      } catch (errObs) {
+        logger.warn('observacoesImagens inválido na requisição de ultrassom (ignorado)', {
+          erro: errObs.message
+        });
+      }
+    }
+
     const resultadoIA = await analisarExameComIA(caminhosArquivos, apiKey, {
       usuario: usuarioEfetivo,
       layout: layoutUsuario,
       perfilLaudo: perfilDoUsuario,
+      observacoesImagens: observacoesImagensReq,
       usarMockLocal: deveUsarMockLocal(req),
       req
     });

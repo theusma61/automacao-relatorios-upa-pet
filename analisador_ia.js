@@ -605,7 +605,11 @@ async function analisarExameComIA(caminhoImagens, apiKey, opcoes = {}) {
     ? construirPromptClonado(layout.writing_style_json, nomeClinica, identificacaoProfissional, opcoesOrgaos)
     : construirPromptPadraoVetaro(nomeClinica, identificacaoProfissional, opcoesOrgaos);
 
-  const promptInstrucoes = `${blocoRegras}
+  const observacoesVeterinario = normalizarObservacoesImagens(opcoes.observacoesImagens, caminhoImagens.length);
+  const blocoObservacoesVet = construirBlocoObservacoesVeterinario(observacoesVeterinario);
+  const mapaObservacoesPorIndice = new Map(observacoesVeterinario.map((o) => [o.index, o]));
+
+  const promptInstrucoes = `${blocoRegras}${blocoObservacoesVet}
 
 ---
 
@@ -651,8 +655,12 @@ RETORNE EXCLUSIVAMENTE JSON VÁLIDO (sem markdown):
   caminhoImagens.forEach((p, idx) => {
     const ext = path.extname(p).toLowerCase();
     const mime = ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg';
+    const obsImg = mapaObservacoesPorIndice.get(idx);
+    const trechoObs = obsImg
+      ? ` | Órgão informado: ${obsImg.orgao}${obsImg.sigla ? ` (${obsImg.sigla})` : ''} | OBSERVAÇÃO DO VETERINÁRIO: "${obsImg.observacao}"`
+      : '';
     conteudoMultimodal.push(`
---- [IMAGEM ${idx} | Arquivo: ${path.basename(p)}] ---
+--- [IMAGEM ${idx} | Arquivo: ${path.basename(p)}${trechoObs}] ---
 `);
     conteudoMultimodal.push(fileToGenerativePart(p, mime));
   });
@@ -1313,9 +1321,61 @@ Responda EXCLUSIVAMENTE em JSON válido neste formato:
   };
 }
 
+/**
+ * Normaliza e sanitiza as observações clínicas por imagem enviadas pela tela de pré-seleção.
+ */
+function normalizarObservacoesImagens(observacoesRaw, totalImagens = 25) {
+  if (!Array.isArray(observacoesRaw) || observacoesRaw.length === 0) return [];
+  const maxIdx = Math.max(0, Number(totalImagens) || 0);
+  const porIndice = new Map();
+
+  for (const item of observacoesRaw) {
+    if (!item || typeof item !== 'object') continue;
+    const idx = Number(item.index);
+    if (!Number.isInteger(idx) || idx < 0 || (maxIdx > 0 && idx >= maxIdx)) continue;
+    const observacao = String(item.observacao || '')
+      .replace(/[\r\n\t]+/g, ' ')
+      .replace(/\s{2,}/g, ' ')
+      .trim()
+      .slice(0, 500);
+    if (!observacao) continue;
+    const orgao = String(item.orgao || 'Sem identificação').trim().slice(0, 60) || 'Sem identificação';
+    const sigla = String(item.sigla || '').trim().slice(0, 16);
+    porIndice.set(idx, { index: idx, orgao, sigla, observacao });
+  }
+
+  return Array.from(porIndice.values()).sort((a, b) => a.index - b.index);
+}
+
+/**
+ * Constrói o bloco de prioridade máxima para o prompt quando o veterinário examinador
+ * registrou observações clínicas em uma ou mais capturas.
+ */
+function construirBlocoObservacoesVeterinario(observacoesNormalizadas = []) {
+  if (!Array.isArray(observacoesNormalizadas) || observacoesNormalizadas.length === 0) {
+    return '';
+  }
+  const linhas = observacoesNormalizadas.map(
+    (o) => `- Imagem #${o.index} (${o.orgao}${o.sigla ? ` / ${o.sigla}` : ''}): "${o.observacao}"`
+  );
+  return `
+
+---
+
+OBSERVAÇÕES CLÍNICAS DO VETERINÁRIO EXAMINADOR (PRIORIDADE MÁXIMA):
+O médico veterinário que realizou o exame dinâmico em tempo real registrou as observações abaixo sobre capturas específicas.
+Regras obrigatórias para estas observações:
+1) Em "classificacaoImagens", incorpore o achado apontado em "achadosVisuais" da imagem correspondente e marque "statusVisual": "ALTERADO" sempre que a observação descrever alteração, irregularidade, espessamento, lesão, sedimento, litíase, dilatação ou suspeita clínica.
+2) Na seção correspondente do array "laudo", redija o achado em terminologia técnica ultrassonográfica formal integrando-o com as demais características observadas na imagem (e preencha "diagDif" quando clinicamente pertinente e compatível com o estilo).
+3) É ESTRITAMENTE PROIBIDO ignorar uma observação do veterinário examinador ou substituí-la por frase de normalidade.
+${linhas.join('\n')}`;
+}
+
 module.exports = {
   analisarExameComIA,
   triarImagensUltrassom,
+  normalizarObservacoesImagens,
+  construirBlocoObservacoesVeterinario,
   calcularResumoTokens,
   ORGAOS_TRIAGEM_CANONICOS,
   obterConfigIaRuntime,

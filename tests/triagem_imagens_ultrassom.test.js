@@ -5,7 +5,9 @@ const path = require('path');
 const {
   triarImagensUltrassom,
   calcularResumoTokens,
-  ORGAOS_TRIAGEM_CANONICOS
+  ORGAOS_TRIAGEM_CANONICOS,
+  normalizarObservacoesImagens,
+  construirBlocoObservacoesVeterinario
 } = require('../analisador_ia');
 
 describe('Triagem Leve de Imagens de Ultrassom (Pré-Seleção)', () => {
@@ -77,5 +79,37 @@ describe('Triagem Leve de Imagens de Ultrassom (Pré-Seleção)', () => {
     expect(ORGAOS_TRIAGEM_CANONICOS).toContain('Fígado');
     expect(ORGAOS_TRIAGEM_CANONICOS).toContain('Bexiga');
     expect(ORGAOS_TRIAGEM_CANONICOS[ORGAOS_TRIAGEM_CANONICOS.length - 1]).toBe('Sem identificação');
+  });
+
+  test('normalizarObservacoesImagens sanitiza, ordena por indice e ignora vazios ou fora de faixa', () => {
+    const entrada = [
+      { index: 3, orgao: 'Bexiga', sigla: 'BEX', observacao: '  Espessamento\n  parietal focal  ' },
+      { index: 0, orgao: 'Fígado', sigla: 'FIG', observacao: '   ' },
+      { index: 99, orgao: 'Baço', sigla: 'BACO', observacao: 'Fora do limite' },
+      { index: 1, orgao: 'Rim Esquerdo', sigla: 'RE', observacao: 'A'.repeat(600) }
+    ];
+    const normalizadas = normalizarObservacoesImagens(entrada, 5);
+    expect(normalizadas).toHaveLength(2);
+    expect(normalizadas[0]).toEqual({
+      index: 1,
+      orgao: 'Rim Esquerdo',
+      sigla: 'RE',
+      observacao: 'A'.repeat(500)
+    });
+    expect(normalizadas[1]).toEqual({
+      index: 3,
+      orgao: 'Bexiga',
+      sigla: 'BEX',
+      observacao: 'Espessamento parietal focal'
+    });
+  });
+
+  test('construirBlocoObservacoesVeterinario retorna vazio sem notas e gera bloco de prioridade maxima com notas', () => {
+    expect(construirBlocoObservacoesVeterinario([])).toBe('');
+    const bloco = construirBlocoObservacoesVeterinario([
+      { index: 2, orgao: 'Bexiga', sigla: 'BEX', observacao: 'Irregularidade de mucosa' }
+    ]);
+    expect(bloco).toContain('OBSERVAÇÕES CLÍNICAS DO VETERINÁRIO EXAMINADOR (PRIORIDADE MÁXIMA)');
+    expect(bloco).toContain('Imagem #2 (Bexiga / BEX): "Irregularidade de mucosa"');
   });
 });

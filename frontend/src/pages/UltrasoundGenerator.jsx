@@ -291,6 +291,7 @@ export default function UltrasoundGenerator({
               sigla: meta.sigla || '',
               quality: meta.quality || 'ok',
               selected: meta.selected !== false,
+              observacao: typeof meta.observacao === 'string' ? meta.observacao : '',
               origIndex: typeof meta.origIndex === 'number' ? meta.origIndex : i,
               previewUrl: URL.createObjectURL(f)
             };
@@ -319,6 +320,7 @@ export default function UltrasoundGenerator({
           quality: m.quality,
           measure: m.measure,
           selected: m.selected !== false,
+          observacao: m.observacao || '',
           origIndex: m.origIndex
         }));
         salvarFotosRascunho(key, t.rawFiles, metaList);
@@ -473,6 +475,7 @@ export default function UltrasoundGenerator({
       sigla: '',
       quality: 'ok',
       selected: true,
+      observacao: '',
       origIndex: baseExisting.length + idx,
       previewUrl: URL.createObjectURL(f)
     }));
@@ -646,6 +649,17 @@ export default function UltrasoundGenerator({
     });
   }, [activeTab, updateTabById]);
 
+  const handleChangeImageObservation = useCallback((imgId, novaObservacao) => {
+    if (!activeTab) return;
+    const textoLimitado = String(novaObservacao || '').slice(0, 500);
+    updateTabById(activeTab.id, (t) => {
+      const lista = t.mindrayFiles.map((img) =>
+        img.id === imgId ? { ...img, observacao: textoLimitado } : img
+      );
+      return { ...t, mindrayFiles: lista, rawFiles: lista.map((i) => i.file) };
+    });
+  }, [activeTab, updateTabById]);
+
   const handleMoveImage = useCallback((imgId, delta) => {
     if (!activeTab) return;
     updateTabById(activeTab.id, (t) => {
@@ -729,15 +743,29 @@ export default function UltrasoundGenerator({
 
     try {
       const fd = new FormData();
+      const itensSelecionados = preSelectionEnabled
+        ? currentTab.mindrayFiles.filter((img) => img.selected !== false && img.file)
+        : [];
       const arquivosParaEnvio = preSelectionEnabled
-        ? currentTab.mindrayFiles
-            .filter((img) => img.selected !== false && img.file)
-            .map((img) => img.file)
+        ? itensSelecionados.map((img) => img.file)
         : currentTab.rawFiles;
       const arquivosOtimizados = await Promise.all(
         arquivosParaEnvio.map((f) => comprimirImagemUltrassom(f))
       );
       arquivosOtimizados.forEach((f) => fd.append('imagens', f));
+      if (preSelectionEnabled && itensSelecionados.length > 0) {
+        const observacoesPayload = itensSelecionados
+          .map((img, idx) => ({
+            index: idx,
+            orgao: img.organ || 'Sem identificação',
+            sigla: img.sigla || '',
+            observacao: String(img.observacao || '').trim().slice(0, 500)
+          }))
+          .filter((item) => item.observacao.length > 0);
+        if (observacoesPayload.length > 0) {
+          fd.append('observacoesImagens', JSON.stringify(observacoesPayload));
+        }
+      }
       if (volanteInfo?.clinicaParceiraId) fd.append('clinicaParceiraId', volanteInfo.clinicaParceiraId);
       if (volanteInfo?.valorExame) fd.append('valorExame', volanteInfo.valorExame);
       if (volanteInfo?.quemPagou) fd.append('quemPagou', volanteInfo.quemPagou);
@@ -1256,6 +1284,7 @@ export default function UltrasoundGenerator({
             onToggleSelected={handleToggleImageSelected}
             onToggleOrganOrder={handleToggleOrganOrder}
             onChangeOrgan={handleChangeImageOrgan}
+            onChangeObservation={handleChangeImageObservation}
             onMoveImage={handleMoveImage}
             onReorderDrag={handleReorderDrag}
             onSmartClean={handleSmartClean}
@@ -1473,9 +1502,13 @@ export default function UltrasoundGenerator({
                 {isGenerating
                   ? (activeTab?.progressStage || 'Analisando capturas do Mindray com IA e compilando PDF/DOCX (15-30s)...')
                   : preSelectionEnabled && activeTab.mindrayFiles.length > 0
-                  ? `Gerar Laudo Oficial com IA (${activeTab.mindrayFiles.filter((f) => f.selected !== false).length} ${
-                      activeTab.mindrayFiles.filter((f) => f.selected !== false).length === 1 ? 'foto' : 'fotos'
-                    })`
+                  ? (() => {
+                      const sel = activeTab.mindrayFiles.filter((f) => f.selected !== false);
+                      const obsQtd = sel.filter((f) => String(f.observacao || '').trim().length > 0).length;
+                      return `Gerar Laudo Oficial com IA (${sel.length} ${sel.length === 1 ? 'foto' : 'fotos'}${
+                        obsQtd > 0 ? ` • ${obsQtd} obs.` : ''
+                      })`;
+                    })()
                   : 'Gerar Laudo Oficial com IA'}
               </span>
             </>
@@ -1621,6 +1654,7 @@ export default function UltrasoundGenerator({
           onSelectActiveId={(id) => setLightboxImageId(id)}
           onToggleSelected={handleToggleImageSelected}
           onChangeOrgan={handleChangeImageOrgan}
+          onChangeObservation={handleChangeImageObservation}
         />
       )}
 
