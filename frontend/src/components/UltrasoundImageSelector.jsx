@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  Check,
   Plus,
   Maximize2,
   ChevronLeft,
@@ -93,9 +92,6 @@ export default function UltrasoundImageSelector({
     if (filter === 'excluded') return !img.selected;
     return true;
   });
-
-  const orderMap = new Map();
-  selectedImgs.forEach((img, idx) => orderMap.set(img.id, idx + 1));
 
   const colsMap = {
     sm: 'grid-cols-2 sm:grid-cols-4 lg:grid-cols-5',
@@ -302,7 +298,6 @@ export default function UltrasoundImageSelector({
       ) : (
         <div className={`grid ${colsMap[thumbSize]} gap-3`}>
           {visibleImgs.map((img) => {
-            const pos = orderMap.get(img.id);
             const isSel = Boolean(img.selected);
             const isDragging = draggedId === img.id;
             const isDragOver = dragOverId === img.id && draggedId !== img.id;
@@ -361,31 +356,28 @@ export default function UltrasoundImageSelector({
                     }`}
                   />
 
-                  {/* Badge de seleção / ordem */}
-                  <div className="absolute top-2 left-2 flex items-center gap-1.5">
-                    {isSel ? (
-                      <span className="px-2 py-0.5 rounded-lg bg-[#00D296] text-[#052925] text-[11px] font-black shadow flex items-center gap-1">
-                        <Check className="w-3 h-3" />
-                        <span>#{pos}</span>
-                      </span>
-                    ) : (
-                      <span className="w-6 h-6 rounded-lg bg-black/70 border border-slate-400/60 flex items-center justify-center text-slate-300 group-hover:border-[#00D296] transition">
-                        <Plus className="w-3.5 h-3.5" />
-                      </span>
-                    )}
+                  {/* Badges de status / alertas (quando selecionada, apenas borda verde sem #numero) */}
+                  {(!isSel || img.quality === 'borrada' || img.quality === 'duplicada') && (
+                    <div className="absolute top-2 left-2 flex items-center gap-1.5">
+                      {!isSel && (
+                        <span className="w-6 h-6 rounded-lg bg-black/70 border border-slate-400/60 flex items-center justify-center text-slate-300 group-hover:border-[#00D296] transition">
+                          <Plus className="w-3.5 h-3.5" />
+                        </span>
+                      )}
 
-                    {img.quality === 'borrada' && (
-                      <span className="px-1.5 py-0.5 rounded-md bg-rose-500/90 text-white text-[9px] font-extrabold flex items-center gap-0.5 shadow">
-                        <AlertTriangle className="w-2.5 h-2.5" />
-                        <span>Borrada</span>
-                      </span>
-                    )}
-                    {img.quality === 'duplicada' && (
-                      <span className="px-1.5 py-0.5 rounded-md bg-amber-400 text-slate-950 text-[9px] font-extrabold shadow">
-                        Duplicada
-                      </span>
-                    )}
-                  </div>
+                      {img.quality === 'borrada' && (
+                        <span className="px-1.5 py-0.5 rounded-md bg-rose-500/90 text-white text-[9px] font-extrabold flex items-center gap-0.5 shadow">
+                          <AlertTriangle className="w-2.5 h-2.5" />
+                          <span>Borrada</span>
+                        </span>
+                      )}
+                      {img.quality === 'duplicada' && (
+                        <span className="px-1.5 py-0.5 rounded-md bg-amber-400 text-slate-950 text-[9px] font-extrabold shadow">
+                          Duplicada
+                        </span>
+                      )}
+                    </div>
+                  )}
 
                   {/* Botão ampliar */}
                   <button

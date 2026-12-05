@@ -507,7 +507,7 @@ export default function UltrasoundGenerator({
               sigla: t.sigla || '',
               quality: t.qualidade || 'ok',
               measure: t.medida || '',
-              selected: t.qualidade === 'borrada' || t.qualidade === 'duplicada' ? false : true
+              selected: true
             });
           }
         });
@@ -569,7 +569,7 @@ export default function UltrasoundGenerator({
               sigla: t.sigla || '',
               quality: t.qualidade || 'ok',
               measure: t.medida || '',
-              selected: t.qualidade === 'borrada' || t.qualidade === 'duplicada' ? false : item.selected
+              selected: item.selected
             });
           }
         });
