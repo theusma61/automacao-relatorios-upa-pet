@@ -357,7 +357,7 @@ async function extrairTemplatesDeLaudosDoSite(usuarioId, exameIds = [], apiKey =
   try {
     const genAI = new GoogleGenerativeAI(String(apiKey).trim());
     const model = genAI.getGenerativeModel({
-      model: 'gemini-2.5-flash-lite',
+      model: String(process.env.GEMINI_TEMPLATES_MODEL || 'gemini-3.5-flash-lite').trim(),
       generationConfig: { temperature: 0.1, responseMimeType: 'application/json' }
     });
     const prompt = `Você é um organizador de dicionário de frases ultrassonográficas veterinárias.
@@ -494,7 +494,14 @@ Retorne EXCLUSIVAMENTE JSON válido:
     }
   }
 
-  const modelos = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+  const modelos = Array.from(
+    new Set([
+      String(process.env.GEMINI_TEMPLATES_MODEL || '').trim(),
+      'gemini-3.5-flash-lite',
+      'gemini-flash-lite-latest',
+      'gemini-3.8-flash'
+    ].filter(Boolean))
+  );
   let ultimoErro = null;
   for (const nomeModelo of modelos) {
     try {
