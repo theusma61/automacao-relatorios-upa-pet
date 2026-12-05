@@ -210,6 +210,49 @@ export const api = {
       method: 'DELETE'
     }),
 
+  // Dicionário de Frases / Templates por Órgão (Vetaro Studio + Meus Padrões)
+  listarTemplatesFrases: (orgao = '') =>
+    requestJson(`/api/laudos/templates${orgao ? `?orgao=${encodeURIComponent(orgao)}` : ''}`),
+  criarTemplateFrase: (payload) =>
+    requestJson('/api/laudos/templates', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    }),
+  criarTemplatesFrasesLote: (templates) =>
+    requestJson('/api/laudos/templates/lote', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ templates })
+    }),
+  atualizarTemplateFrase: (id, payload) =>
+    requestJson(`/api/laudos/templates/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    }),
+  excluirTemplateFrase: (id) =>
+    requestJson(`/api/laudos/templates/${encodeURIComponent(id)}`, {
+      method: 'DELETE'
+    }),
+  registrarUsoTemplateFrase: (id) =>
+    requestJson(`/api/laudos/templates/${encodeURIComponent(id)}/uso`, {
+      method: 'POST'
+    }),
+  listarLaudosParaImportarTemplates: (busca = '') =>
+    requestJson(`/api/laudos/templates/laudos-disponiveis${busca ? `?busca=${encodeURIComponent(busca)}` : ''}`),
+  extrairTemplatesDeHistorico: (exameIds) =>
+    requestJson('/api/laudos/templates/extrair-historico', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ exameIds })
+    }),
+  extrairTemplatesDePdfs: (formData) =>
+    requestJson('/api/laudos/templates/extrair-pdfs', {
+      method: 'POST',
+      body: formData
+    }),
+
   // Personalização e Aprendizado de Padrão de Relatório Cirúrgico por IA (Multimodal)
   aprenderPadraoCirurgia: (formData) =>
     requestJson('/api/cirurgia/aprender-padrao', {

@@ -32,6 +32,10 @@ import { api } from '../../services/api';
 import { VetaroLogo } from '../icons/VetaroIcons';
 import ShareReportModal from './ShareReportModal';
 import VoiceDictationButton from '../VoiceDictationButton';
+import {
+  TemplateFraseModal,
+  obterTemplatesParaOrgao
+} from '../DicionarioTemplatesPanel';
 import UltrasoundImageAnalyzer, {
   resolverIndiceOrgaoParaImagem,
   resolverIndiceImagemParaOrgao
@@ -289,6 +293,20 @@ export default function ReportPreviewModal({
   const [isResizingSplit, setIsResizingSplit] = useState(false);
   const [mobileStyleSheetOpen, setMobileStyleSheetOpen] = useState(false);
   const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [templatesUsuario, setTemplatesUsuario] = useState([]);
+  const [novoTplModal, setNovoTplModal] = useState({ open: false, orgao: '', textoAtual: '', diagDifAtual: '' });
+
+  useEffect(() => {
+    let ativo = true;
+    api.listarTemplatesFrases()
+      .then((res) => {
+        if (ativo && Array.isArray(res?.templates)) {
+          setTemplatesUsuario(res.templates);
+        }
+      })
+      .catch(() => {});
+    return () => { ativo = false; };
+  }, []);
   const [examesAnteriores, setExamesAnteriores] = useState([]);
   const [evolucaoAberta, setEvolucaoAberta] = useState(false);
   const [exameAnteriorIdx, setExameAnteriorIdx] = useState(0);
@@ -2913,28 +2931,67 @@ export default function ReportPreviewModal({
                             );
                           }}
                         />
-                        {MACROS_RAPIDAS_ULTRASSOM.map((macro) => (
-                          <button
-                            key={macro.label}
-                            type="button"
-                            onClick={() => {
-                              const atual = (item.texto || '').trim();
-                              const proximo =
-                                macro.substituir || !atual
-                                  ? macro.texto
-                                  : `${atual} ${macro.texto}`;
-                              handleAlterarOrgao(idx, 'texto', proximo);
-                            }}
-                            title={macro.texto}
-                            className={`px-2 py-1 rounded-lg border text-[11px] font-semibold transition ${
-                              darkMode
-                                ? 'bg-[#0A141D] border-slate-800 text-slate-300 hover:border-[#00D296] hover:text-[#00D296]'
-                                : 'bg-white border-slate-200 text-slate-600 hover:border-[#0D5C56] hover:text-[#0D5C56]'
-                            }`}
-                          >
-                            + {macro.label}
-                          </button>
-                        ))}
+                        {obterTemplatesParaOrgao(templatesUsuario, item.orgao).slice(0, 7).map((tpl) => {
+                          const dotColor =
+                            tpl.categoria === 'NORMAL'
+                              ? 'bg-[#00D296]'
+                              : tpl.categoria === 'OBSERVACAO'
+                              ? 'bg-sky-400'
+                              : 'bg-amber-400';
+                          return (
+                            <button
+                              key={tpl.id}
+                              type="button"
+                              onClick={() => {
+                                const atual = (item.texto || '').trim();
+                                const substituir = tpl.modoInsercao === 'SUBSTITUIR';
+                                const proximo =
+                                  substituir || !atual
+                                    ? tpl.texto
+                                    : `${atual} ${tpl.texto}`;
+                                handleAlterarOrgao(idx, 'texto', proximo);
+                                if (tpl.categoria === 'NORMAL' && substituir) {
+                                  handleAlterarOrgao(idx, 'diagDif', '');
+                                } else if (tpl.diagDif) {
+                                  const diagAtual = (item.diagDif || '').trim();
+                                  if (!diagAtual || substituir) {
+                                    handleAlterarOrgao(idx, 'diagDif', tpl.diagDif);
+                                  } else if (!diagAtual.toLowerCase().includes(tpl.diagDif.toLowerCase())) {
+                                    handleAlterarOrgao(idx, 'diagDif', `${diagAtual.replace(/\.$/, '')}; ${tpl.diagDif}`);
+                                  }
+                                }
+                                if (!tpl.isFallback && tpl.id) {
+                                  api.registrarUsoTemplateFrase(tpl.id).catch(() => {});
+                                }
+                              }}
+                              title={`${tpl.texto}${tpl.diagDif ? `\nDIAG. DIF.: ${tpl.diagDif}` : ''}`}
+                              className={`px-2 py-1 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1.5 transition ${
+                                darkMode
+                                  ? 'bg-[#0A141D] border-slate-800 text-slate-300 hover:border-[#00D296] hover:text-[#00D296]'
+                                  : 'bg-white border-slate-200 text-slate-600 hover:border-[#0D5C56] hover:text-[#0D5C56]'
+                              }`}
+                            >
+                              <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotColor}`} />
+                              <span>+ {tpl.titulo}</span>
+                            </button>
+                          );
+                        })}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setNovoTplModal({
+                              open: true,
+                              orgao: item.orgao || 'GERAL',
+                              textoAtual: item.texto || '',
+                              diagDifAtual: item.diagDif || ''
+                            })
+                          }
+                          title={`Criar novo template para ${item.orgao || 'este órgão'}`}
+                          className="px-2 py-1 rounded-lg border border-dashed border-[#00D296]/50 text-[#00D296] hover:bg-[#00D296]/15 text-[11px] font-extrabold inline-flex items-center gap-1 transition"
+                        >
+                          <Plus className="w-3 h-3" />
+                          <span>Novo template</span>
+                        </button>
                       </div>
 
                       {/* Campo Opcional: Diagnóstico Diferencial */}
@@ -3622,6 +3679,19 @@ export default function ReportPreviewModal({
         </div>
         )}
       </div>
+
+      <TemplateFraseModal
+        isOpen={novoTplModal.open}
+        onClose={() => setNovoTplModal({ open: false, orgao: '', textoAtual: '', diagDifAtual: '' })}
+        defaultOrgao={novoTplModal.orgao}
+        currentOrganText={novoTplModal.textoAtual}
+        currentOrganDiagDif={novoTplModal.diagDifAtual}
+        darkMode={darkMode}
+        onSaved={(salvo) => {
+          setTemplatesUsuario((prev) => [salvo, ...prev]);
+          if (onToast) onToast(`Template "${salvo.titulo}" salvo para ${salvo.orgao}!`);
+        }}
+      />
 
       <ShareReportModal
         isOpen={shareModalOpen}

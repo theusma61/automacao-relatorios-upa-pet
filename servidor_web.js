@@ -54,6 +54,17 @@ const {
   salvarPerfilLaudo,
   desativarPerfilLaudo
 } = require('./gerenciador_perfil_laudo');
+const {
+  listarTemplatesUsuario,
+  criarTemplateUsuario,
+  criarTemplatesEmLote,
+  atualizarTemplateUsuario,
+  excluirTemplateUsuario,
+  registrarUsoTemplate,
+  listarLaudosDisponiveisParaImportacao,
+  extrairTemplatesDeLaudosDoSite,
+  extrairTemplatesDePdfs
+} = require('./servico_templates_frases');
 const { extrairPadraoDeCirurgias } = require('./identificador_padrao_cirurgia');
 const {
   obterPerfilCirurgico,
@@ -1599,6 +1610,110 @@ app.delete('/api/laudos/meu-perfil', exigirAutenticacao, async (req, res) => {
   } catch (err) {
     logger.error('Erro ao remover perfil de laudo', { error: err.message });
     res.status(500).json({ error: 'Erro ao remover perfil de laudo: ' + err.message });
+  }
+});
+
+// ==================== DICIONÁRIO DE TEMPLATES / FRASES POR ÓRGÃO ====================
+app.get('/api/laudos/templates', exigirAutenticacao, async (req, res) => {
+  try {
+    const orgao = req.query?.orgao ? String(req.query.orgao) : null;
+    const templates = await listarTemplatesUsuario(req.usuario.id, { orgao });
+    res.json({ sucesso: true, templates });
+  } catch (err) {
+    logger.error('Erro ao listar templates de frases', { error: err.message });
+    res.status(500).json({ error: 'Erro ao listar templates: ' + err.message });
+  }
+});
+
+app.post('/api/laudos/templates', exigirAutenticacao, async (req, res) => {
+  try {
+    const template = await criarTemplateUsuario(req.usuario.id, req.body || {});
+    res.status(201).json({ sucesso: true, template });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.post('/api/laudos/templates/lote', exigirAutenticacao, async (req, res) => {
+  try {
+    const lista = Array.isArray(req.body?.templates) ? req.body.templates : [];
+    const resultado = await criarTemplatesEmLote(req.usuario.id, lista);
+    res.status(201).json({ sucesso: true, ...resultado });
+  } catch (err) {
+    res.status(400).json({ error: 'Erro ao importar templates em lote: ' + err.message });
+  }
+});
+
+app.put('/api/laudos/templates/:id', exigirAutenticacao, async (req, res) => {
+  try {
+    const template = await atualizarTemplateUsuario(req.usuario.id, req.params.id, req.body || {});
+    res.json({ sucesso: true, template });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.delete('/api/laudos/templates/:id', exigirAutenticacao, async (req, res) => {
+  try {
+    await excluirTemplateUsuario(req.usuario.id, req.params.id);
+    res.json({ sucesso: true });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.post('/api/laudos/templates/:id/uso', exigirAutenticacao, async (req, res) => {
+  try {
+    const template = await registrarUsoTemplate(req.usuario.id, req.params.id);
+    res.json({ sucesso: true, template });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.get('/api/laudos/templates/laudos-disponiveis', exigirAutenticacao, async (req, res) => {
+  try {
+    const busca = req.query?.busca ? String(req.query.busca) : '';
+    const limite = req.query?.limite ? Number(req.query.limite) : 30;
+    const laudos = await listarLaudosDisponiveisParaImportacao(req.usuario.id, { busca, limite });
+    res.json({ sucesso: true, laudos });
+  } catch (err) {
+    logger.error('Erro ao listar laudos disponíveis para importação de templates', { error: err.message });
+    res.status(500).json({ error: 'Erro ao listar laudos anteriores: ' + err.message });
+  }
+});
+
+app.post('/api/laudos/templates/extrair-historico', exigirAutenticacao, async (req, res) => {
+  try {
+    const exameIds = Array.isArray(req.body?.exameIds) ? req.body.exameIds : [];
+    const apiKey = process.env.GEMINI_API_KEY || config.gemini_api_key || '';
+    const resultado = await extrairTemplatesDeLaudosDoSite(req.usuario.id, exameIds, apiKey, {
+      usarMockLocal: deveUsarMockLocal(req)
+    });
+    res.json({ sucesso: true, ...resultado });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.post('/api/laudos/templates/extrair-pdfs', limiterGeracaoPesada, exigirAutenticacao, uploadPdfsPadrao.array('pdfs', 10), async (req, res) => {
+  const arquivosTemp = Array.isArray(req.files) ? req.files.map((f) => f.path) : [];
+  try {
+    if (arquivosTemp.length === 0) {
+      return res.status(400).json({ error: 'Envie de 1 a 10 arquivos PDF para extrair frases.' });
+    }
+    const apiKey = process.env.GEMINI_API_KEY || config.gemini_api_key || '';
+    const resultado = await extrairTemplatesDePdfs(arquivosTemp, apiKey, {
+      usarMockLocal: deveUsarMockLocal(req)
+    });
+    res.json({ sucesso: true, ...resultado });
+  } catch (err) {
+    logger.error('Erro ao extrair templates de PDFs', { error: err.message });
+    res.status(400).json({ error: err.message });
+  } finally {
+    arquivosTemp.forEach((p) => {
+      try { if (fs.existsSync(p)) fs.unlinkSync(p); } catch (_) {}
+    });
   }
 });
 

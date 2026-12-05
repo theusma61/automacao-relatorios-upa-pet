@@ -52,6 +52,7 @@ model Usuario {
   perfilLaudo       PerfilLaudo?
   perfilCirurgico   PerfilCirurgico?
   clinicasParceiras ClinicaParceira[]
+  templatesFrases   TemplateFraseOrgao[]
 
   criadoEm          DateTime             @default(now()) @map("criado_em")
   atualizadoEm      DateTime             @updatedAt @map("atualizado_em")
@@ -392,4 +393,28 @@ model ClinicaParceira {
   @@index([usuarioId])
   @@index([usuarioId, ativa])
   @@map("clinicas_parceiras")
+}
+
+
+model TemplateFraseOrgao {
+  id           String   @id @default(cuid())
+  usuarioId    String   @map("usuario_id")
+  usuario      Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  orgao        String
+  titulo       String
+  categoria    String   @default("ALTERACAO") // NORMAL | ALTERACAO | OBSERVACAO
+  texto        String   @db.Text
+  diagDif      String?  @db.Text @map("diag_dif")
+  modoInsercao String   @default("SUBSTITUIR") @map("modo_insercao") // SUBSTITUIR | ANEXAR
+  origem       String   @default("MANUAL") // MANUAL | PDF | HISTORICO | SISTEMA
+  vezesUsado   Int      @default(0) @map("vezes_usado")
+  ordem        Int      @default(0)
+
+  criadoEm     DateTime @default(now()) @map("criado_em")
+  atualizadoEm DateTime @updatedAt @map("atualizado_em")
+
+  @@index([usuarioId])
+  @@index([usuarioId, orgao])
+  @@map("templates_frases_orgao")
 }

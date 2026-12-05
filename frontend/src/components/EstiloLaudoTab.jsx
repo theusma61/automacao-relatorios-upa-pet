@@ -26,6 +26,7 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { api } from '../services/api';
+import DicionarioTemplatesPanel from './DicionarioTemplatesPanel';
 
 const FONTES_DISPONIVEIS = [
   'Calibri, sans-serif',
@@ -1440,6 +1441,13 @@ export default function EstiloLaudoTab({
                     ))}
                   </div>
                 </div>
+
+                {/* Dicionário de Frases / Templates por Órgão + Importação de PDFs e Laudos */}
+                <DicionarioTemplatesPanel
+                  darkMode={darkMode}
+                  ordemOrgaos={perfilEditando.ordemOrgaos || []}
+                  onToast={onToast}
+                />
               </div>
             )}
 
