@@ -619,9 +619,27 @@ export default function UltrasoundGenerator({
 
   const handleChangeImageOrgan = useCallback((imgId, newOrgan) => {
     if (!activeTab) return;
+    const SIGLA_POR_ORGAO = {
+      'Fígado': 'FIG',
+      'Vesícula Biliar': 'VB',
+      'Baço': 'BACO',
+      'Rim Esquerdo': 'RE',
+      'Rim Direito': 'RD',
+      'Bexiga': 'BEX',
+      'Estômago': 'EST',
+      'Alças Intestinais': 'ALÇAS',
+      'Adrenal Esquerda': 'AE',
+      'Adrenal Direita': 'AD',
+      'Pâncreas': 'PANC',
+      'Próstata / Útero': 'PROST/UT',
+      'Sem identificação': ''
+    };
+    const novaSigla = Object.prototype.hasOwnProperty.call(SIGLA_POR_ORGAO, newOrgan)
+      ? SIGLA_POR_ORGAO[newOrgan]
+      : '';
     updateTabById(activeTab.id, (t) => {
       let lista = t.mindrayFiles.map((img) =>
-        img.id === imgId ? { ...img, organ: newOrgan } : img
+        img.id === imgId ? { ...img, organ: newOrgan, sigla: novaSigla } : img
       );
       if (t.autoOrganOrder) lista = ordenarImagensPorOrgao(lista);
       return { ...t, mindrayFiles: lista, rawFiles: lista.map((i) => i.file) };
