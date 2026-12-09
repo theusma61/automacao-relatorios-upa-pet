@@ -9,17 +9,23 @@ import {
 } from 'lucide-react';
 import { UltrasoundIcon, CardWaveBackground } from '../components/icons/VetaroIcons';
 
+const LIMITE_ATIVIDADES_INICIO = 5;
+
 export default function DashboardHome({
   darkMode,
   isTabletLayout = false,
   isMobileLayout = false,
   activities = [],
+  totalHistoryCount = 0,
   loadingHistory = false,
   onRefreshHistory,
   onNavigate,
   onSelectReport,
   onShareReport
 }) {
+  const recentActivities = activities.slice(0, LIMITE_ATIVIDADES_INICIO);
+  const totalDocumentos = Math.max(Number(totalHistoryCount || 0), activities.length);
+
   return (
     <div className="space-y-7">
       {isTabletLayout ? (
@@ -205,15 +211,16 @@ export default function DashboardHome({
             )}
           </div>
 
-          {activities.length > 0 && (
+          {totalDocumentos > 0 && (
             <button
               type="button"
-              onClick={() => onSelectReport(activities[0])}
+              onClick={() => onNavigate('historico')}
               className={`text-xs font-bold inline-flex items-center gap-1 hover:underline ${
                 darkMode ? 'text-[#00D296]' : 'text-[#0D5C56]'
               }`}
             >
-              Ver todos <ArrowRight className="w-3.5 h-3.5" />
+              Ver todos{totalDocumentos > LIMITE_ATIVIDADES_INICIO ? ` (${totalDocumentos})` : ''}{' '}
+              <ArrowRight className="w-3.5 h-3.5" />
             </button>
           )}
         </div>
@@ -225,14 +232,14 @@ export default function DashboardHome({
               : 'bg-white border-slate-200 divide-slate-100'
           }`}
         >
-          {activities.length === 0 ? (
+          {recentActivities.length === 0 ? (
             <div className="p-8 text-center text-xs text-slate-400">
               {loadingHistory
                 ? 'Carregando histórico do PostgreSQL...'
                 : 'Nenhum laudo de ultrassom ou relatório cirúrgico emitido ainda.'}
             </div>
           ) : (
-            activities.map((item) => (
+            recentActivities.map((item) => (
               <div
                 key={item.id}
                 onClick={() => onSelectReport(item)}
@@ -250,13 +257,20 @@ export default function DashboardHome({
                   >
                     <FileText className="w-4 h-4" />
                   </div>
-                  <div className="truncate">
+                  <div className="min-w-0 truncate">
                     <p className="text-xs sm:text-sm font-bold truncate">
                       {item.title}
                       {item.patient ? (
                         <span className="font-normal opacity-80"> — {item.patient}</span>
                       ) : null}
                     </p>
+                    {(item.tutor || item.date) && (
+                      <p className="text-[11px] text-slate-400 truncate mt-0.5">
+                        {item.tutor ? `Tutor: ${item.tutor}` : ''}
+                        {item.tutor && item.date ? ' · ' : ''}
+                        {item.date || ''}
+                      </p>
+                    )}
                   </div>
                 </div>
 

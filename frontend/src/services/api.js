@@ -77,12 +77,44 @@ export const api = {
     }),
 
   // Histórico Multi-Tenant (Exames de Ultrassom + Relatórios Cirúrgicos)
-  getHistorico: ({ limit = 25, offset = 0 } = {}) => {
+  getHistorico: ({
+    limit = 10,
+    offset = 0,
+    page,
+    q = '',
+    tipo = '',
+    especie = '',
+    periodo = '',
+    dataInicio = '',
+    dataFim = '',
+    clinicaId = '',
+    entrega = '',
+    statusPagamento = '',
+    sort = '',
+    tzOffset
+  } = {}) => {
     const qs = new URLSearchParams();
     if (limit) qs.set('limit', String(limit));
-    if (offset) qs.set('offset', String(offset));
-    const q = qs.toString();
-    return requestJson(`/api/historico${q ? `?${q}` : ''}`);
+    if (page !== undefined && page !== null && page !== '') {
+      qs.set('page', String(page));
+    } else if (offset) {
+      qs.set('offset', String(offset));
+    }
+    if (q) qs.set('q', q);
+    if (tipo) qs.set('tipo', tipo);
+    if (especie) qs.set('especie', especie);
+    if (periodo) qs.set('periodo', periodo);
+    if (dataInicio) qs.set('dataInicio', dataInicio);
+    if (dataFim) qs.set('dataFim', dataFim);
+    if (clinicaId) qs.set('clinicaId', clinicaId);
+    if (entrega) qs.set('entrega', entrega);
+    if (statusPagamento) qs.set('statusPagamento', statusPagamento);
+    if (sort) qs.set('sort', sort);
+    if (tzOffset !== undefined && tzOffset !== null && tzOffset !== '') {
+      qs.set('tzOffset', String(tzOffset));
+    }
+    const query = qs.toString();
+    return requestJson(`/api/historico${query ? `?${query}` : ''}`);
   },
   getHistoricoPaciente: ({ nome = '', excluirId = '', limit = 5 } = {}) => {
     const qs = new URLSearchParams();

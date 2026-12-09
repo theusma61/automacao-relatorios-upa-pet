@@ -31,6 +31,7 @@ const {
 const { gerarDocumentosExame, gerarHtmlExame } = require('./documents/motor_laudo');
 const { analisarCirurgiaComIA, extrairModeloCirurgicoDeRelatorio } = require('./ai/analisador_cirurgia');
 const { gerarDocumentosCirurgicos, gerarPdfCirurgico, gerarHtmlCirurgico } = require('./documents/motor_cirurgia');
+const { consultarHistoricoUnificado } = require('./services/servico_historico');
 const {
   carregarModelosCirurgicos,
   obterModeloPorId,
@@ -1100,7 +1101,8 @@ app.get('/api/cirurgia/:jobId/dados', exigirAutenticacao, async (req, res) => {
 
       paciente = {
         nome: relatorio.pacienteNome || '',
-        especie: relatorio.pacienteEspecie || 'Canina'
+        especie: relatorio.pacienteEspecie || 'Canina',
+        tutor: relatorio.tutorNome || ''
       };
 
       cirurgia = relatorio.dadosCirurgia || {
@@ -2490,81 +2492,13 @@ app.delete('/api/cirurgia/meu-perfil', exigirAutenticacao, async (req, res) => {
 
 app.get('/api/historico', exigirAutenticacao, async (req, res) => {
   try {
-    const filtroUsuario = req.usuario.role === 'admin' ? {} : { usuarioId: req.usuario.id };
-    const limite = Math.min(50, Math.max(1, parseInt(req.query.limit || '25', 10) || 25));
-    const offset = Math.max(0, parseInt(req.query.offset || req.query.skip || '0', 10) || 0);
-    const incluirConteudo = req.query.incluirConteudo === '1' || req.query.incluirConteudo === 'true';
-
-    const selectExame = incluirConteudo
-      ? undefined
-      : {
-          id: true,
-          usuarioId: true,
-          pacienteNome: true,
-          pacienteEspecie: true,
-          pacienteSexo: true,
-          pacienteIdade: true,
-          tutorNome: true,
-          dataExame: true,
-          imagensQtd: true,
-          pdfArquivo: true,
-          docxArquivo: true,
-          publicToken: true,
-          linkAtivo: true,
-          visualizacoes: true,
-          primeiraVisualizacaoEm: true,
-          ultimaVisualizacaoEm: true,
-          compartilhadoEm: true,
-          clinicaParceiraId: true,
-          valorExame: true,
-          statusPagamento: true,
-          criadoEm: true
-        };
-
-    const selectCirurgia = incluirConteudo
-      ? undefined
-      : {
-          id: true,
-          usuarioId: true,
-          pacienteNome: true,
-          pacienteEspecie: true,
-          procedimento: true,
-          diagnostico: true,
-          modeloUtilizado: true,
-          possuiFoto: true,
-          pdfArquivo: true,
-          docxArquivo: true,
-          publicToken: true,
-          linkAtivo: true,
-          visualizacoes: true,
-          primeiraVisualizacaoEm: true,
-          ultimaVisualizacaoEm: true,
-          compartilhadoEm: true,
-          clinicaParceiraId: true,
-          valorExame: true,
-          statusPagamento: true,
-          criadoEm: true
-        };
-
-    const [exames, cirurgias] = await Promise.all([
-      prisma.exameLaudo.findMany({
-        where: filtroUsuario,
-        orderBy: { criadoEm: 'desc' },
-        skip: offset,
-        take: limite,
-        ...(selectExame ? { select: selectExame } : {})
-      }),
-      prisma.relatorioCirurgico.findMany({
-        where: filtroUsuario,
-        orderBy: { criadoEm: 'desc' },
-        skip: offset,
-        take: limite,
-        ...(selectCirurgia ? { select: selectCirurgia } : {})
-      })
-    ]);
-    const hasMore = exames.length === limite || cirurgias.length === limite;
-    res.json({ sucesso: true, exames, cirurgias, hasMore, limit: limite, offset });
+    const resultado = await consultarHistoricoUnificado(prisma, {
+      usuario: req.usuario,
+      query: req.query || {}
+    });
+    res.json(resultado);
   } catch (err) {
+    logger.error('Erro ao carregar histórico unificado', { error: err.message });
     res.status(500).json({ error: 'Erro ao carregar histórico: ' + err.message });
   }
 });
@@ -3253,6 +3187,7 @@ app.post('/api/cirurgia', limiterGeracaoPesada, exigirPermissao('gerar_cirurgia'
           usuarioId: req.usuario.id,
           pacienteNome: resultadoIA.paciente?.nome || 'Paciente',
           pacienteEspecie: resultadoIA.paciente?.especie || null,
+          tutorNome: resultadoIA.paciente?.tutor || req.body?.tutorNome || null,
           procedimento: resultadoIA.cirurgia?.procedimento || 'Procedimento Cirúrgico',
           diagnostico: resultadoIA.cirurgia?.diagnosticoPreCirurgico || null,
           modeloUtilizado: resultadoIA.cirurgia?.modeloUso || resultadoIA.cirurgia?.modelo || null,
@@ -3884,6 +3819,7 @@ app.post('/api/cirurgia/recompilar', limiterGeracaoPesada, exigirAutenticacao, e
         data: {
           pacienteNome: paciente?.nome || 'Paciente',
           pacienteEspecie: paciente?.especie || null,
+          tutorNome: paciente?.tutor || paciente?.tutorNome || null,
           procedimento: cirurgia.procedimento || 'Procedimento Cirúrgico',
           diagnostico: cirurgia.diagnosticoPreCirurgico || null,
           dadosCirurgia: cirurgiaComLegendas,

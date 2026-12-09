@@ -21,6 +21,7 @@ const SurgeryGenerator = lazy(() => import('./pages/SurgeryGenerator'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 const MeusPadroesPage = lazy(() => import('./pages/MeusPadroesPage'));
 const ClinicasFinanceiroPage = lazy(() => import('./pages/ClinicasFinanceiroPage'));
+const HistoryPage = lazy(() => import('./pages/HistoryPage'));
 
 function LazyFallback({ darkMode }) {
   return (
@@ -81,10 +82,9 @@ export default function App() {
   }, []);
 
   const [activities, setActivities] = useState([]);
+  const [totalHistoryCount, setTotalHistoryCount] = useState(0);
+  const [historyRefreshSignal, setHistoryRefreshSignal] = useState(0);
   const [loadingHistory, setLoadingHistory] = useState(false);
-  const [loadingMoreHistory, setLoadingMoreHistory] = useState(false);
-  const [historyOffset, setHistoryOffset] = useState(0);
-  const [historyHasMore, setHistoryHasMore] = useState(false);
   const [selectedReport, setSelectedReport] = useState(null);
   const [shareReportTarget, setShareReportTarget] = useState(null);
   const [toastMessage, setToastMessage] = useState(null);
@@ -106,6 +106,21 @@ export default function App() {
   }, []);
 
   const mapearHistoricoServidor = useCallback((res) => {
+    if (Array.isArray(res?.itens)) {
+      return res.itens.map((item) => ({
+        ...item,
+        date: item.criadoEm ? formatDatePtBr(item.criadoEm) : item.dataExame || '',
+        summary:
+          item.tipo === 'ultrassom'
+            ? `Laudo de Ultrassonografia Abdominal — Paciente ${item.pacienteNome} (${
+                item.imagensQtd || 0
+              } imagens).`
+            : `Procedimento: ${item.procedimento || 'Cirurgia'}${
+                item.diagnostico ? `\nDiagnóstico: ${item.diagnostico}` : ''
+              }`
+      }));
+    }
+
     const exames = Array.isArray(res?.exames) ? res.exames : [];
     const cirurgias = Array.isArray(res?.cirurgias) ? res.cirurgias : [];
 
@@ -191,54 +206,17 @@ export default function App() {
     if (!usuario) return;
     setLoadingHistory(true);
     try {
-      const limit = 25;
-      const res = await api.getHistorico({ limit, offset: 0 });
-      const combined = mapearHistoricoServidor(res);
+      const res = await api.getHistorico({ page: 1, limit: 5 });
+      const combined = mapearHistoricoServidor(res).slice(0, 5);
       setActivities(combined);
-      setHistoryOffset(limit);
-      setHistoryHasMore(
-        typeof res.hasMore === 'boolean'
-          ? res.hasMore
-          : (res.exames?.length || 0) >= limit || (res.cirurgias?.length || 0) >= limit
-      );
+      setTotalHistoryCount(Number(res?.total ?? combined.length));
     } catch (_) {
       setActivities([]);
-      setHistoryHasMore(false);
+      setTotalHistoryCount(0);
     } finally {
       setLoadingHistory(false);
     }
   }, [usuario, mapearHistoricoServidor]);
-
-  const carregarMaisHistorico = useCallback(async () => {
-    if (!usuario || loadingMoreHistory || !historyHasMore) return;
-    setLoadingMoreHistory(true);
-    try {
-      const limit = 25;
-      const res = await api.getHistorico({ limit, offset: historyOffset });
-      const novos = mapearHistoricoServidor(res);
-      setActivities((prev) => {
-        const vistos = new Set(prev.map((item) => item.id));
-        const mesclados = [...prev];
-        for (const item of novos) {
-          if (!vistos.has(item.id)) {
-            vistos.add(item.id);
-            mesclados.push(item);
-          }
-        }
-        return mesclados.sort((a, b) => b.timestamp - a.timestamp);
-      });
-      setHistoryOffset((prev) => prev + limit);
-      setHistoryHasMore(
-        typeof res.hasMore === 'boolean'
-          ? res.hasMore
-          : (res.exames?.length || 0) >= limit || (res.cirurgias?.length || 0) >= limit
-      );
-    } catch (_) {
-      showToast('Não foi possível carregar mais registros do histórico.');
-    } finally {
-      setLoadingMoreHistory(false);
-    }
-  }, [usuario, loadingMoreHistory, historyHasMore, historyOffset, mapearHistoricoServidor, showToast]);
 
   const handleToggleLocalMock = useCallback(async () => {
     if (!localMockState.disponivel || localMockState.salvando) return;
@@ -385,7 +363,9 @@ export default function App() {
   };
 
   const handleAddActivity = (newAct) => {
-    setActivities((prev) => [newAct, ...prev]);
+    setActivities((prev) => [newAct, ...prev].slice(0, 5));
+    setTotalHistoryCount((prev) => prev + 1);
+    setHistoryRefreshSignal((prev) => prev + 1);
   };
 
   const handleLogout = async () => {
@@ -465,11 +445,9 @@ export default function App() {
           isTabletLayout={isTablet}
           isMobileLayout={isMobile}
           activities={activities}
+          totalHistoryCount={totalHistoryCount}
           loadingHistory={loadingHistory}
-          loadingMoreHistory={loadingMoreHistory}
-          hasMoreHistory={historyHasMore}
           onRefreshHistory={carregarHistoricoServidor}
-          onLoadMoreHistory={carregarMaisHistorico}
           onNavigate={(dest) => setActiveNav(dest)}
           onSelectReport={(rep) => setSelectedReport(rep)}
           onShareReport={(rep) => setShareReportTarget(rep)}
@@ -491,6 +469,19 @@ export default function App() {
           onNavigateHome={() => setActiveNav('inicio')}
           onAddActivity={handleAddActivity}
           onToast={showToast}
+        />
+      );
+    }
+
+    if (activeNav === 'historico') {
+      return (
+        <HistoryPage
+          darkMode={darkMode}
+          isMobileLayout={isMobile}
+          onSelectReport={(rep) => setSelectedReport(rep)}
+          onShareReport={(rep) => setShareReportTarget(rep)}
+          onToast={showToast}
+          refreshSignal={historyRefreshSignal}
         />
       );
     }
@@ -547,7 +538,7 @@ export default function App() {
         setSettingsTab={setSettingsTab}
         userProfile={usuario}
         setUserProfile={atualizarUsuarioLocal}
-        activitiesCount={activities.length}
+        activitiesCount={totalHistoryCount || activities.length}
         newUiEnabled={newUiEnabled}
         onToggleNewUi={handleToggleNewUi}
         preSelectionEnabled={preSelectionEnabled}
@@ -631,6 +622,10 @@ export default function App() {
                         ? 'Ultrassom'
                         : activeNav === 'relatorio'
                         ? 'Cirurgia'
+                        : activeNav === 'historico'
+                        ? 'Histórico'
+                        : activeNav === 'volante'
+                        ? 'Volante'
                         : activeNav === 'meus-padroes'
                         ? 'Meus Padrões'
                         : 'Ajustes'}
@@ -759,7 +754,7 @@ export default function App() {
             pacienteNome={shareReportTarget.paciente?.nome || shareReportTarget.patient || 'Paciente'}
             pacienteEspecie={shareReportTarget.paciente?.especie || ''}
             tutorNome={shareReportTarget.paciente?.tutor || shareReportTarget.tutor || ''}
-            procedimento={shareReportTarget.cirurgia?.procedimento || ''}
+            procedimento={shareReportTarget.cirurgia?.procedimento || shareReportTarget.procedimento || ''}
             darkMode={darkMode}
             onToast={showToast}
             onStatusChanged={({ id, linkAtivo }) => {
@@ -770,6 +765,7 @@ export default function App() {
                     : item
                 )
               );
+              setHistoryRefreshSignal((prev) => prev + 1);
             }}
           />
         </Suspense>
@@ -788,8 +784,19 @@ export default function App() {
             onUpdateReport={(updated) => {
               setSelectedReport(updated);
               setActivities((prev) =>
-                prev.map((item) => (item.id === updated.id ? { ...item, ...updated } : item))
+                prev.map((item) =>
+                  item.id === updated.id
+                    ? {
+                        ...item,
+                        ...updated,
+                        pacienteNome: updated.paciente?.nome || updated.pacienteNome || item.pacienteNome,
+                        tutor: updated.paciente?.tutor ?? updated.tutor ?? item.tutor,
+                        tutorNome: updated.paciente?.tutor ?? updated.tutorNome ?? item.tutorNome
+                      }
+                    : item
+                )
               );
+              setHistoryRefreshSignal((prev) => prev + 1);
             }}
           />
         </Suspense>

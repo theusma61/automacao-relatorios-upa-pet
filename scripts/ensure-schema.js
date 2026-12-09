@@ -143,7 +143,12 @@ async function garantirSchemaSemPerdaDeDados() {
       `ALTER TABLE "relatorios_cirurgicos" ADD COLUMN IF NOT EXISTS "pago_em" TIMESTAMP(3);`,
       `ALTER TABLE "relatorios_cirurgicos" ADD COLUMN IF NOT EXISTS "repassado_em" TIMESTAMP(3);`,
       `CREATE INDEX IF NOT EXISTS "relatorios_cirurgicos_clinica_parceira_id_idx" ON "relatorios_cirurgicos"("clinica_parceira_id");`,
-      `CREATE INDEX IF NOT EXISTS "relatorios_cirurgicos_status_pagamento_idx" ON "relatorios_cirurgicos"("status_pagamento");`
+      `CREATE INDEX IF NOT EXISTS "relatorios_cirurgicos_status_pagamento_idx" ON "relatorios_cirurgicos"("status_pagamento");`,
+      // Histórico Unificado & Busca por Tutor
+      `ALTER TABLE "relatorios_cirurgicos" ADD COLUMN IF NOT EXISTS "tutor_nome" TEXT;`,
+      `UPDATE "relatorios_cirurgicos" SET "tutor_nome" = NULLIF(BTRIM(COALESCE("dados_cirurgia"->>'tutorNome', "dados_cirurgia"->>'tutor', "dados_cirurgia"->>'nomeTutor', "dados_cirurgia"->>'proprietario', "dados_cirurgia"->'paciente'->>'tutor')), '') WHERE "tutor_nome" IS NULL AND "dados_cirurgia" IS NOT NULL;`,
+      `CREATE INDEX IF NOT EXISTS "exames_laudos_tutor_nome_idx" ON "exames_laudos"("tutor_nome");`,
+      `CREATE INDEX IF NOT EXISTS "relatorios_cirurgicos_tutor_nome_idx" ON "relatorios_cirurgicos"("tutor_nome");`
     ];
 
     for (const sql of alterStatements) {

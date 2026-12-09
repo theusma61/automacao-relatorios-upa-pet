@@ -1,5 +1,5 @@
 import React from 'react';
-import { Home, FileText, Settings, Palette, Wallet } from 'lucide-react';
+import { Home, FileText, Clock, Settings, Wallet } from 'lucide-react';
 
 export default function MobileTabBar({ darkMode, activeNav, setActiveNav, newUiEnabled = false }) {
   if (newUiEnabled) {
@@ -11,9 +11,9 @@ export default function MobileTabBar({ darkMode, activeNav, setActiveNav, newUiE
         icon: FileText,
         active: activeNav === 'ultrassom' || activeNav === 'relatorio'
       },
+      { id: 'historico', label: 'Histórico', icon: Clock, active: activeNav === 'historico' },
       { id: 'volante', label: 'Volante', icon: Wallet, active: activeNav === 'volante' },
-      { id: 'meus-padroes', label: 'Padrões', icon: Palette, active: activeNav === 'meus-padroes' },
-      { id: 'configuracoes', label: 'Ajustes', icon: Settings, active: activeNav === 'configuracoes' }
+      { id: 'configuracoes', label: 'Ajustes', icon: Settings, active: activeNav === 'configuracoes' || activeNav === 'meus-padroes' }
     ];
 
     return (
@@ -85,12 +85,12 @@ export default function MobileTabBar({ darkMode, activeNav, setActiveNav, newUiE
       </button>
       <button
         type="button"
-        onClick={() => setActiveNav('ultrassom')}
+        onClick={() => setActiveNav('historico')}
         className={`flex flex-col items-center justify-center gap-1 min-w-0 px-1 ${
-          activeNav === 'ultrassom' || activeNav === 'relatorio' ? 'text-[#00D296]' : ''
+          activeNav === 'historico' ? 'text-[#00D296]' : ''
         }`}
       >
-        <FileText className="w-5 h-5 shrink-0" />
+        <Clock className="w-5 h-5 shrink-0" />
         <span className="truncate max-w-full leading-tight">Histórico</span>
       </button>
       <button

@@ -2,6 +2,7 @@ import React from 'react';
 import {
   Home,
   FileText,
+  Clock,
   Settings,
   HelpCircle,
   Palette,
@@ -23,6 +24,7 @@ export default function Sidebar({
     { id: 'inicio', label: 'Início', icon: Home },
     { id: 'ultrassom', label: 'Ultrassom', icon: UltrasoundIcon },
     { id: 'relatorio', label: 'Relatório', icon: FileText },
+    { id: 'historico', label: 'Histórico', icon: Clock },
     ...(newUiEnabled ? [{ id: 'meus-padroes', label: 'Meus Padrões', icon: Palette }] : []),
     { id: 'volante', label: 'Volante', icon: Wallet, badge: 'Novo' },
     { id: 'configuracoes', label: 'Configurações', icon: Settings }

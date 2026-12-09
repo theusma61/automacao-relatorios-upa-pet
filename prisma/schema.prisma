@@ -170,6 +170,7 @@ model ExameLaudo {
   @@index([usuarioId])
   @@index([usuarioId, criadoEm])
   @@index([pacienteNome])
+  @@index([tutorNome])
   @@index([criadoEm])
   @@index([clinicaParceiraId])
   @@index([statusPagamento])
@@ -183,6 +184,7 @@ model RelatorioCirurgico {
 
   pacienteNome    String   @map("paciente_nome")
   pacienteEspecie String?  @map("paciente_especie")
+  tutorNome       String?  @map("tutor_nome")
   procedimento    String
   diagnostico     String?
   modeloUtilizado String?  @map("modelo_utilizado")
@@ -219,6 +221,7 @@ model RelatorioCirurgico {
   @@index([usuarioId])
   @@index([usuarioId, criadoEm])
   @@index([pacienteNome])
+  @@index([tutorNome])
   @@index([criadoEm])
   @@index([clinicaParceiraId])
   @@index([statusPagamento])
