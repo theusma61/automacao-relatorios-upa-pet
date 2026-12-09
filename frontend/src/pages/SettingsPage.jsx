@@ -842,6 +842,7 @@ export default function SettingsPage({
           onToast={onToast}
           userProfile={userProfile}
           setUserProfile={setUserProfile}
+          onOpenPerfilMarca={() => setSettingsTab('perfil')}
         />
       )}
 
@@ -853,6 +854,7 @@ export default function SettingsPage({
           onToast={onToast}
           userProfile={userProfile}
           setUserProfile={setUserProfile}
+          onOpenPerfilMarca={() => setSettingsTab('perfil')}
         />
       )}
 

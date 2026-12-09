@@ -1,23 +1,31 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   Sparkles,
   FileText,
   Upload,
-  CheckCircle2,
   RotateCcw,
-  Palette,
   Layers,
+  Type,
   X,
   Stethoscope,
+  Building2,
   FileUp,
   Eye,
   Layout,
   Camera,
-  Columns,
-  RefreshCw
+  RefreshCw,
+  MoreVertical,
+  Maximize2,
+  Minimize2,
+  ArrowUpRight,
+  Check
 } from 'lucide-react';
 import { api } from '../services/api';
 import LiveA4HtmlPreview from './LiveA4HtmlPreview';
+import {
+  ImportarPadraoPdfModal,
+  ConfirmarRestauracaoModal
+} from './modals/ImportarPadraoPdfModal';
 
 const FONTES_DISPONIVEIS = [
   'Calibri, sans-serif',
@@ -52,29 +60,57 @@ const ROTULOS_PADRAO = {
   evolucao: 'EVOLUÇÃO E CONSIDERAÇÕES'
 };
 
+const PESSOAS_VERBAIS_PADRAO = [
+  { value: 'impessoal / 3ª pessoa', label: 'Impessoal / 3ª pessoa (Realizou-se, Procedeu-se)' },
+  { value: '1ª pessoa do plural', label: '1ª pessoa do plural (Realizamos, Procedemos)' },
+  { value: '1ª pessoa do singular', label: '1ª pessoa do singular (Realizei, Procedi)' }
+];
+
+function normalizarCorHexPicker(valor, fallback) {
+  return typeof valor === 'string' && /^#[0-9a-fA-F]{6}$/.test(valor.trim())
+    ? valor.trim()
+    : fallback;
+}
+
 export default function EstiloCirurgiaTab({
   darkMode,
   isMobileLayout,
+  isVisible = true,
   onToast,
   userProfile,
-  setUserProfile
+  setUserProfile,
+  onOpenPerfilMarca,
+  onDirtyChange
 }) {
   const fileInputRef = useRef(null);
+  const modalFileInputRef = useRef(null);
+  const menuMaisRef = useRef(null);
+  const timersAnaliseRef = useRef([]);
 
   const [perfilDb, setPerfilDb] = useState(null);
   const [carregando, setCarregando] = useState(true);
 
   const [arquivosPdfs, setArquivosPdfs] = useState([]);
+  const [dragAtivo, setDragAtivo] = useState(false);
   const [analisando, setAnalisando] = useState(false);
   const [etapaAnalise, setEtapaAnalise] = useState('');
 
   const [perfilEditando, setPerfilEditando] = useState(null);
+  const [perfilSalvoSnapshot, setPerfilSalvoSnapshot] = useState(null);
   const [salvando, setSalvando] = useState(false);
   const [redefinindo, setRedefinindo] = useState(false);
-  const [abaVisualAtiva, setAbaVisualAtiva] = useState('design'); // 'design', 'redacao', 'preview'
-  const [modoSplitPdf, setModoSplitPdf] = useState(() =>
-    typeof window !== 'undefined' && window.innerWidth >= 1024
-  );
+
+  // 4 abas funcionais + controle independente de visualização A4
+  const [abaEditorAtiva, setAbaEditorAtiva] = useState('identidade'); // 'identidade' | 'diagramacao' | 'tipografia' | 'redacao'
+  const [previewExpandido, setPreviewExpandido] = useState(false);
+  const [mostrarPreviewMobile, setMostrarPreviewMobile] = useState(false);
+
+  // Modais e menu overflow
+  const [modalImportarAberto, setModalImportarAberto] = useState(false);
+  const [modalResetAberto, setModalResetAberto] = useState(false);
+  const [menuMaisAberto, setMenuMaisAberto] = useState(false);
+
+  // Preview A4 ao vivo
   const [previewHtml, setPreviewHtml] = useState('');
   const [gerandoPdfPreview, setGerandoPdfPreview] = useState(false);
   const [gerandoPdfTeste, setGerandoPdfTeste] = useState(false);
@@ -152,7 +188,12 @@ export default function EstiloCirurgiaTab({
       if (res && res.sucesso) {
         setPerfilDb(res.perfil);
         if (res.perfil && res.perfil.ativo) {
-          setPerfilEditando(montarEstadoEdicao(res.perfil, res.usuario, res.layout));
+          const estado = montarEstadoEdicao(res.perfil, res.usuario, res.layout);
+          setPerfilEditando(estado);
+          setPerfilSalvoSnapshot(JSON.stringify(estado));
+        } else {
+          setPerfilEditando(null);
+          setPerfilSalvoSnapshot(null);
         }
       }
     } catch (err) {
@@ -166,7 +207,24 @@ export default function EstiloCirurgiaTab({
     carregarPerfil();
   }, []);
 
-  // Pré-visualização A4 ao vivo em HTML leve (zero Puppeteer — atualiza em ~180ms sem pesar VPS)
+  useEffect(() => {
+    if (!menuMaisAberto) return undefined;
+    const onClickFora = (e) => {
+      if (menuMaisRef.current && !menuMaisRef.current.contains(e.target)) {
+        setMenuMaisAberto(false);
+      }
+    };
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setMenuMaisAberto(false);
+    };
+    document.addEventListener('mousedown', onClickFora);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onClickFora);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [menuMaisAberto]);
+
   const gerarPreviewHtmlAoVivo = async (perfilAtual) => {
     const alvo = perfilAtual || perfilEditando;
     if (!alvo) return;
@@ -201,7 +259,6 @@ export default function EstiloCirurgiaTab({
     }
   };
 
-  // Compilação PDF binária sob demanda (somente quando o usuário clicar em "Testar PDF")
   const handleTestarPdfReal = async () => {
     if (!perfilEditando || gerandoPdfTeste) return;
     setGerandoPdfTeste(true);
@@ -232,19 +289,21 @@ export default function EstiloCirurgiaTab({
 
   useEffect(() => {
     if (!perfilEditando) return undefined;
-    if (!modoSplitPdf && abaVisualAtiva !== 'preview') return undefined;
+    if (isMobileLayout && !mostrarPreviewMobile) return undefined;
     const delayMs = previewHtml ? 180 : 0;
     const timer = setTimeout(() => {
       gerarPreviewHtmlAoVivo(perfilEditando);
     }, delayMs);
     return () => clearTimeout(timer);
-  }, [perfilEditando, modoSplitPdf, abaVisualAtiva]);
+  }, [perfilEditando, isMobileLayout, mostrarPreviewMobile]);
 
   useEffect(() => {
     return () => {
       if (previewControllerRef.current) {
         previewControllerRef.current.abort();
       }
+      timersAnaliseRef.current.forEach((t) => clearTimeout(t));
+      timersAnaliseRef.current = [];
     };
   }, []);
 
@@ -288,6 +347,7 @@ export default function EstiloCirurgiaTab({
     }
 
     if (fileInputRef.current) fileInputRef.current.value = '';
+    if (modalFileInputRef.current) modalFileInputRef.current.value = '';
   };
 
   const handleRemoverArquivo = (index) => {
@@ -303,25 +363,30 @@ export default function EstiloCirurgiaTab({
     setAnalisando(true);
     setEtapaAnalise('Enviando relatórios cirúrgicos e iniciando análise visual com IA...');
 
+    let timer1 = null;
+    let timer2 = null;
+
     try {
       const formData = new FormData();
       arquivosPdfs.forEach((file) => formData.append('pdfs', file));
 
-      const timer1 = setTimeout(() => {
+      timer1 = setTimeout(() => {
         setEtapaAnalise('Identificando cabeçalho, logotipo, paleta de cores, margens e seções cirúrgicas...');
       }, 3200);
 
-      const timer2 = setTimeout(() => {
+      timer2 = setTimeout(() => {
         setEtapaAnalise('Mapeando estilo de redação técnica, antissepsia, síntese e registro fotográfico...');
       }, 7000);
 
+      timersAnaliseRef.current = [timer1, timer2];
+
       const res = await api.aprenderPadraoCirurgia(formData);
-      clearTimeout(timer1);
-      clearTimeout(timer2);
 
       if (res && res.sucesso && res.perfilDetectado) {
         const estado = montarEstadoEdicao(res.perfilDetectado, userProfile, res.perfilDetectado.layoutDetectado);
         setPerfilEditando(estado);
+        setModalImportarAberto(false);
+        setArquivosPdfs([]);
 
         const ativos = res.perfilDetectado.templateVisual?.ativosVisuais;
         if (setUserProfile && (ativos?.headerLogoUrl || ativos?.assinaturaUrl)) {
@@ -336,13 +401,16 @@ export default function EstiloCirurgiaTab({
         }
 
         if (onToast) {
-          onToast('Padrão cirúrgico identificado com sucesso! Revise e salve abaixo.');
+          onToast('Padrão cirúrgico identificado! Revise os ajustes e clique em Salvar Padrão.');
         }
       }
     } catch (err) {
       console.error('Erro na análise de padrão cirúrgico:', err);
       if (onToast) onToast(`Falha ao analisar relatórios cirúrgicos: ${err.message}`);
     } finally {
+      if (timer1) clearTimeout(timer1);
+      if (timer2) clearTimeout(timer2);
+      timersAnaliseRef.current = [];
       setAnalisando(false);
       setEtapaAnalise('');
     }
@@ -372,6 +440,7 @@ export default function EstiloCirurgiaTab({
       const res = await api.salvarPerfilCirurgico(payload);
       if (res && res.sucesso) {
         setPerfilDb(res.perfil);
+        setPerfilSalvoSnapshot(JSON.stringify(perfilEditando));
         if (setUserProfile) {
           setUserProfile((prev) => ({
             ...prev,
@@ -392,16 +461,29 @@ export default function EstiloCirurgiaTab({
     }
   };
 
-  const handleResetarPadrao = async () => {
-    if (!window.confirm('Deseja remover seu padrão cirúrgico personalizado e voltar ao formato oficial padrão?')) {
-      return;
+  const handleDescartarEdicao = () => {
+    if (perfilSalvoSnapshot) {
+      try {
+        setPerfilEditando(JSON.parse(perfilSalvoSnapshot));
+        if (onToast) onToast('Alterações descartadas.');
+        return;
+      } catch (_) {}
     }
+    setPerfilEditando(null);
+  };
+
+  const handleConfirmarResetarPadrao = async () => {
     setRedefinindo(true);
     try {
       await api.resetPerfilCirurgico();
+      setPreviewHtml('');
+      setErroPdfPreview('');
       setPerfilDb(null);
       setPerfilEditando(null);
+      setPerfilSalvoSnapshot(null);
       setArquivosPdfs([]);
+      setModalResetAberto(false);
+      await carregarPerfil();
       if (onToast) onToast('Padrão cirúrgico oficial restaurado.');
     } catch (err) {
       if (onToast) onToast(`Erro ao restaurar padrão cirúrgico: ${err.message}`);
@@ -416,1070 +498,1237 @@ export default function EstiloCirurgiaTab({
 
   const temPerfilAtivo = Boolean(perfilDb && perfilDb.ativo);
   const tv = perfilEditando?.templateVisual || {};
-  const temLogoManual = typeof userProfile?.logoUrl === 'string' && userProfile.logoUrl.includes('/uploads/logos/');
-  const logoPreviewUrl = (temLogoManual ? userProfile.logoUrl : null) || tv.ativosVisuais?.headerLogoUrl || userProfile?.logoUrl || null;
 
-  const inputClass = `w-full px-3 py-2 rounded-xl text-xs border font-medium ${
+  const temAlteracoesPendentes = useMemo(() => {
+    if (!perfilEditando) return false;
+    if (!perfilSalvoSnapshot) return true;
+    return JSON.stringify(perfilEditando) !== perfilSalvoSnapshot;
+  }, [perfilEditando, perfilSalvoSnapshot]);
+
+  useEffect(() => {
+    if (onDirtyChange) onDirtyChange(temAlteracoesPendentes);
+  }, [temAlteracoesPendentes, onDirtyChange]);
+
+  const inputClass = `w-full px-3 py-2 rounded-xl text-xs border font-medium transition focus:outline-none focus:border-[#00D296] ${
     darkMode ? 'bg-[#0A141D] border-slate-800 text-slate-100' : 'bg-slate-50 border-slate-200 text-slate-800'
   }`;
 
+  const abasEditor = [
+    { id: 'identidade', label: 'Identidade', icon: Building2 },
+    { id: 'diagramacao', label: 'Diagramação', icon: Layout },
+    { id: 'tipografia', label: 'Cores & Fonte', icon: Type },
+    { id: 'redacao', label: 'Seções & Redação', icon: Layers }
+  ];
+
+  const qtdAmostras = perfilDb?.quantidadeAmostras || perfilEditando?.amostras?.length || 0;
+
   return (
-    <div className="space-y-6">
-      {/* 1. Header de Status */}
+    <div className={`space-y-4 ${isMobileLayout ? 'pb-24' : 'pb-16'}`}>
+      {/* 1. Barra de Status & Ações Compacta */}
       <div
-        className={`p-6 rounded-2xl border transition ${
+        className={`px-4 py-3 sm:px-5 rounded-2xl border flex flex-col md:flex-row md:items-center justify-between gap-3 transition ${
           darkMode ? 'bg-[#0F1C26] border-slate-800' : 'bg-white border-slate-200'
         }`}
       >
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <Stethoscope className="w-5 h-5 text-[#00D296]" />
-              <h3 className="text-base font-extrabold tracking-tight">
-                Copiar Padrão de Relatório Cirúrgico
-              </h3>
-              {temPerfilAtivo ? (
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-[#00D296]/20 text-[#00D296] border border-[#00D296]/30">
-                  Padrão Cirúrgico Personalizado Ativo
-                </span>
-              ) : (
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-slate-500/20 text-slate-400 border border-slate-500/30">
-                  Padrão Oficial Vetaro
-                </span>
-              )}
-            </div>
-            <p className="text-xs text-slate-400">
-              {temPerfilAtivo
-                ? `Seus relatórios cirúrgicos estão reproduzindo o layout, cabeçalho, seções e estilo de redação de ${perfilDb.nomeDetectado || userProfile.name} (${perfilDb.clinicaDetectada || userProfile.clinicName}).`
-                : 'Envie de 1 a 10 relatórios cirúrgicos seus em PDF para que a IA copie automaticamente seu cabeçalho, logotipo, cores, rótulos das seções, estilo de redação e legendas das fotos.'}
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2 self-start md:self-auto">
-            {!perfilEditando && !carregando && (
-              <button
-                type="button"
-                onClick={handleCriarManualmente}
-                className="px-3 py-1.5 rounded-xl text-xs font-bold border border-[#00D296]/40 text-[#00D296] hover:bg-[#00D296]/10 transition"
-              >
-                Personalizar Manualmente
-              </button>
-            )}
-            {temPerfilAtivo && (
-              <button
-                type="button"
-                disabled={redefinindo}
-                onClick={handleResetarPadrao}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition ${
-                  darkMode
-                    ? 'bg-rose-950/30 text-rose-300 border border-rose-800/40 hover:bg-rose-900/40'
-                    : 'bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100'
-                }`}
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>Restaurar Padrão Oficial</span>
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* 2. Dropzone de até 10 PDFs de Relatórios Cirúrgicos */}
-      <div
-        className={`p-6 rounded-2xl border space-y-4 ${
-          darkMode ? 'bg-[#0F1C26] border-slate-800' : 'bg-white border-slate-200'
-        }`}
-      >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h4 className="text-sm font-extrabold flex items-center gap-2">
-              <FileUp className="w-4 h-4 text-[#00D296]" />
+        <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+          {temPerfilAtivo ? (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-[#00D296]/15 text-[#0D5C56] dark:text-[#00D296] border border-[#00D296]/30 shrink-0">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#00D296]" />
               <span>
-                {temPerfilAtivo
-                  ? 'Atualizar Padrão com Novos Relatórios Cirúrgicos'
-                  : 'Enviar Relatórios Cirúrgicos Anteriores em PDF'}
+                Cirúrgico personalizado{qtdAmostras > 0 ? ` · ${qtdAmostras} PDF${qtdAmostras > 1 ? 's' : ''}` : ''}
               </span>
-            </h4>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Suba de 1 a 10 relatórios cirúrgicos em PDF. A IA copiará sua identidade visual, cabeçalho, rótulos, escrita cirúrgica e formato da página de fotos.
-            </p>
-          </div>
-          <span
-            className={`px-2.5 py-1 rounded-lg text-xs font-extrabold self-start sm:self-auto ${
-              arquivosPdfs.length > 0
-                ? 'bg-[#00D296]/20 text-[#00D296]'
-                : darkMode
-                ? 'bg-slate-800 text-slate-400'
-                : 'bg-slate-100 text-slate-500'
-            }`}
-          >
-            {arquivosPdfs.length} / 10 PDFs selecionados
-          </span>
-        </div>
-
-        <div
-          onClick={() => fileInputRef.current?.click()}
-          className={`border-2 border-dashed rounded-2xl p-6 sm:p-8 text-center cursor-pointer transition flex flex-col items-center justify-center gap-2 ${
-            darkMode
-              ? 'border-slate-700 bg-[#0A141D] hover:border-[#00D296] hover:bg-slate-800/40'
-              : 'border-slate-300 bg-slate-50 hover:border-[#00D296] hover:bg-slate-100'
-          }`}
-        >
-          <input
-            type="file"
-            ref={fileInputRef}
-            multiple
-            accept=".pdf,application/pdf"
-            onChange={handleSelecionarArquivos}
-            className="hidden"
-          />
-          <div className="w-12 h-12 rounded-2xl bg-[#00D296]/10 text-[#00D296] flex items-center justify-center mb-1">
-            <Upload className="w-6 h-6" />
-          </div>
-          <p className="text-xs sm:text-sm font-extrabold">
-            Clique para selecionar até 10 relatórios cirúrgicos em PDF
-          </p>
-          <p className={`text-[11px] max-w-md ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
-            Arquivos aceitos: <strong className={darkMode ? 'text-slate-200' : 'text-slate-700'}>.pdf</strong> (máx. 15MB cada). O sistema extrai logotipo, assinatura, cores, margens, estrutura de seções e estilo de escrita cirúrgica.
-          </p>
-        </div>
-
-        {arquivosPdfs.length > 0 && (
-          <div className="space-y-3 pt-2">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {arquivosPdfs.map((file, idx) => (
-                <div
-                  key={`${file.name}-${idx}`}
-                  className={`px-3 py-2 rounded-xl border flex items-center justify-between gap-2 text-xs ${
-                    darkMode ? 'bg-[#0A141D] border-slate-800' : 'bg-slate-100 border-slate-200'
-                  }`}
-                >
-                  <div className="flex items-center gap-2 truncate">
-                    <FileText className="w-4 h-4 text-rose-400 shrink-0" />
-                    <span className="font-bold truncate">{file.name}</span>
-                    <span className="text-[10px] text-slate-400 shrink-0">
-                      ({formatarTamanho(file.size)})
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleRemoverArquivo(idx)}
-                    className="p-1 hover:text-rose-400 transition text-slate-400 shrink-0"
-                    title="Remover arquivo"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              ))}
-            </div>
-
-            <div className="flex justify-end pt-2">
-              <button
-                type="button"
-                disabled={analisando}
-                onClick={handleAnalisarPdfs}
-                className="w-full sm:w-auto px-6 py-2.5 rounded-xl font-extrabold text-xs flex items-center justify-center gap-2 bg-[#00D296] text-[#062E2B] hover:bg-[#00ba84] shadow-md shadow-[#00D296]/20 transition disabled:opacity-50"
-              >
-                <Sparkles className="w-4 h-4" />
-                <span>Analisar e Copiar Meu Padrão Cirúrgico (IA)</span>
-              </button>
-            </div>
-          </div>
-        )}
-
-        {analisando && (
-          <div
-            className={`p-6 rounded-2xl border text-center space-y-3 animate-pulse ${
-              darkMode ? 'bg-[#0A141D] border-[#00D296]/40' : 'bg-[#00D296]/5 border-[#00D296]/30'
-            }`}
-          >
-            <div className="w-10 h-10 rounded-full border-2 border-[#00D296] border-t-transparent animate-spin mx-auto" />
-            <p className="text-sm font-extrabold text-[#00D296]">
-              {etapaAnalise || 'Analisando relatórios cirúrgicos com IA...'}
-            </p>
-          </div>
-        )}
-      </div>
-
-      {/* 3. Painel de Revisão & Ajuste Fino */}
-      {perfilEditando && (
-        <div
-          className={`p-6 rounded-2xl border space-y-6 ${
-            darkMode ? 'bg-[#0F1C26] border-slate-800' : 'bg-white border-slate-200'
-          }`}
-        >
-          <div className={`border-b pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${darkMode ? 'border-slate-800' : 'border-slate-200'}`}>
-            <div>
-              <h4 className="text-sm sm:text-base font-extrabold flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-[#00D296]" />
-                <span>Padrão de Relatório Cirúrgico Configurado</span>
-              </h4>
-              <p className={`text-xs mt-0.5 ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
-                Revise o design, os rótulos das seções e as diretrizes de redação antes de salvar.
-              </p>
-            </div>
-
-            <div
-              className={`flex items-center gap-1.5 p-1 rounded-xl border self-start sm:self-auto ${
-                darkMode ? 'bg-[#0A141D] border-slate-800' : 'bg-slate-100 border-slate-200'
+            </span>
+          ) : (
+            <span
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold border shrink-0 ${
+                darkMode
+                  ? 'bg-slate-800/80 text-slate-300 border-slate-700'
+                  : 'bg-slate-100 text-slate-600 border-slate-200'
               }`}
             >
+              <span>Padrão Oficial Vetaro</span>
+            </span>
+          )}
+          <p className={`text-xs truncate ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+            {temPerfilAtivo
+              ? `Ativo para ${perfilDb.nomeDetectado || userProfile?.name || 'Cirurgião(ã)'} · ${perfilDb.clinicaDetectada || userProfile?.clinicName || 'Clínica'}`
+              : 'Envie de 1 a 10 relatórios cirúrgicos em PDF para a IA copiar seu padrão ou personalize manualmente.'}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0 self-start md:self-auto">
+          {temPerfilAtivo && (
+            <button
+              type="button"
+              onClick={() => setModalImportarAberto(true)}
+              className={`px-3 py-1.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 transition ${
+                darkMode
+                  ? 'bg-[#0A141D] border-slate-700 text-slate-200 hover:border-[#00D296]'
+                  : 'bg-white border-slate-200 text-slate-700 hover:border-[#0D5C56]'
+              }`}
+            >
+              <FileUp className="w-3.5 h-3.5 text-[#00D296]" />
+              <span>Importar PDF (IA)</span>
+            </button>
+          )}
+
+          {!temPerfilAtivo && !perfilEditando && !carregando && (
+            <button
+              type="button"
+              onClick={handleCriarManualmente}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
+                darkMode
+                  ? 'border-[#00D296]/40 text-[#00D296] hover:bg-[#00D296]/10'
+                  : 'border-[#0D5C56]/35 bg-[#E3FAF2] text-[#0D5C56] hover:bg-[#ccf5e7]'
+              }`}
+            >
+              Personalizar Manualmente
+            </button>
+          )}
+
+          {temPerfilAtivo && (
+            <div className="relative" ref={menuMaisRef}>
               <button
                 type="button"
-                onClick={() => setAbaVisualAtiva('design')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition ${
-                  abaVisualAtiva === 'design'
-                    ? 'bg-[#00D296] text-[#062E2B] shadow-xs'
-                    : darkMode
-                    ? 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
-                    : 'text-slate-600 hover:text-[#0A141D] hover:bg-white/80'
+                onClick={() => setMenuMaisAberto((v) => !v)}
+                title="Mais opções"
+                aria-label="Mais opções"
+                aria-expanded={menuMaisAberto}
+                className={`p-1.5 rounded-xl border transition ${
+                  darkMode
+                    ? 'bg-[#0A141D] border-slate-700 text-slate-300 hover:border-slate-500'
+                    : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
                 }`}
               >
-                <Palette className="w-3.5 h-3.5" />
-                <span>Design & Layout</span>
+                <MoreVertical className="w-4 h-4" />
               </button>
+
+              {menuMaisAberto && (
+                <div
+                  className={`absolute right-0 mt-1.5 w-56 rounded-xl border shadow-xl py-1.5 z-30 text-xs ${
+                    darkMode
+                      ? 'bg-[#121E28] border-slate-700 text-slate-200'
+                      : 'bg-white border-slate-200 text-slate-700'
+                  }`}
+                >
+                  {onOpenPerfilMarca && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuMaisAberto(false);
+                        onOpenPerfilMarca();
+                      }}
+                      className={`w-full px-3.5 py-2 text-left flex items-center gap-2 font-semibold transition ${
+                        darkMode ? 'hover:bg-white/5' : 'hover:bg-slate-50'
+                      }`}
+                    >
+                      <Building2 className="w-3.5 h-3.5 text-[#00D296]" />
+                      <span>Editar logo e carimbo</span>
+                    </button>
+                  )}
+                  {perfilEditando && (
+                    <button
+                      type="button"
+                      disabled={gerandoPdfTeste}
+                      onClick={() => {
+                        setMenuMaisAberto(false);
+                        handleTestarPdfReal();
+                      }}
+                      className={`w-full px-3.5 py-2 text-left flex items-center gap-2 font-semibold transition ${
+                        darkMode ? 'hover:bg-white/5' : 'hover:bg-slate-50'
+                      }`}
+                    >
+                      <FileText className="w-3.5 h-3.5 text-slate-400" />
+                      <span>Abrir PDF de teste</span>
+                    </button>
+                  )}
+                  <div className={`my-1 border-t ${darkMode ? 'border-slate-800' : 'border-slate-100'}`} />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuMaisAberto(false);
+                      setModalResetAberto(true);
+                    }}
+                    className={`w-full px-3.5 py-2 text-left flex items-center gap-2 font-bold text-rose-500 transition ${
+                      darkMode ? 'hover:bg-rose-500/10' : 'hover:bg-rose-50'
+                    }`}
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>Restaurar Padrão Oficial</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* 2. Dropzone visível diretamente SOMENTE quando ainda não há padrão cirúrgico salvo */}
+      {!temPerfilAtivo && (
+        <div
+          className={`p-5 sm:p-6 rounded-2xl border space-y-4 ${
+            darkMode
+              ? 'bg-gradient-to-br from-[#0D2527]/80 to-[#0F1C26] border-[#00D296]/35'
+              : 'bg-gradient-to-br from-[#E9FBF5]/70 to-white border-[#00D296]/40'
+          }`}
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h4 className="text-sm font-extrabold flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-[#00D296]" />
+                <span>Copiar seu Padrão Cirúrgico com IA</span>
+              </h4>
+              <p className={`text-xs mt-0.5 ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+                Suba de 1 a 10 relatórios cirúrgicos em PDF. A IA copiará cabeçalho, cores, rótulos das seções, redação e fotos.
+              </p>
+            </div>
+            <span
+              className={`px-2.5 py-1 rounded-lg text-xs font-extrabold self-start sm:self-auto ${
+                arquivosPdfs.length > 0
+                  ? darkMode
+                    ? 'bg-[#00D296]/20 text-[#00D296]'
+                    : 'bg-[#DDF7F0] text-[#0D5C56]'
+                  : darkMode
+                  ? 'bg-slate-800 text-slate-400'
+                  : 'bg-slate-100 text-slate-600'
+              }`}
+            >
+              {arquivosPdfs.length} / 10 PDFs selecionados
+            </span>
+          </div>
+
+          <div
+            onClick={() => fileInputRef.current?.click()}
+            onDragOver={(e) => {
+              e.preventDefault();
+              if (!dragAtivo) setDragAtivo(true);
+            }}
+            onDragLeave={(e) => {
+              e.preventDefault();
+              if (!e.currentTarget.contains(e.relatedTarget)) setDragAtivo(false);
+            }}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragAtivo(false);
+              const files = e.dataTransfer?.files;
+              if (files && files.length > 0) {
+                handleSelecionarArquivos({ target: { files } });
+              }
+            }}
+            className={`border-2 border-dashed rounded-2xl p-6 text-center cursor-pointer transition flex flex-col items-center justify-center gap-2 ${
+              dragAtivo
+                ? 'border-[#00D296] bg-[#00D296]/10 ring-2 ring-[#00D296]/25'
+                : darkMode
+                ? 'border-slate-700 bg-[#0A141D]/80 hover:border-[#00D296] hover:bg-slate-800/40'
+                : 'border-slate-300 bg-white/80 hover:border-[#00D296] hover:bg-slate-50'
+            }`}
+          >
+            <input
+              type="file"
+              ref={fileInputRef}
+              multiple
+              accept=".pdf,application/pdf"
+              onChange={handleSelecionarArquivos}
+              className="hidden"
+            />
+            <div className="w-11 h-11 rounded-2xl bg-[#00D296]/15 text-[#00D296] flex items-center justify-center">
+              <Upload className="w-5 h-5" />
+            </div>
+            <p className="text-xs sm:text-sm font-extrabold">
+              Clique para selecionar até 10 relatórios cirúrgicos em PDF
+            </p>
+            <p className={`text-[11px] max-w-md ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+              Arquivos aceitos: <strong className={darkMode ? 'text-slate-200' : 'text-slate-700'}>.pdf</strong> (máx. 15MB cada).
+            </p>
+          </div>
+
+          {arquivosPdfs.length > 0 && (
+            <div className="space-y-3 pt-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {arquivosPdfs.map((file, idx) => (
+                  <div
+                    key={`${file.name}-${idx}`}
+                    className={`px-3 py-2 rounded-xl border flex items-center justify-between gap-2 text-xs ${
+                      darkMode ? 'bg-[#0A141D] border-slate-800' : 'bg-white border-slate-200'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 truncate">
+                      <FileText className="w-4 h-4 text-rose-400 shrink-0" />
+                      <span className="font-bold truncate">{file.name}</span>
+                      <span className="text-[10px] text-slate-400 shrink-0">
+                        ({formatarTamanho(file.size)})
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoverArquivo(idx)}
+                      className="p-1 hover:text-rose-400 transition text-slate-400 shrink-0"
+                      title="Remover arquivo"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  disabled={analisando}
+                  onClick={handleAnalisarPdfs}
+                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl font-extrabold text-xs flex items-center justify-center gap-2 bg-[#00D296] text-[#062E2B] hover:bg-[#00ba84] shadow-md shadow-[#00D296]/20 transition disabled:opacity-50"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  <span>Analisar e Copiar Meu Padrão Cirúrgico (IA)</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {analisando && (
+            <div
+              className={`p-5 rounded-2xl border text-center space-y-2.5 animate-pulse ${
+                darkMode ? 'bg-[#0A141D] border-[#00D296]/40' : 'bg-[#00D296]/5 border-[#00D296]/30'
+              }`}
+            >
+              <div className="w-9 h-9 rounded-full border-2 border-[#00D296] border-t-transparent animate-spin mx-auto" />
+              <p className="text-xs sm:text-sm font-extrabold text-[#00D296]">
+                {etapaAnalise || 'Analisando relatórios cirúrgicos com IA...'}
+              </p>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 3. Estúdio Split: Editor em 4 Abas (Esquerda) + Prévia A4 Sticky (Direita) */}
+      {perfilEditando && (
+        <div className="space-y-4">
+          {isMobileLayout && (
+            <div className="flex justify-end">
               <button
                 type="button"
-                onClick={() => setAbaVisualAtiva('redacao')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition ${
-                  abaVisualAtiva === 'redacao'
-                    ? 'bg-[#00D296] text-[#062E2B] shadow-xs'
-                    : darkMode
-                    ? 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
-                    : 'text-slate-600 hover:text-[#0A141D] hover:bg-white/80'
-                }`}
-              >
-                <Layers className="w-3.5 h-3.5" />
-                <span>Seções & Redação</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setModoSplitPdf(false);
-                  setAbaVisualAtiva('preview');
-                }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition ${
-                  abaVisualAtiva === 'preview' && !modoSplitPdf
-                    ? 'bg-[#00D296] text-[#062E2B] shadow-xs'
-                    : darkMode
-                    ? 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
-                    : 'text-slate-600 hover:text-[#0A141D] hover:bg-white/80'
+                onClick={() => setMostrarPreviewMobile((v) => !v)}
+                className={`px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 border transition ${
+                  darkMode
+                    ? 'bg-[#00D296]/15 text-[#00D296] border-[#00D296]/30'
+                    : 'bg-[#DDF7F0] text-[#0D5C56] border-[#0D5C56]/25'
                 }`}
               >
                 <Eye className="w-3.5 h-3.5" />
-                <span>PDF Real</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const proximo = !modoSplitPdf;
-                  setModoSplitPdf(proximo);
-                  if (proximo && abaVisualAtiva === 'preview') setAbaVisualAtiva('design');
-                }}
-                title="Editar ao lado do PDF real"
-                className={`hidden lg:flex px-3 py-1.5 rounded-lg text-xs font-bold items-center gap-1.5 transition ${
-                  modoSplitPdf
-                    ? 'bg-[#00D296] text-[#062E2B] shadow-xs'
-                    : darkMode
-                    ? 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
-                    : 'text-slate-600 hover:text-[#0A141D] hover:bg-white/80'
-                }`}
-              >
-                <Columns className="w-3.5 h-3.5" />
-                <span>Split PDF</span>
+                <span>{mostrarPreviewMobile ? 'Voltar ao Editor' : 'Ver Prévia A4'}</span>
               </button>
             </div>
-          </div>
-
-          <div className={modoSplitPdf ? 'grid grid-cols-1 lg:grid-cols-12 gap-6 items-start' : ''}>
-          <div className={modoSplitPdf ? 'lg:col-span-6 space-y-5' : 'space-y-5'}>
-          {/* SUB-ABA 1: DESIGN & LAYOUT */}
-          {abaVisualAtiva === 'design' && (
-            <div className="space-y-5">
-              <div className="space-y-3">
-                <h5 className="text-xs font-black uppercase text-[#00D296] tracking-wider flex items-center gap-1.5">
-                  <Stethoscope className="w-3.5 h-3.5" />
-                  <span>Identificação Profissional</span>
-                </h5>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-400 mb-1">
-                      Nome do(a) Cirurgião(ã)
-                    </label>
-                    <input
-                      type="text"
-                      value={perfilEditando.nomeDetectado}
-                      onChange={(e) => setPerfilEditando({ ...perfilEditando, nomeDetectado: e.target.value })}
-                      className={inputClass}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-400 mb-1">
-                      CRMV / UF
-                    </label>
-                    <input
-                      type="text"
-                      value={perfilEditando.crmvDetectado}
-                      onChange={(e) => setPerfilEditando({ ...perfilEditando, crmvDetectado: e.target.value })}
-                      className={inputClass}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-400 mb-1">
-                      Nome da Clínica / Hospital
-                    </label>
-                    <input
-                      type="text"
-                      value={perfilEditando.clinicaDetectada}
-                      onChange={(e) => setPerfilEditando({ ...perfilEditando, clinicaDetectada: e.target.value })}
-                      className={inputClass}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div className={`space-y-4 pt-3 border-t ${darkMode ? 'border-slate-800' : 'border-slate-200'}`}>
-                <h5 className="text-xs font-black uppercase text-[#00D296] tracking-wider flex items-center gap-1.5">
-                  <Layout className="w-3.5 h-3.5" />
-                  <span>Diagramação do Relatório Cirúrgico</span>
-                </h5>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-400 mb-1">
-                      Formato do Cabeçalho
-                    </label>
-                    <select
-                      value={tv.tipoCabecalho}
-                      onChange={(e) =>
-                        setPerfilEditando({
-                          ...perfilEditando,
-                          templateVisual: { ...tv, tipoCabecalho: e.target.value }
-                        })
-                      }
-                      className={inputClass}
-                    >
-                      <option value="logo-esquerda-dados-direita">Logo à esquerda com dados à direita</option>
-                      <option value="logo-centro">Logo centralizada no topo</option>
-                      <option value="banner-superior">Banner superior colorido</option>
-                      <option value="sem-logo-tipografico">Cabeçalho tipográfico (sem imagem)</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-400 mb-1">
-                      Dados do Paciente
-                    </label>
-                    <select
-                      value={tv.tipoDadosPaciente}
-                      onChange={(e) =>
-                        setPerfilEditando({
-                          ...perfilEditando,
-                          templateVisual: { ...tv, tipoDadosPaciente: e.target.value }
-                        })
-                      }
-                      className={inputClass}
-                    >
-                      <option value="duas-colunas-limpo">Duas colunas limpas</option>
-                      <option value="tabela-zebrada">Tabela com fundo suave</option>
-                      <option value="tabela-borda-simples">Tabela com bordas finas</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-400 mb-1">
-                      Estilo das Seções Cirúrgicas
-                    </label>
-                    <select
-                      value={tv.estiloSecoes}
-                      onChange={(e) =>
-                        setPerfilEditando({
-                          ...perfilEditando,
-                          templateVisual: { ...tv, estiloSecoes: e.target.value }
-                        })
-                      }
-                      className={inputClass}
-                    >
-                      <option value="negrito-inline">Negrito inline clássico (SEÇÃO: texto)</option>
-                      <option value="barra-lateral">Barra vertical colorida à esquerda</option>
-                      <option value="tarja-colorida">Tarja sólida colorida por seção</option>
-                      <option value="sublinhado">Título em caixa alta sublinhado</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-400 mb-1">
-                      Decoração do Título Principal
-                    </label>
-                    <select
-                      value={tv.decoracaoTitulo}
-                      onChange={(e) =>
-                        setPerfilEditando({
-                          ...perfilEditando,
-                          templateVisual: { ...tv, decoracaoTitulo: e.target.value }
-                        })
-                      }
-                      className={inputClass}
-                    >
-                      <option value="nenhuma">Limpo (sem borda ou faixa)</option>
-                      <option value="borda-inferior">Linha inferior colorida</option>
-                      <option value="faixa-colorida">Faixa sólida na cor primária</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-400 mb-1">
-                      Posição da Assinatura
-                    </label>
-                    <select
-                      value={tv.posicaoAssinatura}
-                      onChange={(e) =>
-                        setPerfilEditando({
-                          ...perfilEditando,
-                          templateVisual: { ...tv, posicaoAssinatura: e.target.value }
-                        })
-                      }
-                      className={inputClass}
-                    >
-                      <option value="centro">Centralizada</option>
-                      <option value="direita">Alinhada à Direita</option>
-                      <option value="esquerda">Alinhada à Esquerda</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-400 mb-1">
-                      Rótulo do Responsável
-                    </label>
-                    <select
-                      value={tv.rotuloResponsavel}
-                      onChange={(e) =>
-                        setPerfilEditando({
-                          ...perfilEditando,
-                          templateVisual: { ...tv, rotuloResponsavel: e.target.value }
-                        })
-                      }
-                      className={inputClass}
-                    >
-                      <option value="Responsável">Responsável</option>
-                      <option value="Tutor">Tutor</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-400 mb-1">
-                      Título Principal do Documento
-                    </label>
-                    <input
-                      type="text"
-                      value={tv.tituloDocumento}
-                      onChange={(e) =>
-                        setPerfilEditando({
-                          ...perfilEditando,
-                          templateVisual: { ...tv, tituloDocumento: e.target.value }
-                        })
-                      }
-                      className={inputClass}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-400 mb-1">
-                      Subtítulo (opcional)
-                    </label>
-                    <input
-                      type="text"
-                      value={tv.subtituloDocumento}
-                      onChange={(e) =>
-                        setPerfilEditando({
-                          ...perfilEditando,
-                          templateVisual: { ...tv, subtituloDocumento: e.target.value }
-                        })
-                      }
-                      placeholder="Ex: Centro Cirúrgico Veterinário"
-                      className={inputClass}
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-400 mb-1">
-                      Cor Primária
-                    </label>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="color"
-                        value={tv.corPrimaria || '#1B365D'}
-                        onChange={(e) =>
-                          setPerfilEditando({
-                            ...perfilEditando,
-                            templateVisual: { ...tv, corPrimaria: e.target.value }
-                          })
-                        }
-                        className="w-9 h-9 rounded-lg border border-slate-700 cursor-pointer bg-transparent"
-                      />
-                      <span className="text-xs font-mono text-slate-400">{tv.corPrimaria}</span>
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-400 mb-1">
-                      Cor Secundária
-                    </label>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="color"
-                        value={tv.corSecundaria || '#4A777A'}
-                        onChange={(e) =>
-                          setPerfilEditando({
-                            ...perfilEditando,
-                            templateVisual: { ...tv, corSecundaria: e.target.value }
-                          })
-                        }
-                        className="w-9 h-9 rounded-lg border border-slate-700 cursor-pointer bg-transparent"
-                      />
-                      <span className="text-xs font-mono text-slate-400">{tv.corSecundaria}</span>
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-400 mb-1">
-                      Fonte
-                    </label>
-                    <select
-                      value={tv.fontFamily}
-                      onChange={(e) =>
-                        setPerfilEditando({
-                          ...perfilEditando,
-                          templateVisual: { ...tv, fontFamily: e.target.value }
-                        })
-                      }
-                      className={inputClass}
-                    >
-                      {FONTES_DISPONIVEIS.map((f) => (
-                        <option key={f} value={f}>
-                          {f.split(',')[0]}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-400 mb-1">
-                      Fonte do Cabeçalho
-                    </label>
-                    <select
-                      value={tv.fontSizeCabecalho || tv.fontSizeBody || '11pt'}
-                      onChange={(e) =>
-                        setPerfilEditando({
-                          ...perfilEditando,
-                          templateVisual: { ...tv, fontSizeCabecalho: e.target.value }
-                        })
-                      }
-                      className={inputClass}
-                    >
-                      {TAMANHOS_FONTE_CORPO.map((sz) => (
-                        <option key={sz} value={sz}>
-                          {sz}
-                        </option>
-                      ))}
-                      {tv.fontSizeCabecalho && !TAMANHOS_FONTE_CORPO.includes(tv.fontSizeCabecalho) && (
-                        <option value={tv.fontSizeCabecalho}>{tv.fontSizeCabecalho} (Extraído)</option>
-                      )}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-400 mb-1">
-                      Tamanho do Corpo
-                    </label>
-                    <select
-                      value={tv.fontSizeBody || '11pt'}
-                      onChange={(e) =>
-                        setPerfilEditando({
-                          ...perfilEditando,
-                          templateVisual: { ...tv, fontSizeBody: e.target.value }
-                        })
-                      }
-                      className={inputClass}
-                    >
-                      {TAMANHOS_FONTE_CORPO.map((sz) => (
-                        <option key={sz} value={sz}>
-                          {sz}
-                        </option>
-                      ))}
-                      {tv.fontSizeBody && !TAMANHOS_FONTE_CORPO.includes(tv.fontSizeBody) && (
-                        <option value={tv.fontSizeBody}>{tv.fontSizeBody} (Extraído)</option>
-                      )}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-400 mb-1">
-                      Tamanho do Título
-                    </label>
-                    <select
-                      value={tv.fontSizeTitulo || '13.5pt'}
-                      onChange={(e) =>
-                        setPerfilEditando({
-                          ...perfilEditando,
-                          templateVisual: { ...tv, fontSizeTitulo: e.target.value }
-                        })
-                      }
-                      className={inputClass}
-                    >
-                      {TAMANHOS_FONTE_TITULO.map((sz) => (
-                        <option key={sz} value={sz}>
-                          {sz}
-                        </option>
-                      ))}
-                      {tv.fontSizeTitulo && !TAMANHOS_FONTE_TITULO.includes(tv.fontSizeTitulo) && (
-                        <option value={tv.fontSizeTitulo}>{tv.fontSizeTitulo} (Extraído)</option>
-                      )}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-400 mb-1">
-                      Espaço entre Tópicos
-                    </label>
-                    <select
-                      value={tv.paragraphSpacing || '8pt'}
-                      onChange={(e) =>
-                        setPerfilEditando({
-                          ...perfilEditando,
-                          templateVisual: { ...tv, paragraphSpacing: e.target.value }
-                        })
-                      }
-                      className={inputClass}
-                    >
-                      {ESPACAMENTOS_TOPICOS.map((sp) => (
-                        <option key={sp} value={sp}>
-                          {sp}
-                          {sp === '6pt' ? ' (Compacto)' : sp === '10pt' ? ' (Equilibrado)' : sp === '16pt' ? ' (Amplo)' : ''}
-                        </option>
-                      ))}
-                      {tv.paragraphSpacing && !ESPACAMENTOS_TOPICOS.includes(tv.paragraphSpacing) && (
-                        <option value={tv.paragraphSpacing}>{tv.paragraphSpacing} (Extraído)</option>
-                      )}
-                    </select>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-4 pt-1">
-                  <label className="inline-flex items-center gap-2 text-xs font-bold cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={tv.mostrarAssinaturaImagem !== false}
-                      onChange={(e) =>
-                        setPerfilEditando({
-                          ...perfilEditando,
-                          templateVisual: { ...tv, mostrarAssinaturaImagem: e.target.checked }
-                        })
-                      }
-                      className="rounded border-slate-600 accent-[#00D296]"
-                    />
-                    <span className={darkMode ? 'text-slate-300' : 'text-slate-700'}>Exibir imagem da assinatura</span>
-                  </label>
-                  <label className="inline-flex items-center gap-2 text-xs font-bold cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={tv.mostrarAssinaturaTexto !== false}
-                      onChange={(e) =>
-                        setPerfilEditando({
-                          ...perfilEditando,
-                          templateVisual: { ...tv, mostrarAssinaturaTexto: e.target.checked }
-                        })
-                      }
-                      className="rounded border-slate-600 accent-[#00D296]"
-                    />
-                    <span className={darkMode ? 'text-slate-300' : 'text-slate-700'}>Exibir nome e CRMV</span>
-                  </label>
-                </div>
-
-                {/* Registro Fotográfico e Rodapé */}
-                <div className={`grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t ${darkMode ? 'border-slate-800' : 'border-slate-200'}`}>
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-400 mb-1 flex items-center gap-1">
-                      <Camera className="w-3.5 h-3.5 text-[#00D296]" />
-                      <span>Título da Página de Fotos</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={tv.tituloRegistroFotografico}
-                      onChange={(e) =>
-                        setPerfilEditando({
-                          ...perfilEditando,
-                          templateVisual: { ...tv, tituloRegistroFotografico: e.target.value }
-                        })
-                      }
-                      className={inputClass}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-400 mb-1">
-                      Legenda Padrão das Imagens (editável na pré-visualização)
-                    </label>
-                    <input
-                      type="text"
-                      value={tv.legendaPadraoFoto}
-                      onChange={(e) =>
-                        setPerfilEditando({
-                          ...perfilEditando,
-                          templateVisual: { ...tv, legendaPadraoFoto: e.target.value }
-                        })
-                      }
-                      className={inputClass}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-400 mb-1">
-                      Contato / Endereço no Rodapé (opcional)
-                    </label>
-                    <input
-                      type="text"
-                      value={tv.rodapeContato}
-                      onChange={(e) =>
-                        setPerfilEditando({
-                          ...perfilEditando,
-                          templateVisual: { ...tv, rodapeContato: e.target.value }
-                        })
-                      }
-                      placeholder="Ex: Rua das Flores, 123 • WhatsApp (31) 99999-9999"
-                      className={inputClass}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-400 mb-1">
-                      Aviso Legal / Nota de Rodapé (opcional)
-                    </label>
-                    <input
-                      type="text"
-                      value={tv.textoAvisoLegal}
-                      onChange={(e) =>
-                        setPerfilEditando({
-                          ...perfilEditando,
-                          templateVisual: { ...tv, textoAvisoLegal: e.target.value }
-                        })
-                      }
-                      className={inputClass}
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
           )}
 
-          {/* SUB-ABA 2: SEÇÕES & REDAÇÃO CIRÚRGICA */}
-          {abaVisualAtiva === 'redacao' && (
-            <div className="space-y-5">
-              <div className="space-y-3">
-                <h5 className="text-xs font-black uppercase text-[#00D296] tracking-wider">
-                  Rótulos das Seções do Relatório
-                </h5>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {[
-                    { key: 'data', label: 'Seção de Data' },
-                    { key: 'procedimento', label: 'Seção de Procedimento' },
-                    { key: 'diagnostico', label: 'Seção de Diagnóstico Pré-Cirúrgico' },
-                    { key: 'descricao', label: 'Seção de Descrição Técnica' },
-                    { key: 'evolucao', label: 'Seção de Evolução e Considerações' }
-                  ].map((item) => (
-                    <div key={item.key}>
-                      <label className="block text-[11px] font-bold text-slate-400 mb-1">
-                        {item.label}
-                      </label>
-                      <input
-                        type="text"
-                        value={tv.rotulosSecoes?.[item.key] || ROTULOS_PADRAO[item.key]}
-                        onChange={(e) =>
-                          setPerfilEditando({
-                            ...perfilEditando,
-                            templateVisual: {
-                              ...tv,
-                              rotulosSecoes: {
-                                ...(tv.rotulosSecoes || ROTULOS_PADRAO),
-                                [item.key]: e.target.value
-                              }
-                            }
-                          })
-                        }
-                        className={inputClass}
-                      />
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className={`space-y-3 pt-3 border-t ${darkMode ? 'border-slate-800' : 'border-slate-200'}`}>
-                <h5 className="text-xs font-black uppercase text-[#00D296] tracking-wider">
-                  Diretrizes de Redação para a IA
-                </h5>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-400 mb-1">
-                      Pessoa Verbal Preferida
-                    </label>
-                    <input
-                      type="text"
-                      value={perfilEditando.estiloRedacao?.pessoaVerbal || ''}
-                      onChange={(e) =>
-                        setPerfilEditando({
-                          ...perfilEditando,
-                          estiloRedacao: { ...perfilEditando.estiloRedacao, pessoaVerbal: e.target.value }
-                        })
-                      }
-                      className={inputClass}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-400 mb-1">
-                      Detalhamento de Fios e Síntese
-                    </label>
-                    <input
-                      type="text"
-                      value={perfilEditando.estiloRedacao?.detalhamentoFios || ''}
-                      onChange={(e) =>
-                        setPerfilEditando({
-                          ...perfilEditando,
-                          estiloRedacao: { ...perfilEditando.estiloRedacao, detalhamentoFios: e.target.value }
-                        })
-                      }
-                      className={inputClass}
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-400 mb-1">
-                    Frase Padrão de Preparo / Antissepsia (opcional)
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={perfilEditando.estiloRedacao?.frasePadraoAntissepsia || ''}
-                    onChange={(e) =>
-                      setPerfilEditando({
-                        ...perfilEditando,
-                        estiloRedacao: { ...perfilEditando.estiloRedacao, frasePadraoAntissepsia: e.target.value }
-                      })
-                    }
-                    placeholder="Ex: Paciente posicionado em decúbito dorsal sob anestesia geral inalatória, antissepsia rigorosa em 3 ciclos..."
-                    className={inputClass}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-400 mb-1">
-                    Frase Padrão de Evolução / Recuperação Pós-Anestésica (opcional)
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={perfilEditando.estiloRedacao?.frasePadraoEvolucao || ''}
-                    onChange={(e) =>
-                      setPerfilEditando({
-                        ...perfilEditando,
-                        estiloRedacao: { ...perfilEditando.estiloRedacao, frasePadraoEvolucao: e.target.value }
-                      })
-                    }
-                    placeholder="Ex: Procedimento transcorrido sem intercorrências, paciente extubado estável..."
-                    className={inputClass}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-400 mb-1">
-                    Observações Gerais de Estilo para a IA
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={perfilEditando.observacoesEstilo || ''}
-                    onChange={(e) =>
-                      setPerfilEditando({ ...perfilEditando, observacoesEstilo: e.target.value })
-                    }
-                    className={inputClass}
-                  />
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* SUB-ABA 3: PRÉ-VISUALIZAÇÃO AO VIVO */}
-          {abaVisualAtiva === 'preview' && (
-            <div className="bg-white text-slate-900 rounded-xl border border-slate-300 p-6 sm:p-8 shadow-inner space-y-4 max-w-3xl mx-auto" style={{ fontFamily: tv.fontFamily }}>
-              {/* Cabeçalho simulado */}
-              <div className="flex items-center justify-between gap-4 pb-3 border-b border-slate-200">
-                <div className="w-1/3">
-                  {logoPreviewUrl && tv.tipoCabecalho !== 'sem-logo-tipografico' ? (
-                    <img
-                      src={logoPreviewUrl}
-                      alt={perfilEditando.clinicaDetectada || 'Logo'}
-                      className="max-h-14 max-w-[140px] object-contain"
-                    />
-                  ) : (
-                    <span className="text-lg font-black" style={{ color: tv.corPrimaria }}>
-                      {perfilEditando.clinicaDetectada || userProfile.clinicName || 'Sua Clínica'}
-                    </span>
-                  )}
-                </div>
-                <div className="text-[11px] leading-snug">
-                  <div><strong>Nome:</strong> Thor</div>
-                  <div><strong>Sexo:</strong> Macho</div>
-                  <div><strong>Idade:</strong> 5 anos</div>
-                </div>
-                <div className="text-[11px] leading-snug">
-                  <div><strong>{tv.rotuloResponsavel || 'Responsável'}:</strong> Carlos Silva</div>
-                  <div><strong>Espécie:</strong> Canina</div>
-                  <div><strong>Peso:</strong> 14 kg</div>
-                </div>
-              </div>
-
-              {/* Título */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            {/* COLUNA ESQUERDA: Editor em 4 Abas */}
+            {!previewExpandido && (!isMobileLayout || !mostrarPreviewMobile) && (
               <div
-                className="font-bold uppercase tracking-wide py-1"
-                style={{
-                  fontSize: tv.fontSizeTitulo || '13.5pt',
-                  textAlign: tv.alinhamentoTitulo === 'left' ? 'left' : 'center',
-                  color: tv.decoracaoTitulo === 'faixa-colorida' ? '#fff' : tv.corPrimaria,
-                  background: tv.decoracaoTitulo === 'faixa-colorida' ? tv.corPrimaria : 'transparent',
-                  borderBottom: tv.decoracaoTitulo === 'borda-inferior' ? `2px solid ${tv.corPrimaria}` : 'none',
-                  padding: tv.decoracaoTitulo === 'faixa-colorida' ? '6px 10px' : undefined,
-                  borderRadius: tv.decoracaoTitulo === 'faixa-colorida' ? '4px' : undefined
-                }}
-              >
-                {tv.tituloDocumento || 'RELATÓRIO CIRÚRGICO'}
-              </div>
-
-              {/* Corpo exemplo */}
-              <div
-                className="flex flex-col leading-relaxed"
-                style={{
-                  fontSize: tv.fontSizeBody || '11pt',
-                  gap: tv.paragraphSpacing || '8pt'
-                }}
-              >
-                <p>
-                  <strong style={{ color: tv.corPrimaria }}>{tv.rotulosSecoes?.data || ROTULOS_PADRAO.data}:</strong>{' '}
-                  {new Date().toLocaleDateString('pt-BR')}
-                </p>
-                <p>
-                  <strong style={{ color: tv.corPrimaria }}>{tv.rotulosSecoes?.procedimento || ROTULOS_PADRAO.procedimento}:</strong>{' '}
-                  Orquiectomia pré-escrotal eletiva
-                </p>
-                <p>
-                  <strong style={{ color: tv.corPrimaria }}>{tv.rotulosSecoes?.descricao || ROTULOS_PADRAO.descricao}:</strong>{' '}
-                  {perfilEditando.estiloRedacao?.frasePadraoAntissepsia ||
-                    'Antissepsia rigorosa em 3 ciclos com clorexidina degermante e alcoólica. Incisão pré-escrotal, ligadura tripla do cordão espermático e síntese por planos.'}
-                </p>
-                <p>
-                  <strong style={{ color: tv.corPrimaria }}>{tv.rotulosSecoes?.evolucao || ROTULOS_PADRAO.evolucao}:</strong>{' '}
-                  {perfilEditando.estiloRedacao?.frasePadraoEvolucao ||
-                    'Procedimento transcorrido sem intercorrências. Paciente recuperado com parâmetros estáveis.'}
-                </p>
-              </div>
-
-              {/* Assinatura */}
-              <div
-                className="pt-4 text-xs"
-                style={{
-                  textAlign: tv.posicaoAssinatura === 'direita' ? 'right' : tv.posicaoAssinatura === 'esquerda' ? 'left' : 'center'
-                }}
-              >
-                {tv.linhaAssinatura && <div className="inline-block w-44 border-t border-slate-500 mb-1" />}
-                <div className="font-bold">{perfilEditando.nomeDetectado || userProfile.name}</div>
-                <div className="text-slate-600">{perfilEditando.crmvDetectado || userProfile.crmv}</div>
-              </div>
-            </div>
-          )}
-          </div>
-
-          {/* PAINEL LATERAL OU ABA DE PREVIEW A4 AO VIVO (HTML LEVE — ZERO PUPPETEER) */}
-          {(modoSplitPdf || abaVisualAtiva === 'preview') && (
-            <div
-              className={`${modoSplitPdf ? 'lg:col-span-6 lg:sticky lg:top-4' : 'mt-4'} rounded-2xl border overflow-hidden flex flex-col ${
-                darkMode ? 'bg-[#0A141D] border-slate-800' : 'bg-slate-100 border-slate-300'
-              }`}
-              style={{ height: '720px' }}
-            >
-              <div
-                className={`px-4 py-2.5 border-b flex items-center justify-between gap-2 shrink-0 ${
+                className={`lg:col-span-6 rounded-2xl border overflow-hidden ${
                   darkMode ? 'bg-[#0F1C26] border-slate-800' : 'bg-white border-slate-200'
                 }`}
               >
-                <div className="flex items-center gap-2 min-w-0">
-                  <FileText className="w-4 h-4 text-[#00D296] shrink-0" />
-                  <span className="text-xs font-extrabold truncate">
-                    Pré-visualização A4 ao Vivo (Seu Padrão)
-                  </span>
-                  {gerandoPdfPreview && (
-                    <span className="text-[10px] font-bold text-[#00D296] animate-pulse shrink-0">
-                      Atualizando...
-                    </span>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  disabled={gerandoPdfTeste}
-                  onClick={handleTestarPdfReal}
-                  title="Compilar um PDF de teste real em nova aba"
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition inline-flex items-center gap-1 disabled:opacity-50 ${
+                <div
+                  className={`px-3 pt-2.5 border-b flex items-center gap-1 overflow-x-auto ${
                     darkMode
-                      ? 'border-slate-700 hover:border-[#00D296] text-slate-300 hover:text-white'
-                      : 'border-slate-300 hover:border-[#0D5C56] text-slate-700 hover:text-slate-900'
+                      ? 'bg-[#0A141D]/60 border-slate-800'
+                      : 'bg-slate-50/80 border-slate-200'
                   }`}
                 >
-                  <RefreshCw className={`w-3 h-3 ${gerandoPdfTeste ? 'animate-spin' : ''}`} />
-                  <span>{gerandoPdfTeste ? 'Gerando...' : 'Testar PDF ↗'}</span>
-                </button>
+                  {abasEditor.map((aba) => {
+                    const Icon = aba.icon;
+                    const ativa = abaEditorAtiva === aba.id;
+                    return (
+                      <button
+                        key={aba.id}
+                        type="button"
+                        onClick={() => setAbaEditorAtiva(aba.id)}
+                        className={`px-3 py-2.5 text-xs font-extrabold border-b-2 inline-flex items-center gap-1.5 whitespace-nowrap transition ${
+                          ativa
+                            ? 'border-[#00D296] text-[#0D5C56] dark:text-[#00D296]'
+                            : darkMode
+                            ? 'border-transparent text-slate-400 hover:text-slate-200'
+                            : 'border-transparent text-slate-500 hover:text-slate-800'
+                        }`}
+                      >
+                        <Icon className="w-3.5 h-3.5 shrink-0" />
+                        <span>{aba.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="p-5 space-y-5">
+                  {/* ABA 1: IDENTIDADE */}
+                  {abaEditorAtiva === 'identidade' && (
+                    <div className="space-y-5">
+                      {onOpenPerfilMarca && (
+                        <div
+                          className={`p-3.5 rounded-xl border flex items-center justify-between gap-3 ${
+                            darkMode
+                              ? 'bg-[#0A141D] border-slate-800'
+                              : 'bg-slate-50 border-slate-200'
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <p className="text-xs font-extrabold truncate">
+                              Logotipo da Clínica & Assinatura Digital
+                            </p>
+                            <p className={`text-[11px] truncate mt-0.5 ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+                              Gerencie logo, enquadramento e carimbo no seu perfil.
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={onOpenPerfilMarca}
+                            className={`px-3 py-1.5 rounded-lg border text-[11px] font-bold inline-flex items-center gap-1 shrink-0 transition ${
+                              darkMode
+                                ? 'bg-[#0F1C26] border-slate-700 text-[#00D296] hover:border-[#00D296]'
+                                : 'bg-white border-slate-200 text-[#0D5C56] hover:border-[#0D5C56]'
+                            }`}
+                          >
+                            <span>Editar marca</span>
+                            <ArrowUpRight className="w-3 h-3" />
+                          </button>
+                        </div>
+                      )}
+
+                      <div className="space-y-3">
+                        <h5 className="text-[11px] font-black uppercase text-[#00D296] tracking-wider flex items-center gap-1.5">
+                          <Stethoscope className="w-3.5 h-3.5" />
+                          <span>Identificação Profissional</span>
+                        </h5>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                              Nome do(a) Cirurgião(ã)
+                            </label>
+                            <input
+                              type="text"
+                              value={perfilEditando.nomeDetectado}
+                              onChange={(e) =>
+                                setPerfilEditando({ ...perfilEditando, nomeDetectado: e.target.value })
+                              }
+                              className={inputClass}
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                              CRMV
+                            </label>
+                            <input
+                              type="text"
+                              value={perfilEditando.crmvDetectado}
+                              onChange={(e) =>
+                                setPerfilEditando({ ...perfilEditando, crmvDetectado: e.target.value })
+                              }
+                              className={inputClass}
+                            />
+                          </div>
+                          <div className="sm:col-span-2">
+                            <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                              Clínica / Hospital
+                            </label>
+                            <input
+                              type="text"
+                              value={perfilEditando.clinicaDetectada}
+                              onChange={(e) =>
+                                setPerfilEditando({ ...perfilEditando, clinicaDetectada: e.target.value })
+                              }
+                              className={inputClass}
+                            />
+                          </div>
+                        </div>
+
+                        <div className={`flex flex-wrap items-center gap-4 pt-1 text-xs ${darkMode ? 'text-slate-400' : 'text-slate-600'}`}>
+                          <label className="flex items-center gap-1.5 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={perfilEditando.atualizarUsuarioCrmv}
+                              onChange={(e) =>
+                                setPerfilEditando({ ...perfilEditando, atualizarUsuarioCrmv: e.target.checked })
+                              }
+                              className="rounded accent-[#00D296]"
+                            />
+                            <span>Sincronizar meu CRMV</span>
+                          </label>
+                          <label className="flex items-center gap-1.5 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={perfilEditando.atualizarUsuarioClinica}
+                              onChange={(e) =>
+                                setPerfilEditando({ ...perfilEditando, atualizarUsuarioClinica: e.target.checked })
+                              }
+                              className="rounded accent-[#00D296]"
+                            />
+                            <span>Sincronizar nome da clínica</span>
+                          </label>
+                        </div>
+                      </div>
+
+                      <div className={`space-y-3 pt-4 border-t ${darkMode ? 'border-slate-800' : 'border-slate-200'}`}>
+                        <h5 className="text-[11px] font-black uppercase text-[#00D296] tracking-wider">
+                          Títulos & Rodapé do Relatório
+                        </h5>
+                        <div className="space-y-3.5">
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                              Título Principal do Relatório
+                            </label>
+                            <input
+                              type="text"
+                              value={tv.tituloDocumento ?? 'RELATÓRIO CIRÚRGICO'}
+                              onChange={(e) =>
+                                setPerfilEditando({
+                                  ...perfilEditando,
+                                  templateVisual: { ...tv, tituloDocumento: e.target.value }
+                                })
+                              }
+                              placeholder="RELATÓRIO CIRÚRGICO"
+                              className={inputClass}
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                              Subtítulo (opcional)
+                            </label>
+                            <input
+                              type="text"
+                              value={tv.subtituloDocumento || ''}
+                              onChange={(e) =>
+                                setPerfilEditando({
+                                  ...perfilEditando,
+                                  templateVisual: { ...tv, subtituloDocumento: e.target.value }
+                                })
+                              }
+                              className={inputClass}
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                              Rodapé / Contato da Clínica
+                            </label>
+                            <input
+                              type="text"
+                              value={tv.rodapeContato || ''}
+                              onChange={(e) =>
+                                setPerfilEditando({
+                                  ...perfilEditando,
+                                  templateVisual: { ...tv, rodapeContato: e.target.value }
+                                })
+                              }
+                              placeholder="Ex: Rua Exemplo, 123 • Tel: (31) 99999-9999"
+                              className={inputClass}
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                              Aviso Legal / Observação de Rodapé (opcional)
+                            </label>
+                            <input
+                              type="text"
+                              value={tv.textoAvisoLegal || ''}
+                              onChange={(e) =>
+                                setPerfilEditando({
+                                  ...perfilEditando,
+                                  templateVisual: { ...tv, textoAvisoLegal: e.target.value }
+                                })
+                              }
+                              className={inputClass}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* ABA 2: DIAGRAMAÇÃO */}
+                  {abaEditorAtiva === 'diagramacao' && (
+                    <div className="space-y-5">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                            Formato do Cabeçalho
+                          </label>
+                          <select
+                            value={tv.tipoCabecalho || 'logo-esquerda-dados-direita'}
+                            onChange={(e) =>
+                              setPerfilEditando({
+                                ...perfilEditando,
+                                templateVisual: { ...tv, tipoCabecalho: e.target.value }
+                              })
+                            }
+                            className={inputClass}
+                          >
+                            <option value="logo-esquerda-dados-direita">Logo à esquerda + dados do paciente à direita</option>
+                            <option value="logo-centro">Logo centralizado no topo</option>
+                            <option value="banner-superior">Banner horizontal colorido</option>
+                            <option value="duas-colunas-timbrado">Timbrado corporativo clássico</option>
+                            <option value="sem-logo-tipografico">Somente tipográfico (sem logo)</option>
+                          </select>
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                            Dados do Paciente
+                          </label>
+                          <select
+                            value={tv.tipoDadosPaciente || 'duas-colunas-limpo'}
+                            onChange={(e) =>
+                              setPerfilEditando({
+                                ...perfilEditando,
+                                templateVisual: { ...tv, tipoDadosPaciente: e.target.value }
+                              })
+                            }
+                            className={inputClass}
+                          >
+                            <option value="duas-colunas-limpo">Duas colunas limpas (sem grade)</option>
+                            <option value="tabela-zebrada">Tabela zebrada com bordas</option>
+                            <option value="tabela-borda-simples">Tabela com borda fina</option>
+                            <option value="grade-boxes">Cartões individuais</option>
+                          </select>
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                            Estilo dos Títulos de Seção
+                          </label>
+                          <select
+                            value={tv.estiloSecoes || 'negrito-inline'}
+                            onChange={(e) =>
+                              setPerfilEditando({
+                                ...perfilEditando,
+                                templateVisual: { ...tv, estiloSecoes: e.target.value }
+                              })
+                            }
+                            className={inputClass}
+                          >
+                            <option value="negrito-inline">Negrito inline clássico (SEÇÃO: texto)</option>
+                            <option value="barra-lateral">Barra lateral colorida</option>
+                            <option value="tarja-colorida">Tarja colorida (badge)</option>
+                            <option value="sublinhado">Título caixa alta com linha inferior</option>
+                          </select>
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                            Decoração do Título Principal
+                          </label>
+                          <select
+                            value={tv.decoracaoTitulo || 'nenhuma'}
+                            onChange={(e) =>
+                              setPerfilEditando({
+                                ...perfilEditando,
+                                templateVisual: { ...tv, decoracaoTitulo: e.target.value }
+                              })
+                            }
+                            className={inputClass}
+                          >
+                            <option value="nenhuma">Negrito limpo (sem linha)</option>
+                            <option value="borda-inferior">Sublinhado com linha inferior</option>
+                            <option value="caixa-suave">Caixa suave com fundo claro</option>
+                          </select>
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                            Posição da Assinatura
+                          </label>
+                          <select
+                            value={tv.posicaoAssinatura || 'centro'}
+                            onChange={(e) =>
+                              setPerfilEditando({
+                                ...perfilEditando,
+                                templateVisual: { ...tv, posicaoAssinatura: e.target.value }
+                              })
+                            }
+                            className={inputClass}
+                          >
+                            <option value="centro">Centralizada</option>
+                            <option value="direita">Alinhada à Direita</option>
+                            <option value="esquerda">Alinhada à Esquerda</option>
+                          </select>
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                            Rótulo para o Tutor
+                          </label>
+                          <input
+                            type="text"
+                            value={tv.rotuloResponsavel ?? 'Responsável'}
+                            onChange={(e) =>
+                              setPerfilEditando({
+                                ...perfilEditando,
+                                templateVisual: { ...tv, rotuloResponsavel: e.target.value }
+                              })
+                            }
+                            placeholder="Responsável ou Tutor"
+                            className={inputClass}
+                          />
+                        </div>
+                      </div>
+
+                      <div className={`pt-4 border-t space-y-2.5 ${darkMode ? 'border-slate-800' : 'border-slate-200'}`}>
+                        <p className="text-[11px] font-black uppercase text-[#00D296] tracking-wider">
+                          Elementos da Assinatura
+                        </p>
+                        <div className="flex flex-wrap items-center gap-4">
+                          <label className="inline-flex items-center gap-2 text-xs font-bold cursor-pointer select-none">
+                            <input
+                              type="checkbox"
+                              checked={tv.mostrarAssinaturaImagem !== false}
+                              onChange={(e) =>
+                                setPerfilEditando({
+                                  ...perfilEditando,
+                                  templateVisual: { ...tv, mostrarAssinaturaImagem: e.target.checked }
+                                })
+                              }
+                              className="rounded border-slate-600 accent-[#00D296]"
+                            />
+                            <span className={darkMode ? 'text-slate-300' : 'text-slate-700'}>
+                              Exibir imagem da assinatura
+                            </span>
+                          </label>
+                          <label className="inline-flex items-center gap-2 text-xs font-bold cursor-pointer select-none">
+                            <input
+                              type="checkbox"
+                              checked={tv.mostrarAssinaturaTexto !== false}
+                              onChange={(e) =>
+                                setPerfilEditando({
+                                  ...perfilEditando,
+                                  templateVisual: { ...tv, mostrarAssinaturaTexto: e.target.checked }
+                                })
+                              }
+                              className="rounded border-slate-600 accent-[#00D296]"
+                            />
+                            <span className={darkMode ? 'text-slate-300' : 'text-slate-700'}>
+                              Exibir nome e CRMV
+                            </span>
+                          </label>
+                        </div>
+                      </div>
+
+                      <div className={`pt-4 border-t space-y-3 ${darkMode ? 'border-slate-800' : 'border-slate-200'}`}>
+                        <p className="text-[11px] font-black uppercase text-[#00D296] tracking-wider flex items-center gap-1.5">
+                          <Camera className="w-3.5 h-3.5" />
+                          <span>Página de Registro Fotográfico</span>
+                        </p>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                              Título da Página de Fotos
+                            </label>
+                            <input
+                              type="text"
+                              value={tv.tituloRegistroFotografico ?? 'REGISTRO FOTOGRÁFICO INTRAOPERATÓRIO'}
+                              onChange={(e) =>
+                                setPerfilEditando({
+                                  ...perfilEditando,
+                                  templateVisual: { ...tv, tituloRegistroFotografico: e.target.value }
+                                })
+                              }
+                              placeholder="REGISTRO FOTOGRÁFICO INTRAOPERATÓRIO"
+                              className={inputClass}
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                              Legenda Padrão das Fotos
+                            </label>
+                            <input
+                              type="text"
+                              value={tv.legendaPadraoFoto || ''}
+                              onChange={(e) =>
+                                setPerfilEditando({
+                                  ...perfilEditando,
+                                  templateVisual: { ...tv, legendaPadraoFoto: e.target.value }
+                                })
+                              }
+                              className={inputClass}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* ABA 3: CORES & TIPOGRAFIA */}
+                  {abaEditorAtiva === 'tipografia' && (
+                    <div className="space-y-5">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-400 mb-1">Cor Primária</label>
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="color"
+                              value={normalizarCorHexPicker(tv.corPrimaria, '#1B365D')}
+                              onChange={(e) =>
+                                setPerfilEditando({
+                                  ...perfilEditando,
+                                  templateVisual: { ...tv, corPrimaria: e.target.value }
+                                })
+                              }
+                              className="w-9 h-9 rounded-xl cursor-pointer border-0 bg-transparent p-0 shrink-0"
+                            />
+                            <input
+                              type="text"
+                              value={tv.corPrimaria ?? '#1B365D'}
+                              onChange={(e) =>
+                                setPerfilEditando({
+                                  ...perfilEditando,
+                                  templateVisual: { ...tv, corPrimaria: e.target.value }
+                                })
+                              }
+                              placeholder="#1B365D"
+                              className={`${inputClass} font-mono`}
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-400 mb-1">Cor Secundária</label>
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="color"
+                              value={normalizarCorHexPicker(tv.corSecundaria, '#4A777A')}
+                              onChange={(e) =>
+                                setPerfilEditando({
+                                  ...perfilEditando,
+                                  templateVisual: { ...tv, corSecundaria: e.target.value }
+                                })
+                              }
+                              className="w-9 h-9 rounded-xl cursor-pointer border-0 bg-transparent p-0 shrink-0"
+                            />
+                            <input
+                              type="text"
+                              value={tv.corSecundaria ?? '#4A777A'}
+                              onChange={(e) =>
+                                setPerfilEditando({
+                                  ...perfilEditando,
+                                  templateVisual: { ...tv, corSecundaria: e.target.value }
+                                })
+                              }
+                              placeholder="#4A777A"
+                              className={`${inputClass} font-mono`}
+                            />
+                          </div>
+                        </div>
+
+                        <div className="sm:col-span-2">
+                          <label className="block text-[11px] font-bold text-slate-400 mb-1">Tipografia</label>
+                          <select
+                            value={tv.fontFamily || 'Calibri, sans-serif'}
+                            onChange={(e) =>
+                              setPerfilEditando({
+                                ...perfilEditando,
+                                templateVisual: { ...tv, fontFamily: e.target.value }
+                              })
+                            }
+                            className={inputClass}
+                          >
+                            {FONTES_DISPONIVEIS.map((f) => (
+                              <option key={f} value={f}>{f.split(',')[0]}</option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+
+                      <div className={`grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-4 border-t ${darkMode ? 'border-slate-800' : 'border-slate-200'}`}>
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                            Fonte Cabeçalho (Paciente)
+                          </label>
+                          <select
+                            value={tv.fontSizeCabecalho || tv.fontSizeBody || '11pt'}
+                            onChange={(e) =>
+                              setPerfilEditando({
+                                ...perfilEditando,
+                                templateVisual: { ...tv, fontSizeCabecalho: e.target.value }
+                              })
+                            }
+                            className={inputClass}
+                          >
+                            {TAMANHOS_FONTE_CORPO.map((sz) => (
+                              <option key={sz} value={sz}>{sz}</option>
+                            ))}
+                            {tv.fontSizeCabecalho && !TAMANHOS_FONTE_CORPO.includes(tv.fontSizeCabecalho) && (
+                              <option value={tv.fontSizeCabecalho}>{tv.fontSizeCabecalho} (Extraído)</option>
+                            )}
+                          </select>
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                            Tamanho do Corpo
+                          </label>
+                          <select
+                            value={tv.fontSizeBody || '11pt'}
+                            onChange={(e) =>
+                              setPerfilEditando({
+                                ...perfilEditando,
+                                templateVisual: { ...tv, fontSizeBody: e.target.value }
+                              })
+                            }
+                            className={inputClass}
+                          >
+                            {TAMANHOS_FONTE_CORPO.map((sz) => (
+                              <option key={sz} value={sz}>{sz}</option>
+                            ))}
+                            {tv.fontSizeBody && !TAMANHOS_FONTE_CORPO.includes(tv.fontSizeBody) && (
+                              <option value={tv.fontSizeBody}>{tv.fontSizeBody} (Extraído)</option>
+                            )}
+                          </select>
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                            Tamanho do Título
+                          </label>
+                          <select
+                            value={tv.fontSizeTitulo || '13.5pt'}
+                            onChange={(e) =>
+                              setPerfilEditando({
+                                ...perfilEditando,
+                                templateVisual: { ...tv, fontSizeTitulo: e.target.value }
+                              })
+                            }
+                            className={inputClass}
+                          >
+                            {TAMANHOS_FONTE_TITULO.map((sz) => (
+                              <option key={sz} value={sz}>{sz}</option>
+                            ))}
+                            {tv.fontSizeTitulo && !TAMANHOS_FONTE_TITULO.includes(tv.fontSizeTitulo) && (
+                              <option value={tv.fontSizeTitulo}>{tv.fontSizeTitulo} (Extraído)</option>
+                            )}
+                          </select>
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                            Espaço entre Tópicos
+                          </label>
+                          <select
+                            value={tv.paragraphSpacing || '8pt'}
+                            onChange={(e) =>
+                              setPerfilEditando({
+                                ...perfilEditando,
+                                templateVisual: { ...tv, paragraphSpacing: e.target.value }
+                              })
+                            }
+                            className={inputClass}
+                          >
+                            {ESPACAMENTOS_TOPICOS.map((sp) => (
+                              <option key={sp} value={sp}>{sp}</option>
+                            ))}
+                            {tv.paragraphSpacing && !ESPACAMENTOS_TOPICOS.includes(tv.paragraphSpacing) && (
+                              <option value={tv.paragraphSpacing}>{tv.paragraphSpacing} (Extraído)</option>
+                            )}
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* ABA 4: SEÇÕES & REDAÇÃO CIRÚRGICA */}
+                  {abaEditorAtiva === 'redacao' && (
+                    <div className="space-y-5">
+                      <div className="space-y-3">
+                        <h5 className="text-[11px] font-black uppercase text-[#00D296] tracking-wider">
+                          Rótulos Personalizados das Seções Cirúrgicas
+                        </h5>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                          {[
+                            { key: 'data', label: 'Seção de Data' },
+                            { key: 'procedimento', label: 'Seção de Procedimento' },
+                            { key: 'diagnostico', label: 'Diagnóstico Pré-Cirúrgico' },
+                            { key: 'descricao', label: 'Descrição Técnica' },
+                            { key: 'evolucao', label: 'Evolução e Considerações' }
+                          ].map((item) => (
+                            <div key={item.key}>
+                              <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                                {item.label}
+                              </label>
+                              <input
+                                type="text"
+                                value={tv.rotulosSecoes?.[item.key] ?? ROTULOS_PADRAO[item.key]}
+                                onChange={(e) =>
+                                  setPerfilEditando({
+                                    ...perfilEditando,
+                                    templateVisual: {
+                                      ...tv,
+                                      rotulosSecoes: {
+                                        ...(tv.rotulosSecoes || ROTULOS_PADRAO),
+                                        [item.key]: e.target.value
+                                      }
+                                    }
+                                  })
+                                }
+                                placeholder={ROTULOS_PADRAO[item.key]}
+                                className={inputClass}
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className={`space-y-3.5 pt-4 border-t ${darkMode ? 'border-slate-800' : 'border-slate-200'}`}>
+                        <h5 className="text-[11px] font-black uppercase text-[#00D296] tracking-wider">
+                          Estilo de Redação Cirúrgica (Diretrizes para a IA)
+                        </h5>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                              Pessoa Verbal Preferida
+                            </label>
+                            <select
+                              value={perfilEditando.estiloRedacao?.pessoaVerbal || 'impessoal / 3ª pessoa'}
+                              onChange={(e) =>
+                                setPerfilEditando({
+                                  ...perfilEditando,
+                                  estiloRedacao: { ...perfilEditando.estiloRedacao, pessoaVerbal: e.target.value }
+                                })
+                              }
+                              className={inputClass}
+                            >
+                              {PESSOAS_VERBAIS_PADRAO.map((opt) => (
+                                <option key={opt.value} value={opt.value}>
+                                  {opt.label}
+                                </option>
+                              ))}
+                              {perfilEditando.estiloRedacao?.pessoaVerbal &&
+                                !PESSOAS_VERBAIS_PADRAO.some(
+                                  (opt) => opt.value === perfilEditando.estiloRedacao.pessoaVerbal
+                                ) && (
+                                  <option value={perfilEditando.estiloRedacao.pessoaVerbal}>
+                                    {perfilEditando.estiloRedacao.pessoaVerbal} (Extraído)
+                                  </option>
+                                )}
+                            </select>
+                          </div>
+
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                              Detalhamento de Fios & Sutura
+                            </label>
+                            <input
+                              type="text"
+                              value={perfilEditando.estiloRedacao?.detalhamentoFios || ''}
+                              onChange={(e) =>
+                                setPerfilEditando({
+                                  ...perfilEditando,
+                                  estiloRedacao: { ...perfilEditando.estiloRedacao, detalhamentoFios: e.target.value }
+                                })
+                              }
+                              placeholder="Ex: detalhado por planos anatômicos com calibres"
+                              className={inputClass}
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                            Frase Padrão de Antissepsia / Preparo
+                          </label>
+                          <textarea
+                            rows={2}
+                            value={perfilEditando.estiloRedacao?.frasePadraoAntissepsia || ''}
+                            onChange={(e) =>
+                              setPerfilEditando({
+                                ...perfilEditando,
+                                estiloRedacao: { ...perfilEditando.estiloRedacao, frasePadraoAntissepsia: e.target.value }
+                              })
+                            }
+                            placeholder="Ex: Após tricotomia ampla e antissepsia cirúrgica rigorosa com clorexidina..."
+                            className={inputClass}
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                            Frase Padrão de Evolução / Encerramento
+                          </label>
+                          <textarea
+                            rows={2}
+                            value={perfilEditando.estiloRedacao?.frasePadraoEvolucao || ''}
+                            onChange={(e) =>
+                              setPerfilEditando({
+                                ...perfilEditando,
+                                estiloRedacao: { ...perfilEditando.estiloRedacao, frasePadraoEvolucao: e.target.value }
+                              })
+                            }
+                            placeholder="Ex: Procedimento transcorreu sem intercorrências, paciente encaminhado à recuperação anestésica..."
+                            className={inputClass}
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                            Observações Gerais de Estilo para a IA
+                          </label>
+                          <textarea
+                            rows={2}
+                            value={perfilEditando.observacoesEstilo || ''}
+                            onChange={(e) =>
+                              setPerfilEditando({ ...perfilEditando, observacoesEstilo: e.target.value })
+                            }
+                            placeholder="Ex: Manter parágrafos objetivos, sempre mencionar envio para histopatológico quando houver nódulo..."
+                            className={inputClass}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
-              <div className={`flex-1 min-h-0 relative ${darkMode ? 'bg-[#111c27]' : 'bg-slate-200/90'}`}>
-                <LiveA4HtmlPreview
-                  html={previewHtml}
-                  loading={gerandoPdfPreview}
-                  error={erroPdfPreview}
-                  onRetry={() => gerarPreviewHtmlAoVivo(perfilEditando)}
-                  darkMode={darkMode}
-                  title="Pré-visualização A4 do Padrão Cirúrgico"
-                  emptyMessage="Montando pré-visualização A4 do seu padrão..."
-                />
+            )}
+
+            {/* COLUNA DIREITA: Prévia A4 Sticky */}
+            {(!isMobileLayout || mostrarPreviewMobile) && (
+              <div
+                className={`${
+                  previewExpandido ? 'lg:col-span-12' : 'lg:col-span-6 lg:sticky lg:top-4'
+                } rounded-2xl border overflow-hidden flex flex-col ${
+                  darkMode ? 'bg-[#0A141D] border-slate-800' : 'bg-slate-100 border-slate-300'
+                }`}
+                style={{ height: previewExpandido ? '82vh' : '740px' }}
+              >
+                <div
+                  className={`px-4 py-2.5 border-b flex items-center justify-between gap-2 shrink-0 ${
+                    darkMode ? 'bg-[#0F1C26] border-slate-800' : 'bg-white border-slate-200'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="w-2 h-2 rounded-full bg-[#00D296] shrink-0" />
+                    <span className="text-xs font-extrabold truncate">Prévia A4 ao Vivo</span>
+                    {gerandoPdfPreview && (
+                      <span className="text-[10px] font-bold text-[#00D296] animate-pulse shrink-0">
+                        Atualizando...
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {!isMobileLayout && (
+                      <button
+                        type="button"
+                        onClick={() => setPreviewExpandido((v) => !v)}
+                        title={previewExpandido ? 'Voltar ao modo dividido' : 'Ampliar prévia A4'}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition inline-flex items-center gap-1 ${
+                          darkMode
+                            ? 'border-slate-700 hover:border-[#00D296] text-slate-300 hover:text-white'
+                            : 'border-slate-300 hover:border-[#0D5C56] text-slate-700 hover:text-slate-900'
+                        }`}
+                      >
+                        {previewExpandido ? (
+                          <>
+                            <Minimize2 className="w-3 h-3" />
+                            <span>Voltar ao Editor</span>
+                          </>
+                        ) : (
+                          <>
+                            <Maximize2 className="w-3 h-3" />
+                            <span>Ampliar</span>
+                          </>
+                        )}
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      disabled={gerandoPdfTeste}
+                      onClick={handleTestarPdfReal}
+                      title="Compilar um PDF de teste real em nova aba"
+                      className="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-[#0D5C56] dark:bg-[#00D296] text-white dark:text-[#062E2B] hover:opacity-90 transition inline-flex items-center gap-1 disabled:opacity-50"
+                    >
+                      <RefreshCw className={`w-3 h-3 ${gerandoPdfTeste ? 'animate-spin' : ''}`} />
+                      <span>{gerandoPdfTeste ? 'Gerando...' : 'Testar PDF ↗'}</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className={`flex-1 min-h-0 relative ${darkMode ? 'bg-[#111c27]' : 'bg-slate-200/90'}`}>
+                  <LiveA4HtmlPreview
+                    html={previewHtml}
+                    loading={gerandoPdfPreview}
+                    error={erroPdfPreview}
+                    onRetry={() => gerarPreviewHtmlAoVivo(perfilEditando)}
+                    darkMode={darkMode}
+                    title="Pré-visualização A4 do Padrão Cirúrgico"
+                    emptyMessage="Montando pré-visualização A4 do seu padrão..."
+                  />
+                </div>
               </div>
-            </div>
-          )}
+            )}
           </div>
+        </div>
+      )}
 
-          {/* Rodapé de Salvar */}
-          <div className={`flex flex-wrap items-center justify-between gap-3 pt-4 border-t ${darkMode ? 'border-slate-800' : 'border-slate-200'}`}>
-            <div className={`flex flex-wrap items-center gap-4 text-xs ${darkMode ? 'text-slate-400' : 'text-slate-600'}`}>
-              <label className="flex items-center gap-1.5 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={perfilEditando.atualizarUsuarioCrmv}
-                  onChange={(e) => setPerfilEditando({ ...perfilEditando, atualizarUsuarioCrmv: e.target.checked })}
-                />
-                <span>Atualizar meu CRMV</span>
-              </label>
-              <label className="flex items-center gap-1.5 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={perfilEditando.atualizarUsuarioClinica}
-                  onChange={(e) => setPerfilEditando({ ...perfilEditando, atualizarUsuarioClinica: e.target.checked })}
-                />
-                <span>Atualizar nome da clínica</span>
-              </label>
-            </div>
-
+      {/* Barra Flutuante Sticky de Salvamento */}
+      {isVisible && perfilEditando && temAlteracoesPendentes && (
+        <div
+          className={`fixed ${isMobileLayout ? 'bottom-20' : 'bottom-4'} left-1/2 -translate-x-1/2 z-40 w-[calc(100%-2rem)] max-w-2xl rounded-2xl border px-4 py-3 shadow-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#0A141D]/95 border-slate-700 text-white backdrop-blur-md`}
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0 animate-pulse" />
+            <span className="text-xs font-bold truncate">
+              Alterações não salvas no padrão cirúrgico
+            </span>
+          </div>
+          <div className="flex items-center gap-2 shrink-0 justify-end">
+            <button
+              type="button"
+              disabled={salvando}
+              onClick={handleDescartarEdicao}
+              className="px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-white/10 transition disabled:opacity-40"
+            >
+              Descartar
+            </button>
             <button
               type="button"
               disabled={salvando}
               onClick={handleSalvarPerfil}
-              className="px-6 py-2.5 rounded-xl font-extrabold text-xs bg-[#00D296] text-[#062E2B] hover:bg-[#00ba84] shadow-md transition disabled:opacity-50"
+              className="px-4 py-1.5 rounded-xl bg-[#00D296] hover:bg-[#00ba84] text-[#062E2B] text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm transition disabled:opacity-50"
             >
-              {salvando ? 'Salvando Padrão Cirúrgico...' : 'Salvar e Ativar Padrão Cirúrgico'}
+              <Check className="w-3.5 h-3.5" />
+              <span>{salvando ? 'Salvando...' : 'Salvar Padrão'}</span>
             </button>
           </div>
         </div>
       )}
+
+      {/* Modal de Reimportação de Relatórios Cirúrgicos (IA) */}
+      <ImportarPadraoPdfModal
+        isOpen={modalImportarAberto}
+        darkMode={darkMode}
+        titulo="Importar Novo Padrão Cirúrgico (IA)"
+        subtitulo="Envie de 1 a 10 relatórios cirúrgicos em PDF para extrair visual e estilo de redação."
+        textoDropzone="Clique para selecionar até 10 relatórios cirúrgicos em PDF"
+        descricaoDropzone="Arquivos aceitos: .pdf (máx. 15MB). A IA extrai cabeçalho, cores, seções, escrita cirúrgica e legendas."
+        textoBotaoAnalisar="Analisar e Copiar Padrão (IA)"
+        arquivosPdfs={arquivosPdfs}
+        analisando={analisando}
+        etapaAnalise={etapaAnalise}
+        fileInputRef={modalFileInputRef}
+        onSelecionarArquivos={handleSelecionarArquivos}
+        onRemoverArquivo={handleRemoverArquivo}
+        onAnalisar={handleAnalisarPdfs}
+        onClose={() => setModalImportarAberto(false)}
+        formatarTamanho={formatarTamanho}
+      />
+
+      {/* Modal de Confirmação Segura para Restaurar Padrão Oficial */}
+      <ConfirmarRestauracaoModal
+        isOpen={modalResetAberto}
+        darkMode={darkMode}
+        titulo="Restaurar Padrão Cirúrgico Oficial?"
+        descricao="Seu padrão cirúrgico personalizado será desativado e os próximos relatórios voltarão ao formato oficial Vetaro."
+        textoConfirmar="Sim, restaurar padrão"
+        carregando={redefinindo}
+        onConfirm={handleConfirmarResetarPadrao}
+        onClose={() => setModalResetAberto(false)}
+      />
     </div>
   );
 }
