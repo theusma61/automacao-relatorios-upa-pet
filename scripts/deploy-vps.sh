@@ -32,11 +32,22 @@ echo "📌 Commit atualizado: $PREV_COMMIT -> $NEW_COMMIT"
 # 3. Garante que os diretórios necessários existem
 mkdir -p frontend/dist uploads output
 
-# 3.1 Garante que o Nginx do host aceite uploads de arquivos maiores (até 50MB)
+# 3.1 Garante que o Nginx do host aceite uploads de arquivos maiores (até 50MB) sem duplicar a diretiva
 if command -v nginx >/dev/null 2>&1; then
-  echo "🌐 1.1 Configurando client_max_body_size 50M no Nginx do host..."
-  mkdir -p /etc/nginx/conf.d
-  echo "client_max_body_size 50M;" > /etc/nginx/conf.d/vetaro_upload_size.conf 2>/dev/null || true
+  UPLOAD_CONF="/etc/nginx/conf.d/vetaro_upload_size.conf"
+  EXISTING_CONF=$(grep -El '^[[:space:]]*client_max_body_size[[:space:]]+' /etc/nginx/nginx.conf /etc/nginx/conf.d/*.conf 2>/dev/null | grep -v "^${UPLOAD_CONF}$" || true)
+  if [ -n "$EXISTING_CONF" ]; then
+    echo "🌐 1.1 Diretiva client_max_body_size já definida no Nginx ($EXISTING_CONF). Removendo $UPLOAD_CONF para evitar duplicidade..."
+    rm -f "$UPLOAD_CONF" 2>/dev/null || true
+  else
+    echo "🌐 1.1 Configurando client_max_body_size 50M no Nginx do host..."
+    mkdir -p /etc/nginx/conf.d
+    echo "client_max_body_size 50M;" > "$UPLOAD_CONF" 2>/dev/null || true
+    if ! nginx -t >/dev/null 2>&1; then
+      echo "⚠️ 1.1 nginx -t falhou com $UPLOAD_CONF; revertendo arquivo para não quebrar o Nginx..."
+      rm -f "$UPLOAD_CONF" 2>/dev/null || true
+    fi
+  fi
   nginx -t 2>/dev/null && (nginx -s reload 2>/dev/null || systemctl reload nginx 2>/dev/null || true)
 fi
 
