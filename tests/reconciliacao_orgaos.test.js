@@ -1,4 +1,4 @@
-const { reconciliarLaudoComOrdemOrgaos } = require('../analisador_ia');
+const { reconciliarLaudoComOrdemOrgaos } = require('../src/ai/analisador_ia');
 
 describe('reconciliarLaudoComOrdemOrgaos', () => {
   test('deve dividir RINS em RIM ESQUERDO e RIM DIREITO com medidas corretas quando solicitado pelo usuário', () => {

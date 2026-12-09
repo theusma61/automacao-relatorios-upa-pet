@@ -5,19 +5,19 @@
   "main": "servidor_web.js",
   "scripts": {
     "start": "node servidor_web.js",
-    "start:monitor": "node monitor_exames.js",
+    "start:monitor": "node src/workers/monitor_exames.js",
     "start:web": "node servidor_web.js",
     "dev:frontend": "npm --prefix frontend run dev",
     "build:frontend": "npm --prefix frontend install --include=dev && npm --prefix frontend run build",
     "test": "jest --coverage",
     "test:watch": "jest --watch",
     "test:ci": "jest --ci --coverage --maxWorkers=2",
-    "lint": "eslint . --ext .js",
+    "lint": "eslint src servidor_web.js scripts --ext .js",
     "db:generate": "npx prisma generate",
     "db:migrate:dev": "npx prisma migrate dev",
     "db:migrate:deploy": "npx prisma migrate deploy",
     "db:migrate:sqlite-to-pg": "node scripts/migrate-sqlite-to-postgres.js",
-    "db:seed": "node seed.js",
+    "db:seed": "node src/services/seed.js",
     "stripe:setup": "node scripts/setup-stripe-products.js"
   },
   "keywords": [
@@ -74,7 +74,7 @@
       "**/tests/**/*.test.js"
     ],
     "collectCoverageFrom": [
-      "*.js",
+      "src/**/*.js",
       "!**/tests/**",
       "!**/node_modules/**",
       "!**/frontend/**",

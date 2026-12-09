@@ -10,6 +10,8 @@ frontend/node_modules/
 
 # Arquivos temporários e do sistema
 uploads/
+output/
+logs/
 ~$*
 *.tmp
 *.temp

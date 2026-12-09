@@ -6,8 +6,8 @@ const {
   montarPromptResumoTutor,
   renderizarPaginaPublicaLaudo,
   renderizarPaginaIndisponivel
-} = require('../servico_compartilhamento');
-const { renderizarRodape } = require('../renderizador_layout_laudo');
+} = require('../src/services/servico_compartilhamento');
+const { renderizarRodape } = require('../src/documents/renderizador_layout_laudo');
 
 describe('Fase 1 — Entrega Inteligente (servico_compartilhamento + QR Code no rodapé)', () => {
   test('gerarPublicToken gera tokens únicos URL-safe com 22 caracteres (128 bits)', () => {

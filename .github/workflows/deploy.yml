@@ -67,12 +67,12 @@ jobs:
           chmod 600 ~/.ssh/id_rsa
           ssh-keyscan -p $SSH_PORT $SSH_HOST >> ~/.ssh/known_hosts 2>/dev/null
 
-          echo "📥 1. Atualizando Git na VPS e limpando frontend/dist antigo ANTES do upload..."
+          echo "📥 1. Atualizando Git na VPS e limpando frontend/dist e src antigos ANTES do upload..."
           PREV_COMMIT=$(ssh -p $SSH_PORT $SSH_USER@$SSH_HOST "cd /var/www/vetaro && git rev-parse HEAD 2>/dev/null || echo ''")
-          ssh -p $SSH_PORT $SSH_USER@$SSH_HOST "cd /var/www/vetaro && (git fetch origin main && git reset --hard origin/main || true) && rm -rf frontend/dist && mkdir -p frontend/dist uploads output"
+          ssh -p $SSH_PORT $SSH_USER@$SSH_HOST "cd /var/www/vetaro && (git fetch origin main && git reset --hard origin/main || true) && rm -rf frontend/dist src && mkdir -p frontend/dist src uploads output"
 
-          echo "📦 2. Sincronizando código backend, prisma e scripts para a VPS..."
-          scp -P $SSH_PORT -r *.js prisma scripts $SSH_USER@$SSH_HOST:/var/www/vetaro/
+          echo "📦 2. Sincronizando código backend (src/), entrypoint, prisma e scripts para a VPS..."
+          scp -P $SSH_PORT -r src servidor_web.js prisma scripts $SSH_USER@$SSH_HOST:/var/www/vetaro/
 
           echo "📦 3. Sincronizando novo frontend/dist compilado para a VPS..."
           scp -P $SSH_PORT -r frontend/dist/* $SSH_USER@$SSH_HOST:/var/www/vetaro/frontend/dist/

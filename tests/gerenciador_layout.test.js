@@ -6,7 +6,7 @@ const {
   converterParaDocx,
   medidaParaTwips,
   ptParaHalfPoints
-} = require('../gerenciador_layout');
+} = require('../src/services/gerenciador_layout');
 
 describe('Gerenciador de Layout (gerenciador_layout.js - Prisma Async)', () => {
   beforeEach(async () => {

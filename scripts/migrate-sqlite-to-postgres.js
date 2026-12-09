@@ -8,7 +8,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { prisma } = require('../db');
+const { prisma } = require('../src/config/db');
 
 const SQLITE_PATH = process.env.DB_PATH || path.join(__dirname, '../upa_pet.db');
 

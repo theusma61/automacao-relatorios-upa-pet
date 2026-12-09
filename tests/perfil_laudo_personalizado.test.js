@@ -1,8 +1,8 @@
-const { sanitizarPerfilExtraido, extrairPadraoDeLaudos } = require('../identificador_padrao_laudo');
-const { construirMapaPrioridades, ordenarImagensCanonicamente, MAPA_ORDEM_CANONICA } = require('../analisador_ia');
-const { salvarPerfilLaudo, obterPerfilLaudo, desativarPerfilLaudo } = require('../gerenciador_perfil_laudo');
-const { construirHtmlLaudo } = require('../renderizador_layout_laudo');
-const { prisma } = require('../db');
+const { sanitizarPerfilExtraido, extrairPadraoDeLaudos } = require('../src/ai/identificador_padrao_laudo');
+const { construirMapaPrioridades, ordenarImagensCanonicamente, MAPA_ORDEM_CANONICA } = require('../src/ai/analisador_ia');
+const { salvarPerfilLaudo, obterPerfilLaudo, desativarPerfilLaudo } = require('../src/services/gerenciador_perfil_laudo');
+const { construirHtmlLaudo } = require('../src/documents/renderizador_layout_laudo');
+const { prisma } = require('../src/config/db');
 
 describe('Identificação e Personalização de Padrão de Laudo', () => {
   let usuarioTeste = null;

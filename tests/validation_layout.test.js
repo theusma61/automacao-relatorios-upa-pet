@@ -1,4 +1,4 @@
-const { layoutSchemas } = require('../validation');
+const { layoutSchemas } = require('../src/config/validation');
 
 describe('Validação Zod de Layout (validation.js)', () => {
   test('aceita payload de atualização válido completo', () => {

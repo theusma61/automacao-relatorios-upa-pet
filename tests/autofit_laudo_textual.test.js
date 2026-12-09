@@ -5,8 +5,8 @@ const {
   calcularAutoFitLaudoTextual,
   normalizarOrgaosCanonica,
   construirHtmlLaudo
-} = require('../renderizador_layout_laudo');
-const { compilarPDF, fecharBrowserCompartilhado } = require('../compilador_pdf');
+} = require('../src/documents/renderizador_layout_laudo');
+const { compilarPDF, fecharBrowserCompartilhado } = require('../src/documents/compilador_pdf');
 
 describe('Auto-Fit Dinâmico e Agnóstico da Página Textual de Ultrassom', () => {
   afterAll(async () => {

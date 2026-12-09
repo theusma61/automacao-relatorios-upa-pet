@@ -5,17 +5,17 @@ const {
   codificarPng,
   recortarImagemRgba,
   trimImagemRgba
-} = require('../extrator_ativos_pdf');
+} = require('../src/ai/extrator_ativos_pdf');
 const {
   mapearChaveCampoPaciente,
   normalizarRotuloResponsavel,
   extrairPadraoCompletoDePdfs
-} = require('../extrator_padrao_laudo');
+} = require('../src/ai/extrator_padrao_laudo');
 const {
   formatarNomeOrgaoCase,
   sanitizarParagrafoOrgao,
   gerarHtmlTemplateClonado
-} = require('../motor_laudo');
+} = require('../src/documents/motor_laudo');
 
 describe('Motor 100% Agnóstico de Clonagem Visual e Textual de Laudos (1 a 10 PDFs)', () => {
   test('formatarNomeOrgaoCase converte corretamente Sentence Case e preserva Alças Intestinais', () => {

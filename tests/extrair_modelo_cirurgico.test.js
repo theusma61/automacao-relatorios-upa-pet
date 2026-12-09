@@ -4,7 +4,7 @@ const path = require('path');
 const {
   extrairModeloCirurgicoDeRelatorio,
   normalizarModeloExtraido
-} = require('../analisador_cirurgia');
+} = require('../src/ai/analisador_cirurgia');
 
 describe('Extração de Modelo Cirúrgico a partir de Relatório', () => {
   const prevAllowMock = process.env.ALLOW_LOCAL_AI_MOCK;

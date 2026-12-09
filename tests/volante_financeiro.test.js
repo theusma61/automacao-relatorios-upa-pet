@@ -7,7 +7,7 @@ const {
   agregarResumoFinanceiro,
   gerarCsvLancamentos,
   gerarHtmlExtratoCobranca
-} = require('../servico_volante');
+} = require('../src/services/servico_volante');
 
 describe('Fase 2 — Modo Volante e Financeiro (servico_volante)', () => {
   test('normalizarNumeroDecimal aceita formato PT-BR e formato americano', () => {

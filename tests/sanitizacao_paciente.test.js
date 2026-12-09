@@ -1,4 +1,4 @@
-const { sanitizarDadosPaciente } = require('../analisador_ia');
+const { sanitizarDadosPaciente } = require('../src/ai/analisador_ia');
 
 describe('Sanitização e Separação de Dados do Paciente e Tutor (Mindray)', () => {
   test('deve separar nome do animal e tutor quando vierem juntos com vírgula (LUA, NILDA)', () => {

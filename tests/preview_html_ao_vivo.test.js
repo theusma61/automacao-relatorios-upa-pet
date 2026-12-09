@@ -1,7 +1,7 @@
 const path = require('path');
-const { gerarHtmlExame } = require('../motor_laudo');
-const { gerarHtmlCirurgico } = require('../motor_cirurgia');
-const { construirHtmlLaudo } = require('../renderizador_layout_laudo');
+const { gerarHtmlExame } = require('../src/documents/motor_laudo');
+const { gerarHtmlCirurgico } = require('../src/documents/motor_cirurgia');
+const { construirHtmlLaudo } = require('../src/documents/renderizador_layout_laudo');
 
 describe('Pré-visualização A4 em HTML ao vivo (zero Puppeteer / zero file://)', () => {
   const pacienteBase = {

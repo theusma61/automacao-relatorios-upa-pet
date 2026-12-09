@@ -8,8 +8,8 @@ const {
   obterMetricasUsoAssinatura,
   atualizarPlanoAssinatura,
   verificarLimiteCotaUltrassom
-} = require('../gerenciador_assinatura');
-const { prisma } = require('../db');
+} = require('../src/services/gerenciador_assinatura');
+const { prisma } = require('../src/config/db');
 
 describe('Gerenciador de Assinaturas e Cotas (PostgreSQL Multi-Tenant)', () => {
   let usuarioTesteId;

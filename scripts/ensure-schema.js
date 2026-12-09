@@ -4,7 +4,7 @@
  * SEM dropar tabelas extras existentes no banco (como `assinaturas`, `faturas` e `perfis_laudo`).
  */
 
-const { prisma } = require("../db");
+const { prisma } = require("../src/config/db");
 
 async function garantirSchemaSemPerdaDeDados() {
   console.log("🛡️ [DB-BOOT] Verificando tabelas e colunas no PostgreSQL (modo não-destrutivo)...");

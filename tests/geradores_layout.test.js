@@ -1,9 +1,9 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const { gerarRelatorioHTML } = require('../gerar_html');
-const { gerarDocxLaudo } = require('../gerar_docx');
-const { restaurarLayoutPadrao } = require('../gerenciador_layout');
+const { gerarRelatorioHTML } = require('../src/documents/gerar_html');
+const { gerarDocxLaudo } = require('../src/documents/gerar_docx');
+const { restaurarLayoutPadrao } = require('../src/services/gerenciador_layout');
 
 describe('Integração de Motores com Layout (gerar_html.js e gerar_docx.js)', () => {
   const tmpDir = os.tmpdir();

@@ -7,9 +7,9 @@ const {
   resolverContextoCirurgico,
   resolverOrdemSecoesCirurgia,
   resolverLegendaFoto
-} = require('../motor_cirurgia');
-const { normalizarUrlUploadPublica } = require('../gerenciador_usuarios');
-const { sanitizarPerfilCirurgicoExtraido } = require('../identificador_padrao_cirurgia');
+} = require('../src/documents/motor_cirurgia');
+const { normalizarUrlUploadPublica } = require('../src/services/gerenciador_usuarios');
+const { sanitizarPerfilCirurgicoExtraido } = require('../src/ai/identificador_padrao_cirurgia');
 
 describe('Módulo Cirúrgico - Substituição de Logo, Padrão Cirúrgico e Legendas', () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vetaro-cir-test-'));

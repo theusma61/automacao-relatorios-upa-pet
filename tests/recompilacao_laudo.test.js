@@ -1,9 +1,9 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const { gerarDocumentosExame } = require('../motor_laudo');
-const { gerarDocumentosCirurgicos } = require('../motor_cirurgia');
-const { fecharBrowserCompartilhado } = require('../compilador_pdf');
+const { gerarDocumentosExame } = require('../src/documents/motor_laudo');
+const { gerarDocumentosCirurgicos } = require('../src/documents/motor_cirurgia');
+const { fecharBrowserCompartilhado } = require('../src/documents/compilador_pdf');
 
 describe('Recompilação e Edição de Laudos e Cirurgias (motor_laudo.js e motor_cirurgia.js)', () => {
   jest.setTimeout(90000);

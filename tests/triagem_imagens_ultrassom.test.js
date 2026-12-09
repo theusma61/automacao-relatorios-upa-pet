@@ -8,7 +8,7 @@ const {
   ORGAOS_TRIAGEM_CANONICOS,
   normalizarObservacoesImagens,
   construirBlocoObservacoesVeterinario
-} = require('../analisador_ia');
+} = require('../src/ai/analisador_ia');
 
 describe('Triagem Leve de Imagens de Ultrassom (Pré-Seleção)', () => {
   test('calcularResumoTokens aplica tarifa gemini-3.5-flash-lite ($0.30/$2.50 por 1M)', () => {

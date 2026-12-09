@@ -3,7 +3,7 @@ const {
   obterTemaUsuario,
   atualizarTemaUsuario,
   atualizarPerfilProfissional
-} = require('../gerenciador_usuarios');
+} = require('../src/services/gerenciador_usuarios');
 
 const {
   syncModelosDoJson,
@@ -12,7 +12,7 @@ const {
   clonarModeloParaUsuario,
   inferirModeloPorTexto,
   excluirModelo
-} = require('../gerenciador_modelos');
+} = require('../src/services/gerenciador_modelos');
 
 describe('Plataforma Multi-Tenant PostgreSQL / Prisma (Usuários e Modelos Cirúrgicos)', () => {
   beforeAll(async () => {
