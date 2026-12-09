@@ -20,19 +20,42 @@ export default function TopHeader({
   onToggleLocalMock,
   compact = false
 }) {
+  const isRelatorio = activeNav === 'relatorio';
+
   return (
-    <header className={`flex items-start justify-between ${compact ? 'mb-6' : 'mb-7'} relative`}>
+    <header
+      className={`flex items-start justify-between ${
+        isRelatorio ? 'mb-5' : compact ? 'mb-6' : 'mb-7'
+      } relative`}
+    >
       <div>
-        <h1 className={`${compact ? 'text-2xl' : 'text-3xl'} font-extrabold tracking-tight`}>
-          Olá, {userProfile.greetingName}!
-        </h1>
-        <p
-          className={`${compact ? 'text-xs mt-0.5' : 'text-sm mt-1'} font-medium ${
-            darkMode ? 'text-slate-400' : 'text-[#52657A]'
-          }`}
-        >
-          Tudo pronto para otimizar seu trabalho hoje?
-        </p>
+        {isRelatorio ? (
+          <>
+            <h1 className={`${compact ? 'text-xl' : 'text-2xl'} font-extrabold tracking-tight`}>
+              Relatório Cirúrgico
+            </h1>
+            <p
+              className={`text-xs sm:text-sm mt-0.5 font-medium ${
+                darkMode ? 'text-slate-400' : 'text-[#637692]'
+              }`}
+            >
+              Digite, dite ou anexe a ficha — a IA estrutura no seu padrão oficial.
+            </p>
+          </>
+        ) : (
+          <>
+            <h1 className={`${compact ? 'text-2xl' : 'text-3xl'} font-extrabold tracking-tight`}>
+              Olá, {userProfile.greetingName}!
+            </h1>
+            <p
+              className={`${compact ? 'text-xs mt-0.5' : 'text-sm mt-1'} font-medium ${
+                darkMode ? 'text-slate-400' : 'text-[#52657A]'
+              }`}
+            >
+              Tudo pronto para otimizar seu trabalho hoje?
+            </p>
+          </>
+        )}
       </div>
 
       <div className="flex items-center gap-3 sm:gap-4 relative">

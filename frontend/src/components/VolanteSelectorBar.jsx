@@ -8,7 +8,9 @@ export default function VolanteSelectorBar({
   tipo = 'ultrassom',
   darkMode = true,
   value = { clinicaParceiraId: '', valorExame: '', quemPagou: 'CLINICA' },
-  onChange
+  onChange,
+  embedded = false,
+  onClinicasLoaded
 }) {
   const [clinicas, setClinicas] = useState([]);
   const [carregado, setCarregado] = useState(false);
@@ -22,6 +24,7 @@ export default function VolanteSelectorBar({
         const lista = Array.isArray(res?.clinicas) ? res.clinicas : [];
         setClinicas(lista);
         setCarregado(true);
+        if (onClinicasLoaded) onClinicasLoaded(lista);
 
         // Restaura última clínica usada no plantão se o campo ainda estiver vazio
         if (lista.length > 0 && !value?.clinicaParceiraId && onChange) {
@@ -43,7 +46,10 @@ export default function VolanteSelectorBar({
         }
       })
       .catch(() => {
-        if (ativo) setCarregado(true);
+        if (ativo) {
+          setCarregado(true);
+          if (onClinicasLoaded) onClinicasLoaded([]);
+        }
       });
     return () => {
       ativo = false;
@@ -84,23 +90,36 @@ export default function VolanteSelectorBar({
 
   return (
     <div
-      className={`relative z-10 mt-4 rounded-xl border p-3 sm:p-3.5 transition ${
-        darkMode
-          ? 'bg-[#0A141D]/80 border-slate-800 text-slate-200'
-          : 'bg-slate-50 border-slate-200 text-slate-800'
+      className={`relative z-10 transition ${
+        embedded
+          ? 'pt-2.5 border-t ' + (darkMode ? 'border-slate-800 text-slate-200' : 'border-slate-200/80 text-slate-800')
+          : 'mt-4 rounded-xl border p-3 sm:p-3.5 ' +
+            (darkMode
+              ? 'bg-[#0A141D]/80 border-slate-800 text-slate-200'
+              : 'bg-slate-50 border-slate-200 text-slate-800')
       }`}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-        <span className="text-[11px] font-extrabold uppercase tracking-wide text-[#00D296] inline-flex items-center gap-1.5">
-          <Building2 className="w-3.5 h-3.5" />
-          Modo Volante (Opcional)
-        </span>
-        {clinicaAtual?.usarIdentidadePropria && (
-          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#00D296]/15 text-[#00D296]">
+      {!embedded && (
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <span className="text-[11px] font-extrabold uppercase tracking-wide text-[#00D296] inline-flex items-center gap-1.5">
+            <Building2 className="w-3.5 h-3.5" />
+            Modo Volante (Opcional)
+          </span>
+          {clinicaAtual?.usarIdentidadePropria && (
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#00D296]/15 text-[#00D296]">
+              Logo da clínica ativa no PDF
+            </span>
+          )}
+        </div>
+      )}
+
+      {embedded && clinicaAtual?.usarIdentidadePropria && (
+        <div className="flex justify-end mb-2">
+          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#00D296]/15 text-[#0D5C56] dark:text-[#00D296]">
             Logo da clínica ativa no PDF
           </span>
-        )}
-      </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
         <div className="sm:col-span-5">
@@ -142,13 +161,19 @@ export default function VolanteSelectorBar({
           />
         </div>
 
-        <div className="sm:col-span-4 flex rounded-xl overflow-hidden border border-slate-700/60">
+        <div
+          className={`sm:col-span-4 flex rounded-xl overflow-hidden border ${
+            darkMode ? 'border-slate-700/60' : 'border-slate-200'
+          }`}
+        >
           <button
             type="button"
             onClick={() => onChange && onChange({ ...value, quemPagou: 'CLINICA' })}
             className={`flex-1 py-2 px-2 text-[11px] font-extrabold transition ${
               (value?.quemPagou || 'CLINICA') === 'CLINICA'
-                ? 'bg-[#00D296] text-[#052925]'
+                ? darkMode
+                  ? 'bg-[#00D296] text-[#052925]'
+                  : 'bg-[#0D5C56] text-white'
                 : darkMode
                 ? 'bg-[#0F1C26] text-slate-400 hover:text-white'
                 : 'bg-white text-slate-600'
@@ -161,7 +186,9 @@ export default function VolanteSelectorBar({
             onClick={() => onChange && onChange({ ...value, quemPagou: 'TUTOR' })}
             className={`flex-1 py-2 px-2 text-[11px] font-extrabold transition ${
               value?.quemPagou === 'TUTOR'
-                ? 'bg-[#00D296] text-[#052925]'
+                ? darkMode
+                  ? 'bg-[#00D296] text-[#052925]'
+                  : 'bg-[#0D5C56] text-white'
                 : darkMode
                 ? 'bg-[#0F1C26] text-slate-400 hover:text-white'
                 : 'bg-white text-slate-600'
@@ -173,7 +200,7 @@ export default function VolanteSelectorBar({
       </div>
 
       {repasseEstimado && (
-        <p className="mt-2 text-[11px] text-amber-400 font-semibold flex items-center gap-1.5">
+        <p className="mt-2 text-[11px] text-amber-500 dark:text-amber-400 font-semibold flex items-center gap-1.5">
           <Wallet className="w-3.5 h-3.5" />
           <span>
             Repasse automático para {clinicaAtual?.nome}: R$ {repasseEstimado} ({repassePct}%)
