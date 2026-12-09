@@ -186,6 +186,11 @@ export default function SurgeryGenerator({
   const [pendingApplyTemplate, setPendingApplyTemplate] = useState(null);
   const [docDragActive, setDocDragActive] = useState(false);
   const [photoDragActive, setPhotoDragActive] = useState(false);
+  const [modelos, setModelos] = useState([]);
+  const [filtroOrigem, setFiltroOrigem] = useState('todos');
+  const [buscaModelo, setBuscaModelo] = useState('');
+  const [modalMode, setModalMode] = useState(null);
+  const [modeloSelecionado, setModeloSelecionado] = useState(null);
 
   const tabsRef = useRef(tabs);
   useEffect(() => {
@@ -261,12 +266,6 @@ export default function SurgeryGenerator({
       })
     );
   }, []);
-
-  const [modelos, setModelos] = useState([]);
-  const [filtroOrigem, setFiltroOrigem] = useState('todos');
-  const [buscaModelo, setBuscaModelo] = useState('');
-  const [modalMode, setModalMode] = useState(null);
-  const [modeloSelecionado, setModeloSelecionado] = useState(null);
 
   const podeEmitir =
     userProfile?.podeGerarCirurgia ||
