@@ -1,7 +1,5 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
 import {
-  User,
-  Palette,
   CheckCircle2,
   Wand2,
   Download,
@@ -10,7 +8,6 @@ import {
   Eye,
   AlertTriangle,
   ArrowUpRight,
-  ShieldCheck,
   Zap,
   Plus,
   X,
@@ -25,7 +22,6 @@ import {
   CardWaveBackground,
   CloudUploadVetaroIcon
 } from '../components/icons/VetaroIcons';
-import LayoutEditorDrawer from '../components/modals/LayoutEditorDrawer';
 import ReportPreviewModal from '../components/modals/ReportPreviewModal';
 import { api } from '../services/api';
 import { salvarFotosRascunho, carregarFotosRascunho, limparFotosRascunho } from '../services/offlineDraftDb';
@@ -211,7 +207,6 @@ export default function UltrasoundGenerator({
   const activeGenerationsRef = useRef(0);
   const queueOrderRef = useRef([]);
 
-  const [layoutEditorOpen, setLayoutEditorOpen] = useState(false);
   const [cotaInfo, setCotaInfo] = useState(null);
   const [carregandoCota, setCarregandoCota] = useState(true);
 
@@ -366,11 +361,12 @@ export default function UltrasoundGenerator({
     carregarStatusCota();
   }, [carregarStatusCota]);
 
+  const isCotaIlimitada = Boolean(
+    cotaInfo?.admin || cotaInfo?.ilimitado || userProfile?.role === 'admin'
+  );
+
   const isCotaBloqueada =
-    cotaInfo?.bloqueado === true &&
-    !cotaInfo?.admin &&
-    !cotaInfo?.ilimitado &&
-    userProfile?.role !== 'admin';
+    cotaInfo?.bloqueado === true && !isCotaIlimitada;
 
   const podeEmitir =
     userProfile?.podeGerarLaudos ||
@@ -1052,155 +1048,96 @@ export default function UltrasoundGenerator({
           </div>
 
           {isMobileLayout && newUiEnabled ? (
-            /* Chips discretos mobile (mantém o upload logo acima da dobra) */
-            <div className="flex items-center gap-2 overflow-x-auto pb-0.5 -mx-1 px-1">
-              {cotaInfo && (
-                <span
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold flex items-center gap-1 border shrink-0 ${
-                    cotaInfo.admin || cotaInfo.ilimitado || userProfile?.role === 'admin'
-                      ? darkMode
-                        ? 'bg-emerald-950/40 border-emerald-500/35 text-emerald-300'
-                        : 'bg-emerald-50 border-emerald-300 text-emerald-800'
-                      : isCotaBloqueada
-                      ? 'bg-rose-950/50 border-rose-500/50 text-rose-300'
-                      : darkMode
-                      ? 'bg-[#142634] border-[#2A445A] text-slate-200'
-                      : 'bg-slate-100 border-slate-200 text-slate-700'
-                  }`}
-                >
-                  {cotaInfo.admin || cotaInfo.ilimitado || userProfile?.role === 'admin' ? (
-                    <>
-                      <ShieldCheck className="w-3 h-3 text-emerald-400 shrink-0" />
-                      <span>Ilimitada</span>
-                    </>
-                  ) : isCotaBloqueada ? (
-                    <>
-                      <Lock className="w-3 h-3 text-rose-400 shrink-0" />
-                      <span>Cota esgotada</span>
-                    </>
-                  ) : (
-                    <>
-                      <Zap className="w-3 h-3 text-amber-400 shrink-0" />
-                      <span>{cotaInfo.disponivel} rest.</span>
-                    </>
-                  )}
-                </span>
-              )}
+            ((cotaInfo && !isCotaIlimitada) || activeTab.status === 'done') && (
+              /* Chips discretos mobile (mantém o upload logo acima da dobra) */
+              <div className="flex items-center gap-2 overflow-x-auto pb-0.5 -mx-1 px-1">
+                {cotaInfo && !isCotaIlimitada && (
+                  <span
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold flex items-center gap-1 border shrink-0 ${
+                      isCotaBloqueada
+                        ? 'bg-rose-950/50 border-rose-500/50 text-rose-300'
+                        : darkMode
+                        ? 'bg-[#142634] border-[#2A445A] text-slate-200'
+                        : 'bg-slate-100 border-slate-200 text-slate-700'
+                    }`}
+                  >
+                    {isCotaBloqueada ? (
+                      <>
+                        <Lock className="w-3 h-3 text-rose-400 shrink-0" />
+                        <span>Cota esgotada</span>
+                      </>
+                    ) : (
+                      <>
+                        <Zap className="w-3 h-3 text-amber-400 shrink-0" />
+                        <span>{cotaInfo.disponivel} rest.</span>
+                      </>
+                    )}
+                  </span>
+                )}
 
-              <button
-                type="button"
-                onClick={() => onOpenProfile('estilo')}
-                className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold flex items-center gap-1.5 border shrink-0 transition active:scale-95 ${
-                  darkMode
-                    ? 'bg-[#0A141D] border-[#00D296]/35 text-[#00D296]'
-                    : 'bg-[#E3FAF2] border-[#00D296]/40 text-[#0D5C56]'
-                }`}
-              >
-                <Palette className="w-3 h-3 shrink-0" />
-                <span>Padrão ativo • Editar</span>
-              </button>
-
-              {activeTab.status === 'done' && (
-                <button
-                  type="button"
-                  onClick={handleResetActiveTab}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold flex items-center gap-1 border shrink-0 transition active:scale-95 ${
-                    darkMode
-                      ? 'bg-slate-800/80 text-slate-200 border-slate-700'
-                      : 'bg-slate-100 text-slate-700 border-slate-300'
-                  }`}
-                >
-                  <RotateCcw className="w-3 h-3" />
-                  <span>Novo</span>
-                </button>
-              )}
-            </div>
-          ) : (
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            {activeTab.status === 'done' && (
-              <button
-                type="button"
-                onClick={handleResetActiveTab}
-                className={`px-3 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 border transition ${
-                  darkMode
-                    ? 'bg-slate-800/80 text-slate-200 border-slate-700 hover:border-[#00D296]'
-                    : 'bg-slate-100 text-slate-700 border-slate-300 hover:border-[#0D5C56]'
-                }`}
-                title="Limpar esta aba para iniciar outro exame"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>Novo nesta aba</span>
-              </button>
-            )}
-
-            {cotaInfo && (
-              <div
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 border transition ${
-                  cotaInfo.admin || cotaInfo.ilimitado || userProfile?.role === 'admin'
-                    ? darkMode
-                      ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-300'
-                      : 'bg-emerald-50 border-emerald-300 text-emerald-800'
-                    : isCotaBloqueada
-                    ? darkMode
-                      ? 'bg-rose-950/50 border-rose-500/50 text-rose-300 animate-pulse'
-                      : 'bg-rose-50 border-rose-300 text-rose-700'
-                    : darkMode
-                    ? 'bg-[#142634] border-[#2A445A] text-slate-200'
-                    : 'bg-slate-100 border-slate-200 text-slate-700'
-                }`}
-                title={
-                  cotaInfo.admin || cotaInfo.ilimitado || userProfile?.role === 'admin'
-                    ? 'Acesso Administrativo: Cota ilimitada'
-                    : `Cota mensal: ${cotaInfo.consumido}/${cotaInfo.limite} laudos utilizados`
-                }
-              >
-                {cotaInfo.admin || cotaInfo.ilimitado || userProfile?.role === 'admin' ? (
-                  <>
-                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                    <span>Cota: Ilimitada {userProfile?.role === 'admin' || cotaInfo.admin ? '(Admin)' : '(Total)'}</span>
-                  </>
-                ) : isCotaBloqueada ? (
-                  <>
-                    <Lock className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-                    <span>Cota Esgotada ({cotaInfo.consumido}/{cotaInfo.limite})</span>
-                  </>
-                ) : (
-                  <>
-                    <Zap className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                    <span>Cota: {cotaInfo.disponivel} restante(s)</span>
-                  </>
+                {activeTab.status === 'done' && (
+                  <button
+                    type="button"
+                    onClick={handleResetActiveTab}
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold flex items-center gap-1 border shrink-0 transition active:scale-95 ${
+                      darkMode
+                        ? 'bg-slate-800/80 text-slate-200 border-slate-700'
+                        : 'bg-slate-100 text-slate-700 border-slate-300'
+                    }`}
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    <span>Novo</span>
+                  </button>
                 )}
               </div>
-            )}
+            )
+          ) : (
+            (activeTab.status === 'done' || (cotaInfo && !isCotaIlimitada)) && (
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                {activeTab.status === 'done' && (
+                  <button
+                    type="button"
+                    onClick={handleResetActiveTab}
+                    className={`px-3 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 border transition ${
+                      darkMode
+                        ? 'bg-slate-800/80 text-slate-200 border-slate-700 hover:border-[#00D296]'
+                        : 'bg-slate-100 text-slate-700 border-slate-300 hover:border-[#0D5C56]'
+                    }`}
+                    title="Limpar esta aba para iniciar outro exame"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>Novo nesta aba</span>
+                  </button>
+                )}
 
-            <button
-              type="button"
-              onClick={() => onOpenProfile('perfil')}
-              className="px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-2 border transition shadow-xs bg-[#E3FAF2] text-[#0D5C56] border-[#00D296]/40 hover:bg-[#ccf5e7]"
-            >
-              <User className="w-4 h-4 text-[#00A878] shrink-0" />
-              <span className="leading-tight text-left">
-                Meu Perfil /<br className="hidden sm:inline" /> Marca
-              </span>
-            </button>
-
-            {podeEmitir && (
-              <button
-                type="button"
-                onClick={() => setLayoutEditorOpen(!layoutEditorOpen)}
-                className={`px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-2 border transition shadow-xs ${
-                  darkMode
-                    ? 'bg-[#EBF4FA] text-[#173A56] border-slate-300 hover:bg-white'
-                    : 'bg-[#F1F6FA] text-[#173A56] border-slate-300 hover:bg-slate-200/70'
-                }`}
-              >
-                <Palette className="w-4 h-4 text-[#0D5C56] shrink-0" />
-                <span className="leading-tight text-left">
-                  Editor de<br className="hidden sm:inline" /> Layout
-                </span>
-              </button>
-            )}
-          </div>
+                {cotaInfo && !isCotaIlimitada && (
+                  <div
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 border transition ${
+                      isCotaBloqueada
+                        ? darkMode
+                          ? 'bg-rose-950/50 border-rose-500/50 text-rose-300 animate-pulse'
+                          : 'bg-rose-50 border-rose-300 text-rose-700'
+                        : darkMode
+                        ? 'bg-[#142634] border-[#2A445A] text-slate-200'
+                        : 'bg-slate-100 border-slate-200 text-slate-700'
+                    }`}
+                    title={`Cota mensal: ${cotaInfo.consumido}/${cotaInfo.limite} laudos utilizados`}
+                  >
+                    {isCotaBloqueada ? (
+                      <>
+                        <Lock className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                        <span>Cota Esgotada ({cotaInfo.consumido}/{cotaInfo.limite})</span>
+                      </>
+                    ) : (
+                      <>
+                        <Zap className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                        <span>Cota: {cotaInfo.disponivel} restante(s)</span>
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+            )
           )}
         </div>
 
@@ -1251,17 +1188,6 @@ export default function UltrasoundGenerator({
             </button>
           </div>
         )}
-
-        {/* Gaveta / Editor A4 do Layout conectado ao PostgreSQL */}
-        <LayoutEditorDrawer
-          darkMode={darkMode}
-          isOpen={layoutEditorOpen}
-          onClose={() => setLayoutEditorOpen(false)}
-          layoutConfig={layoutConfig}
-          setLayoutConfig={setLayoutConfig}
-          userProfile={userProfile}
-          onToast={onToast}
-        />
 
         {/* Input Oculto para Fotos Reais */}
         <input
