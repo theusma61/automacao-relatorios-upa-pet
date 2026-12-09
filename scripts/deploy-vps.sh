@@ -91,28 +91,46 @@ docker compose exec -T app npx prisma generate || true
 docker compose exec -T app npx prisma migrate deploy || true
 docker compose exec -T app node scripts/ensure-schema.js || true
 
-# 8. Reinicia a aplicação Node.js para carregar o novo código
+# 8. Reinicia a aplicação Node.js e garante que o container upa_app realmente reiniciou
 echo "🔄 6. Reiniciando container upa_app..."
-docker compose restart app
+STARTED_BEFORE=$(docker inspect upa_app --format '{{.State.StartedAt}}' 2>/dev/null || echo "")
+docker compose restart app || docker restart upa_app
 
-# 9. Verificação de Saúde (Healthcheck do servidor e do frontend)
-echo "🩺 7. Verificando integridade da aplicação na porta 3000..."
-sleep 3
+STARTED_AFTER=$(docker inspect upa_app --format '{{.State.StartedAt}}' 2>/dev/null || echo "")
+if [ -n "$STARTED_BEFORE" ] && [ "$STARTED_BEFORE" = "$STARTED_AFTER" ]; then
+  echo "⚠️ docker compose restart não alterou StartedAt ($STARTED_BEFORE). Forçando docker restart upa_app..."
+  docker restart upa_app
+  STARTED_AFTER=$(docker inspect upa_app --format '{{.State.StartedAt}}' 2>/dev/null || echo "")
+fi
+echo "🕒 StartedAt: ${STARTED_BEFORE:-desconhecido} -> ${STARTED_AFTER:-desconhecido}"
+
+# 9. Verificação de Saúde real (/health + uptime < 120s para evitar falso positivo)
+echo "🩺 7. Verificando integridade e reinício real da aplicação na porta 3000..."
+sleep 4
 
 SUCCESS=false
-for i in 1 2 3 4 5; do
-  STATUS_CODE=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3000 || echo "000")
-  if [ "$STATUS_CODE" -eq 200 ] || [ "$STATUS_CODE" -eq 302 ]; then
-    echo "✅ [HEALTHCHECK] Vetaro está respondendo normalmente (HTTP $STATUS_CODE)!"
-    SUCCESS=true
-    break
+for i in $(seq 1 12); do
+  HEALTH_BODY=$(curl -s -w "\n%{http_code}" http://localhost:3000/health 2>/dev/null || printf "\n000")
+  STATUS_CODE=$(echo "$HEALTH_BODY" | tail -n 1)
+  JSON_BODY=$(echo "$HEALTH_BODY" | sed '$d')
+
+  if [ "$STATUS_CODE" -eq 200 ]; then
+    UPTIME_INT=$(echo "$JSON_BODY" | sed -n 's/.*"uptime":\([0-9]*\).*/\1/p')
+    if [ -n "$UPTIME_INT" ] && [ "$UPTIME_INT" -lt 120 ]; then
+      echo "✅ [HEALTHCHECK] Vetaro reiniciado e respondendo normalmente (HTTP 200 | uptime=${UPTIME_INT}s)!"
+      SUCCESS=true
+      break
+    else
+      echo "⚠️ [HEALTHCHECK] HTTP 200 mas uptime=${UPTIME_INT:-desconhecido}s (>= 120s). Aguardando processo novo... tentativa $i/12"
+    fi
+  else
+    echo "⏳ Aguardando subida do servidor (Prisma + Node)... tentativa $i/12 (HTTP $STATUS_CODE)"
   fi
-  echo "⏳ Aguardando subida do servidor... tentativa $i/5 (HTTP $STATUS_CODE)"
   sleep 2
 done
 
 if [ "$SUCCESS" = false ]; then
-  echo "⚠️ [ALERTA] Servidor demorou para responder. Últimos logs do container upa_app:"
+  echo "❌ [ERRO] Servidor não confirmou reinício saudável em /health. Últimos logs do container upa_app:"
   docker logs --tail 30 upa_app
   exit 1
 fi
