@@ -27,9 +27,9 @@ const {
   isAmbienteLocalSeguro,
   deveUsarMockLocal
 } = require('./analisador_ia');
-const { gerarDocumentosExame } = require('./motor_laudo');
+const { gerarDocumentosExame, gerarHtmlExame } = require('./motor_laudo');
 const { analisarCirurgiaComIA, extrairModeloCirurgicoDeRelatorio } = require('./analisador_cirurgia');
-const { gerarDocumentosCirurgicos, gerarPdfCirurgico } = require('./motor_cirurgia');
+const { gerarDocumentosCirurgicos, gerarPdfCirurgico, gerarHtmlCirurgico } = require('./motor_cirurgia');
 const {
   carregarModelosCirurgicos,
   obterModeloPorId,
@@ -270,6 +270,14 @@ const limiterGeracaoPesada = rateLimit({
   legacyHeaders: false,
   skip: skipRateLimit,
   message: { error: 'Limite de gerações/compilações temporário atingido. Aguarde alguns minutos.' }
+});
+const limiterPreviewHtml = rateLimit({
+  windowMs: 5 * 60 * 1000,
+  max: 360,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: skipRateLimit,
+  message: { error: 'Muitas atualizações rápidas de pré-visualização. Aguarde alguns segundos.' }
 });
 
 // Webhook Stripe MUST be registered BEFORE express.json() so raw payload signature verification works
@@ -795,7 +803,7 @@ app.get('/downloads/:jobId/fotos/:filename', exigirAutenticacao, async (req, res
     return res.status(404).json({ error: 'Foto não encontrada.' });
   }
   res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('Cache-Control', 'private, no-store');
+  res.setHeader('Cache-Control', 'private, max-age=3600');
   return res.sendFile(path.resolve(filePath));
 });
 
@@ -1957,6 +1965,261 @@ app.post('/api/cirurgia/preview-padrao', limiterGeracaoPesada, exigirAutenticaca
   }
 });
 
+// Cache leve em memória para ativos locais e QR codes durante preview HTML em tempo real (evita I/O repetido)
+const cacheAtivoPreviewDataUri = new Map();
+const cacheQrPreview = new Map();
+
+function criarResolverImagemPreviewWeb({ jobId = null } = {}) {
+  const safeJobId = jobId ? path.basename(String(jobId)) : null;
+  const assetsRoot = path.resolve(path.join(__dirname, 'assets'));
+  const uploadsRoots = [
+    path.resolve(persistentUploadDir),
+    path.resolve(path.join(__dirname, 'uploads'))
+  ];
+
+  const tentarMapearParaUrlPublica = (absPath) => {
+    const resolved = path.resolve(absPath);
+
+    if (resolved.startsWith(assetsRoot + path.sep)) {
+      const rel = path.relative(assetsRoot, resolved).split(path.sep).map(encodeURIComponent).join('/');
+      return `/assets/${rel}`;
+    }
+
+    for (const root of uploadsRoots) {
+      if (resolved.startsWith(root + path.sep)) {
+        const relParts = path.relative(root, resolved).split(path.sep);
+        if (relParts.length === 2 && (relParts[0] === 'logos' || relParts[0] === 'assinaturas')) {
+          return `/uploads/${relParts[0]}/${encodeURIComponent(relParts[1])}`;
+        }
+        if (relParts.length === 3 && (relParts[0] === 'templates' || relParts[0] === 'templates_cirurgia')) {
+          return `/uploads/${relParts[0]}/${encodeURIComponent(relParts[1])}/${encodeURIComponent(relParts[2])}`;
+        }
+      }
+    }
+
+    return '';
+  };
+
+  return (caminhoOuUrl, tipo = '') => {
+    if (!caminhoOuUrl || typeof caminhoOuUrl !== 'string') return '';
+    const limpo = caminhoOuUrl.trim();
+    if (!limpo) return '';
+
+    if (/^(data:|https?:\/\/)/i.test(limpo)) return limpo;
+    if (/^\/(uploads|downloads|api\/exames|assets)\//i.test(limpo)) return limpo;
+
+    // Normaliza caminhos Docker /app/uploads/... para /uploads/...
+    const matchUpload = limpo.match(/^\/?app\/uploads\/(logos|assinaturas|templates|templates_cirurgia)\/(.+)$/i);
+    if (matchUpload) {
+      return `/uploads/${matchUpload[1].toLowerCase()}/${matchUpload[2].split('/').map(encodeURIComponent).join('/')}`;
+    }
+
+    if (tipo === 'exame' && safeJobId) {
+      return `/api/exames/${encodeURIComponent(safeJobId)}/imagem/${encodeURIComponent(path.basename(limpo))}`;
+    }
+    if (tipo === 'foto' && safeJobId) {
+      return `/downloads/${encodeURIComponent(safeJobId)}/fotos/${encodeURIComponent(path.basename(limpo))}`;
+    }
+
+    let abs = null;
+    if (fs.existsSync(limpo)) {
+      abs = path.resolve(limpo);
+    } else {
+      const semApp = limpo.replace(/^\/?app\//, '').replace(/^\/+/, '');
+      const cand1 = path.resolve(__dirname, semApp);
+      const cand2 = path.resolve(process.cwd(), semApp);
+      if (fs.existsSync(cand1)) abs = cand1;
+      else if (fs.existsSync(cand2)) abs = cand2;
+    }
+
+    if (!abs) return '';
+
+    const mapped = tentarMapearParaUrlPublica(abs);
+    if (mapped) return mapped;
+
+    // Fallback seguro em Data URI com cache leve (nunca retorna file:// no navegador)
+    try {
+      const stat = fs.statSync(abs);
+      const cacheKey = `${abs}:${stat.mtimeMs}`;
+      if (cacheAtivoPreviewDataUri.has(cacheKey)) {
+        return cacheAtivoPreviewDataUri.get(cacheKey);
+      }
+      const ext = path.extname(abs).toLowerCase();
+      const mime = ext === '.png' ? 'image/png' : (ext === '.webp' ? 'image/webp' : (ext === '.svg' ? 'image/svg+xml' : 'image/jpeg'));
+      const uri = `data:${mime};base64,${fs.readFileSync(abs).toString('base64')}`;
+      if (cacheAtivoPreviewDataUri.size > 80) {
+        cacheAtivoPreviewDataUri.clear();
+      }
+      cacheAtivoPreviewDataUri.set(cacheKey, uri);
+      return uri;
+    } catch (_) {
+      return '';
+    }
+  };
+}
+
+async function obterQrPreviewEmCache(publicToken, { baseUrl, exibirQrCode }) {
+  if (!exibirQrCode || !publicToken) {
+    return { qrCodeDataUri: '', urlPublica: '' };
+  }
+  const key = `${publicToken}|${baseUrl || ''}`;
+  if (cacheQrPreview.has(key)) {
+    return cacheQrPreview.get(key);
+  }
+  const dados = await prepararDadosQrCodeCompartilhamento(publicToken, { baseUrl, exibirQrCode });
+  if (cacheQrPreview.size > 120) {
+    cacheQrPreview.clear();
+  }
+  cacheQrPreview.set(key, dados);
+  return dados;
+}
+
+function aplicarEstiloOverrideUltrassom(layoutUsuario, perfilDoUsuario, estiloOverrideLimpo) {
+  let layoutEfetivoUs = layoutUsuario;
+  let perfilEfetivoUs = perfilDoUsuario;
+
+  if (!estiloOverrideLimpo) {
+    return { layoutEfetivoUs, perfilEfetivoUs };
+  }
+
+  const ov = estiloOverrideLimpo;
+  const visualBase = perfilDoUsuario?.templateVisual?.visualConfigClonado || layoutUsuario?.visual_config_json || null;
+  let visualClonadoOv = visualBase ? JSON.parse(JSON.stringify(visualBase)) : null;
+  if (visualClonadoOv) {
+    visualClonadoOv.bodyTypography = {
+      ...(visualClonadoOv.bodyTypography || {}),
+      ...(ov.fontFamily ? { fontFamily: ov.fontFamily } : {}),
+      ...(ov.fontSizeBody ? { fontSize: ov.fontSizeBody } : {}),
+      ...(ov.lineHeight ? { lineHeight: String(ov.lineHeight) } : {}),
+      ...(ov.paragraphSpacing ? { paragraphSpacing: ov.paragraphSpacing } : {})
+    };
+    visualClonadoOv.titleConfig = {
+      ...(visualClonadoOv.titleConfig || {}),
+      ...(ov.fontSizeTitulo ? { fontSize: ov.fontSizeTitulo } : {}),
+      ...(ov.corPrimaria ? { color: ov.corPrimaria } : {})
+    };
+    if (ov.fontSizeCabecalho) {
+      visualClonadoOv.patientHeader = {
+        ...(visualClonadoOv.patientHeader || {}),
+        fontSize: ov.fontSizeCabecalho
+      };
+    }
+    visualClonadoOv.margins = {
+      ...(visualClonadoOv.margins || {}),
+      ...(ov.marginTop ? { topFirstPage: ov.marginTop, topContinuationPages: ov.marginTop } : {}),
+      ...(ov.marginBottom ? { bottom: ov.marginBottom } : {}),
+      ...(ov.marginLeft ? { left: ov.marginLeft } : {}),
+      ...(ov.marginRight ? { right: ov.marginRight } : {})
+    };
+  }
+
+  layoutEfetivoUs = {
+    ...layoutUsuario,
+    ...(ov.fontFamily ? { font_family: ov.fontFamily } : {}),
+    ...(ov.fontSizeBody ? { font_size_body: ov.fontSizeBody } : {}),
+    ...(ov.fontSizeCabecalho ? { font_size_cabecalho: ov.fontSizeCabecalho } : {}),
+    ...(ov.fontSizeTitulo ? { font_size_titulo: ov.fontSizeTitulo } : {}),
+    ...(ov.paragraphSpacing ? { paragraph_spacing: ov.paragraphSpacing } : {}),
+    ...(ov.lineHeight ? { line_height: String(ov.lineHeight) } : {}),
+    ...(ov.paginacaoTexto ? { paginacao_texto: ov.paginacaoTexto } : {}),
+    ...(ov.mostrarAssinaturaImagem !== undefined ? { mostrar_assinatura_imagem: Boolean(ov.mostrarAssinaturaImagem) } : {}),
+    ...(ov.mostrarAssinaturaTexto !== undefined ? { mostrar_assinatura_texto: Boolean(ov.mostrarAssinaturaTexto) } : {}),
+    ...(ov.corPrimaria ? { cor_primaria: ov.corPrimaria } : {}),
+    ...(ov.corSecundaria ? { cor_secundaria: ov.corSecundaria } : {}),
+    ...(ov.marginTop ? { margin_top: ov.marginTop } : {}),
+    ...(ov.marginBottom ? { margin_bottom: ov.marginBottom } : {}),
+    ...(ov.marginLeft ? { margin_left: ov.marginLeft } : {}),
+    ...(ov.marginRight ? { margin_right: ov.marginRight } : {}),
+    ...(visualClonadoOv ? { visual_config_json: visualClonadoOv } : {})
+  };
+
+  if (perfilDoUsuario) {
+    perfilEfetivoUs = {
+      ...perfilDoUsuario,
+      templateVisual: {
+        ...(perfilDoUsuario.templateVisual || {}),
+        ...ov,
+        ...(visualClonadoOv ? { visualConfigClonado: visualClonadoOv } : {})
+      }
+    };
+  }
+
+  return { layoutEfetivoUs, perfilEfetivoUs };
+}
+
+// Pré-visualização ao vivo ULTRALEVE em HTML A4 do Padrão Cirúrgico (zero Puppeteer, ~2ms)
+app.post('/api/cirurgia/preview-padrao-html', limiterPreviewHtml, exigirAutenticacao, async (req, res) => {
+  try {
+    const body = req.body || {};
+    const [layoutUsuario, perfilLaudoUsuario, perfilCirDb] = await Promise.all([
+      obterLayout(req.usuario?.id || null).catch(() => null),
+      req.usuario?.id ? obterPerfilLaudo(req.usuario.id).catch(() => null) : Promise.resolve(null),
+      req.usuario?.id ? obterPerfilCirurgico(req.usuario.id).catch(() => null) : Promise.resolve(null)
+    ]);
+
+    const templateVisualPreview = {
+      ...(perfilCirDb?.templateVisual || {}),
+      ...(body.templateVisual || {})
+    };
+    const perfilCirPreview = {
+      ...(perfilCirDb || {}),
+      ativo: true,
+      nomeDetectado: body.nomeDetectado || perfilCirDb?.nomeDetectado || req.usuario?.nome,
+      crmvDetectado: body.crmvDetectado || perfilCirDb?.crmvDetectado || req.usuario?.crmv,
+      clinicaDetectada: body.clinicaDetectada || perfilCirDb?.clinicaDetectada || req.usuario?.nomeClinica,
+      templateVisual: templateVisualPreview,
+      layoutDetectado: templateVisualPreview,
+      estiloRedacao: body.estiloRedacao || perfilCirDb?.estiloRedacao || {}
+    };
+
+    const usuarioEfetivo = {
+      ...(req.usuario || {}),
+      nome: perfilCirPreview.nomeDetectado || req.usuario?.nome,
+      crmv: perfilCirPreview.crmvDetectado || req.usuario?.crmv,
+      nomeClinica: perfilCirPreview.clinicaDetectada || req.usuario?.nomeClinica
+    };
+
+    const dadosPacienteExemplo = {
+      nome: 'Thor',
+      sexo: 'Macho',
+      idade: '5 anos',
+      tutor: 'Carlos Silva',
+      especie: 'Canina',
+      peso: '14 kg',
+      data: new Date().toLocaleDateString('pt-BR')
+    };
+
+    const fraseAntissepsia = perfilCirPreview.estiloRedacao?.frasePadraoAntissepsia ||
+      'A paciente foi submetida à anestesia geral inalatória com monitoração multiparamétrica transoperatória, posicionada em decúbito dorsal horizontal. Realizou-se tricotomia ampla e antissepsia rigorosa com clorexidina degermante e alcoólica.';
+    const fraseEvolucao = perfilCirPreview.estiloRedacao?.frasePadraoEvolucao ||
+      'O procedimento transcorreu sem intercorrências transoperatórias, mantendo-se estabilidade hemodinâmica durante todo o ato cirúrgico. Recuperação pós-anestésica satisfatória.';
+
+    const dadosCirurgiaExemplo = {
+      data: new Date().toLocaleDateString('pt-BR'),
+      procedimento: 'Ovariossalpingohisterectomia eletiva',
+      diagnosticoPreCirurgico: 'Indicação eletiva para controle populacional e prevenção de afecções reprodutivas.',
+      descricaoProcedimento: `${fraseAntissepsia}\n\nRealizou-se acesso mediano ventral, ligadura dupla dos pedículos vasculares com fio absorvível e síntese da parede abdominal por planos anatômicos com aposição cutânea adequada.`,
+      evolucaoConsideracoes: fraseEvolucao
+    };
+
+    const { html } = gerarHtmlCirurgico(dadosPacienteExemplo, dadosCirurgiaExemplo, [], {
+      usuario: usuarioEfetivo,
+      layout: layoutUsuario,
+      perfilLaudo: perfilLaudoUsuario,
+      perfilCirurgico: perfilCirPreview,
+      modoPreviewWeb: true,
+      resolverImagemSrc: criarResolverImagemPreviewWeb()
+    });
+
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    return res.send(html);
+  } catch (err) {
+    logger.error('Erro ao gerar preview HTML do padrão cirúrgico', { error: err.message });
+    return res.status(500).json({ error: 'Erro ao gerar pré-visualização: ' + err.message });
+  }
+});
+
 // Pré-visualização ao vivo em PDF real do Padrão de Laudo de Ultrassom (sem salvar no banco)
 app.post('/api/laudos/preview-padrao', limiterGeracaoPesada, exigirAutenticacao, async (req, res) => {
   const osMod = require('os');
@@ -2080,6 +2343,130 @@ app.post('/api/laudos/preview-padrao', limiterGeracaoPesada, exigirAutenticacao,
     return res.status(500).json({ error: 'Erro ao gerar pré-visualização PDF: ' + err.message });
   } finally {
     try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch (_) {}
+  }
+});
+
+// Pré-visualização ao vivo ULTRALEVE em HTML A4 do Padrão de Laudo de Ultrassom (zero Puppeteer, ~2ms)
+app.post('/api/laudos/preview-padrao-html', limiterPreviewHtml, exigirAutenticacao, async (req, res) => {
+  try {
+    const body = req.body || {};
+    const [layoutBase, perfilDb] = await Promise.all([
+      obterLayout(req.usuario?.id || null).catch(() => ({})),
+      req.usuario?.id ? obterPerfilLaudo(req.usuario.id).catch(() => null) : Promise.resolve(null)
+    ]);
+
+    const tv = {
+      ...(perfilDb?.templateVisual || {}),
+      ...(body.templateVisual || {})
+    };
+
+    const visualBase = tv.visualConfigClonado || layoutBase?.visual_config_json || null;
+    let visualClonadoPreview = visualBase ? JSON.parse(JSON.stringify(visualBase)) : null;
+    if (visualClonadoPreview) {
+      visualClonadoPreview.bodyTypography = {
+        ...(visualClonadoPreview.bodyTypography || {}),
+        ...(tv.fontFamily ? { fontFamily: tv.fontFamily } : {}),
+        ...(tv.fontSizeBody ? { fontSize: tv.fontSizeBody } : {}),
+        ...(tv.lineHeight ? { lineHeight: String(tv.lineHeight) } : {}),
+        ...(tv.paragraphSpacing ? { paragraphSpacing: tv.paragraphSpacing } : {})
+      };
+      visualClonadoPreview.titleConfig = {
+        ...(visualClonadoPreview.titleConfig || {}),
+        ...(tv.fontSizeTitulo ? { fontSize: tv.fontSizeTitulo } : {}),
+        ...(tv.corPrimaria ? { color: tv.corPrimaria } : {})
+      };
+      if (tv.fontSizeCabecalho) {
+        visualClonadoPreview.patientHeader = {
+          ...(visualClonadoPreview.patientHeader || {}),
+          fontSize: tv.fontSizeCabecalho
+        };
+      }
+      visualClonadoPreview.margins = {
+        ...(visualClonadoPreview.margins || {}),
+        ...(tv.marginTop ? { topFirstPage: tv.marginTop, topContinuationPages: tv.marginTop } : {}),
+        ...(tv.marginBottom ? { bottom: tv.marginBottom } : {}),
+        ...(tv.marginLeft ? { left: tv.marginLeft } : {}),
+        ...(tv.marginRight ? { right: tv.marginRight } : {})
+      };
+    }
+
+    const layoutPreview = {
+      ...layoutBase,
+      font_family: tv.fontFamily || layoutBase?.font_family || 'Calibri, sans-serif',
+      font_size_body: tv.fontSizeBody || layoutBase?.font_size_body || '11pt',
+      font_size_cabecalho: tv.fontSizeCabecalho || layoutBase?.font_size_cabecalho || tv.fontSizeBody || '10pt',
+      font_size_titulo: tv.fontSizeTitulo || layoutBase?.font_size_titulo || '14pt',
+      margin_top: tv.marginTop || layoutBase?.margin_top || '20mm',
+      margin_bottom: tv.marginBottom || layoutBase?.margin_bottom || '20mm',
+      margin_left: tv.marginLeft || layoutBase?.margin_left || '15mm',
+      margin_right: tv.marginRight || layoutBase?.margin_right || '15mm',
+      line_height: tv.lineHeight || layoutBase?.line_height || '1.35',
+      paginacao_texto: tv.paginacaoTexto || layoutBase?.paginacao_texto || 'preencher',
+      mostrar_assinatura_imagem: tv.mostrarAssinaturaImagem !== undefined ? Boolean(tv.mostrarAssinaturaImagem) : true,
+      mostrar_assinatura_texto: tv.mostrarAssinaturaTexto !== undefined ? Boolean(tv.mostrarAssinaturaTexto) : true,
+      paragraph_spacing: tv.paragraphSpacing || layoutBase?.paragraph_spacing || '8pt',
+      cor_primaria: tv.corPrimaria || layoutBase?.cor_primaria || '#1B365D',
+      cor_secundaria: tv.corSecundaria || layoutBase?.cor_secundaria || '#4A777A',
+      ...(visualClonadoPreview ? { modo_template: 'clonado_pdf', visual_config_json: visualClonadoPreview } : {})
+    };
+
+    const perfilPreview = {
+      ...(perfilDb || {}),
+      ativo: true,
+      nomeDetectado: body.nomeDetectado || perfilDb?.nomeDetectado || req.usuario?.nome,
+      crmvDetectado: body.crmvDetectado || perfilDb?.crmvDetectado || req.usuario?.crmv,
+      clinicaDetectada: body.clinicaDetectada || perfilDb?.clinicaDetectada || req.usuario?.nomeClinica,
+      templateVisual: {
+        ...tv,
+        ...(visualClonadoPreview ? { visualConfigClonado: visualClonadoPreview } : {})
+      },
+      ordemOrgaos: Array.isArray(body.ordemOrgaos) && body.ordemOrgaos.length > 0 ? body.ordemOrgaos : (perfilDb?.ordemOrgaos || []),
+      frasesNormalidade: body.frasesNormalidade || perfilDb?.frasesNormalidade || {}
+    };
+
+    const orgaosExemplo = (perfilPreview.ordemOrgaos.length > 0
+      ? perfilPreview.ordemOrgaos
+      : ['BEXIGA', 'RIM ESQUERDO', 'RIM DIREITO', 'BAÇO', 'FÍGADO', 'ESTÔMAGO', 'ALÇAS INTESTINAIS']
+    ).map((orgao) => ({
+      orgao: String(orgao).toUpperCase(),
+      texto: perfilPreview.frasesNormalidade?.[orgao] ||
+        perfilPreview.frasesNormalidade?.[String(orgao).toUpperCase()] ||
+        'Dimensões normais, contornos regulares, parênquima homogêneo e ecogenicidade preservada sem alterações ultrassonográficas evidentes.',
+      diagDif: ''
+    }));
+
+    const pacienteExemplo = {
+      nome: 'Thor',
+      especie: 'Canina',
+      raca: 'SRD',
+      sexo: 'Macho',
+      idade: '5 anos',
+      peso: '14 kg',
+      tutor: 'Carlos Silva',
+      requisitante: 'Dra. Ana Paula',
+      data: new Date().toLocaleDateString('pt-BR')
+    };
+
+    const usuarioEfetivo = {
+      ...(req.usuario || {}),
+      nome: perfilPreview.nomeDetectado || req.usuario?.nome,
+      crmv: perfilPreview.crmvDetectado || req.usuario?.crmv,
+      nomeClinica: perfilPreview.clinicaDetectada || req.usuario?.nomeClinica
+    };
+
+    const { html } = await gerarHtmlExame(pacienteExemplo, orgaosExemplo, [], layoutPreview, {
+      usuario: usuarioEfetivo,
+      perfilLaudo: perfilPreview,
+      modoPreviewWeb: true,
+      resolverImagemSrc: criarResolverImagemPreviewWeb()
+    });
+
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    return res.send(html);
+  } catch (err) {
+    logger.error('Erro ao gerar preview HTML do padrão de ultrassom', { error: err.message });
+    return res.status(500).json({ error: 'Erro ao gerar pré-visualização: ' + err.message });
   }
 });
 
@@ -2912,6 +3299,246 @@ app.post('/api/cirurgia', limiterGeracaoPesada, exigirPermissao('gerar_cirurgia'
 });
 
 // =========================================================================
+// PRÉ-VISUALIZAÇÃO A4 EM TEMPO REAL (HTML PURO — ZERO PUPPETEER / ZERO DOCX)
+// =========================================================================
+
+app.post('/api/ultrassom/preview-html', limiterPreviewHtml, exigirAutenticacao, exigirPermissao('gerar_ultrassom'), async (req, res) => {
+  const { jobId, paciente, laudo, estiloOverride: estiloOverrideReq, ordemImagens } = req.body || {};
+  if (!jobId || !Array.isArray(laudo)) {
+    return res.status(400).json({ error: 'Parâmetros inválidos. Informe jobId e a lista de órgãos (laudo).' });
+  }
+
+  const safeJobId = path.basename(jobId);
+  const jobFolder = path.join(outputDir, safeJobId);
+  if (!fs.existsSync(jobFolder)) {
+    return res.status(404).json({ error: 'Exame não encontrado ou sessão expirada no servidor.' });
+  }
+  const autorizadoJob = await verificarDonoDoJob(safeJobId, req.usuario);
+  if (!autorizadoJob) {
+    return res.status(403).json({ error: 'Você não tem permissão para visualizar este exame.' });
+  }
+
+  try {
+    const metaPath = path.join(jobFolder, 'meta_exame.json');
+    let imagensOrdenadas = [];
+    if (fs.existsSync(metaPath)) {
+      try {
+        const meta = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
+        if (req.usuario.role !== 'admin' && meta.usuarioId && meta.usuarioId !== req.usuario.id) {
+          return res.status(403).json({ error: 'Você não tem permissão para visualizar este exame.' });
+        }
+        imagensOrdenadas = Array.isArray(meta.imagensPaths) ? meta.imagensPaths : [];
+        if (Array.isArray(ordemImagens) && ordemImagens.length > 0 && imagensOrdenadas.length > 0) {
+          const mapaPorNome = new Map(imagensOrdenadas.map((p) => [path.basename(p), p]));
+          const reordenadas = [];
+          const usados = new Set();
+          for (const nome of ordemImagens) {
+            const k = path.basename(String(nome || ''));
+            if (mapaPorNome.has(k) && !usados.has(k)) {
+              reordenadas.push(mapaPorNome.get(k));
+              usados.add(k);
+            }
+          }
+          for (const p of imagensOrdenadas) {
+            const k = path.basename(p);
+            if (!usados.has(k)) reordenadas.push(p);
+          }
+          imagensOrdenadas = reordenadas;
+        }
+      } catch (_) {}
+    }
+
+    if (imagensOrdenadas.length === 0) {
+      const imgDir = path.join(jobFolder, 'imagens');
+      if (fs.existsSync(imgDir)) {
+        imagensOrdenadas = fs.readdirSync(imgDir)
+          .filter(f => /\.(jpe?g|png|webp)$/i.test(f))
+          .map(f => path.join(imgDir, f));
+      }
+    }
+
+    const [layoutUsuario, perfilDoUsuario, exameExistente] = await Promise.all([
+      obterLayout(req.usuario?.id || null),
+      obterPerfilLaudo(req.usuario?.id || null),
+      req.usuario?.id
+        ? prisma.exameLaudo.findFirst({
+            where: { usuarioId: req.usuario.id, pdfArquivo: { contains: safeJobId } },
+            select: { publicToken: true }
+          }).catch(() => null)
+        : Promise.resolve(null)
+    ]);
+
+    const usuarioEfetivo = {
+      ...req.usuario,
+      nome: perfilDoUsuario?.nomeDetectado || req.usuario.nome,
+      crmv: perfilDoUsuario?.crmvDetectado || req.usuario.crmv,
+      nomeClinica: perfilDoUsuario?.clinicaDetectada || req.usuario.nomeClinica,
+      logoUrl: req.usuario?.logoUrl || perfilDoUsuario?.templateVisual?.headerLogoUrl || layoutUsuario?.header_banner_url || layoutUsuario?.visual_config_json?.headerLogoUrl || null,
+      assinaturaUrl: req.usuario?.assinaturaUrl || perfilDoUsuario?.templateVisual?.assinaturaUrl || layoutUsuario?.assinatura_extraida_url || layoutUsuario?.visual_config_json?.assinaturaUrl || null
+    };
+
+    const estiloOverrideLimpo = (estiloOverrideReq && typeof estiloOverrideReq === 'object' && Object.keys(estiloOverrideReq).length > 0)
+      ? estiloOverrideReq
+      : null;
+
+    const { layoutEfetivoUs, perfilEfetivoUs } = aplicarEstiloOverrideUltrassom(layoutUsuario, perfilDoUsuario, estiloOverrideLimpo);
+
+    const compartilhamentoPreview = await obterQrPreviewEmCache(exameExistente?.publicToken || null, {
+      baseUrl: resolverOriginSeguro(req),
+      exibirQrCode: obterPreferenciaQrCodeRodape(layoutEfetivoUs || layoutUsuario)
+    });
+
+    const { html } = await gerarHtmlExame(
+      paciente || {},
+      laudo,
+      imagensOrdenadas,
+      layoutEfetivoUs,
+      {
+        usuario: usuarioEfetivo,
+        perfilLaudo: perfilEfetivoUs,
+        compartilhamento: compartilhamentoPreview,
+        modoPreviewWeb: true,
+        resolverImagemSrc: criarResolverImagemPreviewWeb({ jobId: safeJobId })
+      }
+    );
+
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    return res.send(html);
+  } catch (err) {
+    logger.error('Erro ao gerar preview HTML de ultrassom', { error: err.message });
+    return res.status(500).json({ error: err.message || 'Erro ao gerar pré-visualização do laudo.' });
+  }
+});
+
+app.post('/api/cirurgia/preview-html', limiterPreviewHtml, exigirAutenticacao, exigirPermissao('gerar_cirurgia'), async (req, res) => {
+  const { jobId, paciente, cirurgia, legendasFotos: legendasReq, estiloOverride: estiloOverrideReq } = req.body || {};
+  if (!jobId || !cirurgia) {
+    return res.status(400).json({ error: 'Parâmetros inválidos. Informe jobId e os dados da cirurgia.' });
+  }
+
+  const safeJobId = path.basename(jobId);
+  const jobFolder = path.join(outputDir, safeJobId);
+  if (!fs.existsSync(jobFolder)) {
+    return res.status(404).json({ error: 'Relatório não encontrado ou sessão expirada no servidor.' });
+  }
+  const autorizadoJob = await verificarDonoDoJob(safeJobId, req.usuario);
+  if (!autorizadoJob) {
+    return res.status(403).json({ error: 'Você não tem permissão para visualizar este relatório.' });
+  }
+
+  try {
+    const metaPath = path.join(jobFolder, 'meta_cirurgia.json');
+    let fotosCaminhos = [];
+    if (fs.existsSync(metaPath)) {
+      try {
+        const meta = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
+        if (req.usuario.role !== 'admin' && meta.usuarioId && meta.usuarioId !== req.usuario.id) {
+          return res.status(403).json({ error: 'Você não tem permissão para visualizar este relatório.' });
+        }
+        fotosCaminhos = meta.fotosCaminhos || [];
+      } catch (_) {}
+    }
+
+    if (fotosCaminhos.length === 0) {
+      const fotosDir = path.join(jobFolder, 'fotos');
+      if (fs.existsSync(fotosDir)) {
+        fotosCaminhos = fs.readdirSync(fotosDir)
+          .filter(f => /\.(jpe?g|png|webp)$/i.test(f))
+          .map(f => path.join(fotosDir, f));
+      }
+    }
+
+    const [layoutUsuario, perfilDoUsuario, perfilCirurgicoUsuario, relExistente] = await Promise.all([
+      obterLayout(req.usuario?.id || null),
+      req.usuario?.id ? obterPerfilLaudo(req.usuario.id).catch(() => null) : Promise.resolve(null),
+      req.usuario?.id ? obterPerfilCirurgico(req.usuario.id).catch(() => null) : Promise.resolve(null),
+      req.usuario?.id
+        ? prisma.relatorioCirurgico.findFirst({
+            where: { usuarioId: req.usuario.id, pdfArquivo: { contains: safeJobId } },
+            select: { publicToken: true }
+          }).catch(() => null)
+        : Promise.resolve(null)
+    ]);
+
+    const legendaPadraoCir = perfilCirurgicoUsuario?.templateVisual?.legendaPadraoFoto || 'Registro fotográfico intraoperatório / peça cirúrgica';
+    const legendasBrutas = Array.isArray(legendasReq)
+      ? legendasReq
+      : (Array.isArray(cirurgia?.legendasFotos) ? cirurgia.legendasFotos : []);
+    const legendasFotos = fotosCaminhos.map((_, idx) => {
+      const l = legendasBrutas[idx];
+      return (typeof l === 'string' && l.trim()) ? l.trim() : `Figura ${idx + 1} - ${legendaPadraoCir}`;
+    });
+
+    const estiloOverrideLimpo = (estiloOverrideReq && typeof estiloOverrideReq === 'object' && Object.keys(estiloOverrideReq).length > 0)
+      ? estiloOverrideReq
+      : null;
+    const perfilCirurgicoEfetivo = estiloOverrideLimpo
+      ? {
+          ...(perfilCirurgicoUsuario || {}),
+          ativo: true,
+          templateVisual: {
+            ...(perfilCirurgicoUsuario?.templateVisual || {}),
+            ...estiloOverrideLimpo
+          }
+        }
+      : perfilCirurgicoUsuario;
+    const cirurgiaComLegendas = { ...cirurgia, legendasFotos, estiloOverride: estiloOverrideLimpo };
+
+    const usuarioEfetivo = {
+      ...(req.usuario || {}),
+      nome: perfilCirurgicoUsuario?.nomeDetectado || req.usuario?.nome,
+      crmv: perfilCirurgicoUsuario?.crmvDetectado || req.usuario?.crmv,
+      nomeClinica: perfilCirurgicoUsuario?.clinicaDetectada || req.usuario?.nomeClinica,
+      logoUrl: req.usuario?.logoUrl ||
+        perfilCirurgicoUsuario?.templateVisual?.ativosVisuais?.headerLogoUrl ||
+        perfilCirurgicoUsuario?.templateVisual?.headerLogoUrl ||
+        perfilDoUsuario?.templateVisual?.ativosVisuais?.headerLogoUrl ||
+        perfilDoUsuario?.templateVisual?.visualConfigClonado?.headerLogoUrl ||
+        perfilDoUsuario?.templateVisual?.headerLogoUrl ||
+        layoutUsuario?.header_logo_url ||
+        layoutUsuario?.visual_config_json?.headerLogoUrl ||
+        layoutUsuario?.header_banner_url ||
+        null,
+      assinaturaUrl: req.usuario?.assinaturaUrl ||
+        perfilCirurgicoUsuario?.templateVisual?.ativosVisuais?.assinaturaUrl ||
+        perfilDoUsuario?.templateVisual?.ativosVisuais?.assinaturaUrl ||
+        perfilDoUsuario?.templateVisual?.assinaturaUrl ||
+        layoutUsuario?.assinatura_extraida_url ||
+        null
+    };
+
+    const compartilhamentoPreview = await obterQrPreviewEmCache(relExistente?.publicToken || null, {
+      baseUrl: resolverOriginSeguro(req),
+      exibirQrCode: obterPreferenciaQrCodeRodape(layoutUsuario)
+    });
+
+    const { html } = gerarHtmlCirurgico(
+      paciente || {},
+      cirurgiaComLegendas,
+      fotosCaminhos,
+      {
+        usuario: usuarioEfetivo,
+        layout: layoutUsuario,
+        perfilLaudo: perfilDoUsuario,
+        perfilCirurgico: perfilCirurgicoEfetivo,
+        legendasFotos,
+        compartilhamento: compartilhamentoPreview,
+        modoPreviewWeb: true,
+        resolverImagemSrc: criarResolverImagemPreviewWeb({ jobId: safeJobId })
+      }
+    );
+
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    return res.send(html);
+  } catch (err) {
+    logger.error('Erro ao gerar preview HTML cirúrgico', { error: err.message });
+    return res.status(500).json({ error: err.message || 'Erro ao gerar pré-visualização cirúrgica.' });
+  }
+});
+
+// =========================================================================
 // RECOMPILAÇÃO E EDIÇÃO EM TEMPO REAL DE LAUDOS E CIRURGIAS
 // =========================================================================
 
@@ -2992,72 +3619,7 @@ app.post('/api/ultrassom/recompilar', limiterGeracaoPesada, exigirAutenticacao, 
       ? estiloOverrideReq
       : null;
 
-    let layoutEfetivoUs = layoutUsuario;
-    let perfilEfetivoUs = perfilDoUsuario;
-
-    if (estiloOverrideLimpo) {
-      const ov = estiloOverrideLimpo;
-      const visualBase = perfilDoUsuario?.templateVisual?.visualConfigClonado || layoutUsuario?.visual_config_json || null;
-      let visualClonadoOv = visualBase ? JSON.parse(JSON.stringify(visualBase)) : null;
-      if (visualClonadoOv) {
-        visualClonadoOv.bodyTypography = {
-          ...(visualClonadoOv.bodyTypography || {}),
-          ...(ov.fontFamily ? { fontFamily: ov.fontFamily } : {}),
-          ...(ov.fontSizeBody ? { fontSize: ov.fontSizeBody } : {}),
-          ...(ov.lineHeight ? { lineHeight: String(ov.lineHeight) } : {}),
-          ...(ov.paragraphSpacing ? { paragraphSpacing: ov.paragraphSpacing } : {})
-        };
-        visualClonadoOv.titleConfig = {
-          ...(visualClonadoOv.titleConfig || {}),
-          ...(ov.fontSizeTitulo ? { fontSize: ov.fontSizeTitulo } : {}),
-          ...(ov.corPrimaria ? { color: ov.corPrimaria } : {})
-        };
-        if (ov.fontSizeCabecalho) {
-          visualClonadoOv.patientHeader = {
-            ...(visualClonadoOv.patientHeader || {}),
-            fontSize: ov.fontSizeCabecalho
-          };
-        }
-        visualClonadoOv.margins = {
-          ...(visualClonadoOv.margins || {}),
-          ...(ov.marginTop ? { topFirstPage: ov.marginTop, topContinuationPages: ov.marginTop } : {}),
-          ...(ov.marginBottom ? { bottom: ov.marginBottom } : {}),
-          ...(ov.marginLeft ? { left: ov.marginLeft } : {}),
-          ...(ov.marginRight ? { right: ov.marginRight } : {})
-        };
-      }
-
-      layoutEfetivoUs = {
-        ...layoutUsuario,
-        ...(ov.fontFamily ? { font_family: ov.fontFamily } : {}),
-        ...(ov.fontSizeBody ? { font_size_body: ov.fontSizeBody } : {}),
-        ...(ov.fontSizeCabecalho ? { font_size_cabecalho: ov.fontSizeCabecalho } : {}),
-        ...(ov.fontSizeTitulo ? { font_size_titulo: ov.fontSizeTitulo } : {}),
-        ...(ov.paragraphSpacing ? { paragraph_spacing: ov.paragraphSpacing } : {}),
-        ...(ov.lineHeight ? { line_height: String(ov.lineHeight) } : {}),
-        ...(ov.paginacaoTexto ? { paginacao_texto: ov.paginacaoTexto } : {}),
-        ...(ov.mostrarAssinaturaImagem !== undefined ? { mostrar_assinatura_imagem: Boolean(ov.mostrarAssinaturaImagem) } : {}),
-        ...(ov.mostrarAssinaturaTexto !== undefined ? { mostrar_assinatura_texto: Boolean(ov.mostrarAssinaturaTexto) } : {}),
-        ...(ov.corPrimaria ? { cor_primaria: ov.corPrimaria } : {}),
-        ...(ov.corSecundaria ? { cor_secundaria: ov.corSecundaria } : {}),
-        ...(ov.marginTop ? { margin_top: ov.marginTop } : {}),
-        ...(ov.marginBottom ? { margin_bottom: ov.marginBottom } : {}),
-        ...(ov.marginLeft ? { margin_left: ov.marginLeft } : {}),
-        ...(ov.marginRight ? { margin_right: ov.marginRight } : {}),
-        ...(visualClonadoOv ? { visual_config_json: visualClonadoOv } : {})
-      };
-
-      if (perfilDoUsuario) {
-        perfilEfetivoUs = {
-          ...perfilDoUsuario,
-          templateVisual: {
-            ...(perfilDoUsuario.templateVisual || {}),
-            ...ov,
-            ...(visualClonadoOv ? { visualConfigClonado: visualClonadoOv } : {})
-          }
-        };
-      }
-    }
+    const { layoutEfetivoUs, perfilEfetivoUs } = aplicarEstiloOverrideUltrassom(layoutUsuario, perfilDoUsuario, estiloOverrideLimpo);
 
     let publicTokenExistente = null;
     if (req.usuario && req.usuario.id) {

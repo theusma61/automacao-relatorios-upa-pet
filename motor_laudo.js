@@ -54,6 +54,19 @@ function lerImagemFileUrl(caminhoImg) {
 // Mantém alias interno apontando para file:// (evita inflação ~33% em Base64 no HTML do Puppeteer)
 const lerImagemDataUri = lerImagemFileUrl;
 
+function resolverSrcImagem(caminhoOuUrl, tipo, opcoes = {}) {
+  if (!caminhoOuUrl) return '';
+  if (typeof opcoes?.resolverImagemSrc === 'function') {
+    const resolved = opcoes.resolverImagemSrc(caminhoOuUrl, tipo);
+    if (resolved) return resolved;
+  }
+  return lerImagemFileUrl(caminhoOuUrl);
+}
+
+function sanitizarHtmlPreviewWeb(html) {
+  return String(html || '').replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '');
+}
+
 function formatarNomeOrgaoCase(orgaoRaw, caseMode = 'UPPERCASE') {
   const limpo = String(orgaoRaw || '').replace(/:+$/, '').trim();
   if (!limpo) return '';
@@ -213,11 +226,12 @@ function gerarHtmlTemplateClonado(dadosPaciente, laudoArray, imagensPaths, layou
 
   const footerLogoPath = layout.footer_logo_url || visual.footerLogoUrl || null;
 
-  const pageBackgroundUri = lerImagemDataUri(pageBackgroundPath);
-  const headerBannerUri = lerImagemDataUri(headerBannerPath);
-  const headerLogoUri = lerImagemDataUri(headerLogoPath);
-  const sigUri = lerImagemDataUri(sigPath);
-  const footerLogoUri = lerImagemDataUri(footerLogoPath);
+  const pageBackgroundUri = resolverSrcImagem(pageBackgroundPath, 'background', opcoes);
+  const headerBannerUri = resolverSrcImagem(headerBannerPath, 'banner', opcoes);
+  const headerLogoUri = resolverSrcImagem(headerLogoPath, 'logo', opcoes);
+  const sigUri = resolverSrcImagem(sigPath, 'assinatura', opcoes);
+  const footerLogoUri = resolverSrcImagem(footerLogoPath, 'footer_logo', opcoes);
+  const modoPreviewWeb = Boolean(opcoes.modoPreviewWeb);
 
   const ehStationeryFullPage = Boolean(
     pageBackgroundUri && (visual.stationeryMode === 'full_page_background' || !visual.stationeryMode)
@@ -981,6 +995,24 @@ function gerarHtmlTemplateClonado(dadosPaciente, laudoArray, imagensPaths, layou
       object-fit: contain;
       display: block;
     }
+    ${modoPreviewWeb ? `
+    html, body {
+      background: transparent !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      padding: 16px 0 24px 0 !important;
+    }
+    .cloned-page {
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+      flex-shrink: 0;
+    }
+    ` : ''}
   </style>
 </head>
 <body data-page-fill="natural">
@@ -990,7 +1022,7 @@ function gerarHtmlTemplateClonado(dadosPaciente, laudoArray, imagensPaths, layou
     const ehUltima = pagIdx === paginasTextoHtmlList.length - 1;
     if (ehPrimeira) {
       return `
-  <div class="cloned-page">
+  <div class="cloned-page" data-vetaro-page="${pagIdx + 1}">
     ${bgLayerPag1Html}
     <div class="page-foreground">
       <div>
@@ -1010,7 +1042,7 @@ function gerarHtmlTemplateClonado(dadosPaciente, laudoArray, imagensPaths, layou
   </div>`;
     }
     return `
-  <div class="cloned-page">
+  <div class="cloned-page" data-vetaro-page="${pagIdx + 1}">
     ${bgLayerPag2Html}
     <div class="page-foreground">
       <div>
@@ -1028,10 +1060,10 @@ function gerarHtmlTemplateClonado(dadosPaciente, laudoArray, imagensPaths, layou
   }).join('\n')}
 
   <!-- PÁGINAS SEGUINTES: MOSAICO DE FOTOS DE ULTRASSOM -->
-  ${paginasImagens.map((fotos) => {
+  ${paginasImagens.map((fotos, imgPagIdx) => {
     const ehUnicaCentralizada = fotos.length === 1 && Boolean(imgCfg.centerLastOddImage);
     return `
-  <div class="cloned-page">
+  <div class="cloned-page" data-vetaro-page="${paginasTextoHtmlList.length + imgPagIdx + 1}">
     ${bgLayerPagFotosHtml}
     <div class="page-foreground">
       <div>
@@ -1041,7 +1073,7 @@ function gerarHtmlTemplateClonado(dadosPaciente, laudoArray, imagensPaths, layou
             ${fotos.map((fotoPath) => {
               const srcUri = fotoPath.startsWith('data:')
                 ? fotoPath
-                : lerImagemDataUri(fotoPath);
+                : resolverSrcImagem(fotoPath, 'exame', opcoes);
               return `<div class="ultrasound-cell"><img src="${srcUri}" alt="Ultrassom"></div>`;
             }).join('\n')}
           </div>
@@ -1056,11 +1088,10 @@ function gerarHtmlTemplateClonado(dadosPaciente, laudoArray, imagensPaths, layou
 </html>`;
 }
 
-async function gerarDocumentosExame(dadosPaciente, laudoArray, imagensPaths, pastaSaida, customLayout = null, opcoes = {}) {
+async function gerarHtmlExame(dadosPaciente, laudoArray, imagensPaths = [], customLayout = null, opcoes = {}) {
   const { obterLayout } = require('./gerenciador_layout');
-  const { gerarDocxLaudo } = require('./gerar_docx');
-
   const usuario = opcoes.usuario || {};
+  const modoPreviewWeb = Boolean(opcoes.modoPreviewWeb);
 
   let perfilLaudo = opcoes.perfilLaudo || null;
   if (!perfilLaudo && usuario?.id) {
@@ -1108,7 +1139,9 @@ async function gerarDocumentosExame(dadosPaciente, laudoArray, imagensPaths, pas
       nomeMedico,
       crmvMedico,
       clinicaNome,
-      compartilhamento: compartilhamentoPdf
+      compartilhamento: compartilhamentoPdf,
+      modoPreviewWeb,
+      resolverImagemSrc: opcoes.resolverImagemSrc
     });
   } else if (perfilLaudo && perfilLaudo.ativo && perfilLaudo.templateVisual) {
     html = construirHtmlLaudo(dadosPaciente, laudoArray, imagensPaths, {
@@ -1118,7 +1151,9 @@ async function gerarDocumentosExame(dadosPaciente, laudoArray, imagensPaths, pas
       nomeMedico,
       crmvMedico,
       clinicaNome,
-      compartilhamento: compartilhamentoPdf
+      compartilhamento: compartilhamentoPdf,
+      modoPreviewWeb,
+      resolverImagemSrc: opcoes.resolverImagemSrc
     });
   } else {
     // Modo Padrão Vetaro (sem logo nem referência a UPA PET)
@@ -1127,15 +1162,17 @@ async function gerarDocumentosExame(dadosPaciente, laudoArray, imagensPaths, pas
       resolverCaminhoArquivo(layout?.header_logo_url) ||
       null;
 
-    const logoFileUrl = lerImagemFileUrl(caminhoLogoEfetivo);
+    const logoFileUrl = resolverSrcImagem(caminhoLogoEfetivo, 'logo', opcoes);
 
     let assinaturaImgHtml = '';
-    const assFileUrl = lerImagemFileUrl(usuario.assinaturaUrl);
+    const mostrarAssinaturaImagem = layout?.mostrar_assinatura_imagem !== false;
+    const assFileUrl = mostrarAssinaturaImagem ? resolverSrcImagem(usuario.assinaturaUrl, 'assinatura', opcoes) : '';
     if (assFileUrl) {
       assinaturaImgHtml = `<img src="${assFileUrl}" style="max-height:42px; display:inline-block; margin-bottom:2px;" alt="Assinatura"><br>`;
     }
 
     const paginasImagens = distribuirFotosEquilibradas(imagensPaths, 8);
+    const editableAttr = modoPreviewWeb ? '' : ' contenteditable="true"';
 
     const cabecalho = `
       <div class="header">
@@ -1146,14 +1183,14 @@ async function gerarDocumentosExame(dadosPaciente, laudoArray, imagensPaths, pas
         ` : ''}
         <div class="patient-info" style="${logoFileUrl ? 'margin-left: 15px;' : 'margin-left: 0;'}">
           <div class="col">
-            <p><strong>Nome:</strong> <span contenteditable="true">${dadosPaciente.nome || ''}</span></p>
-            <p><strong>Espécie:</strong> <span contenteditable="true">${dadosPaciente.especie || ''}</span></p>
-            <p><strong>Idade:</strong> <span contenteditable="true">${dadosPaciente.idade || 'Não informada'}</span></p>
+            <p><strong>Nome:</strong> <span${editableAttr}>${dadosPaciente.nome || ''}</span></p>
+            <p><strong>Espécie:</strong> <span${editableAttr}>${dadosPaciente.especie || ''}</span></p>
+            <p><strong>Idade:</strong> <span${editableAttr}>${dadosPaciente.idade || 'Não informada'}</span></p>
           </div>
           <div class="col">
-            <p><strong>Responsável:</strong> <span contenteditable="true">${dadosPaciente.tutor || ''}</span></p>
-            <p><strong>Sexo:</strong> <span contenteditable="true">${dadosPaciente.sexo || ''}</span></p>
-            <p><strong>Data:</strong> <span contenteditable="true">${dadosPaciente.data || ''}</span></p>
+            <p><strong>Responsável:</strong> <span${editableAttr}>${dadosPaciente.tutor || ''}</span></p>
+            <p><strong>Sexo:</strong> <span${editableAttr}>${dadosPaciente.sexo || ''}</span></p>
+            <p><strong>Data:</strong> <span${editableAttr}>${dadosPaciente.data || ''}</span></p>
           </div>
         </div>
       </div>
@@ -1183,6 +1220,26 @@ async function gerarDocumentosExame(dadosPaciente, laudoArray, imagensPaths, pas
     const laudoTextoHTML = laudoProcessado.map(item =>
       sanitizarParagrafoOrgao(item, { organLabelCase: 'UPPERCASE', usarDiagDifSeparado: true })
     ).join('\n');
+
+    const previewCssPadrao = modoPreviewWeb ? `
+    html, body {
+      background: transparent !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      padding: 16px 0 24px 0 !important;
+    }
+    .page-container {
+      margin: 0 !important;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42) !important;
+      flex-shrink: 0;
+    }
+    ` : '';
 
     html = `<!DOCTYPE html>
 <html lang="pt-BR">
@@ -1250,38 +1307,38 @@ async function gerarDocumentosExame(dadosPaciente, laudoArray, imagensPaths, pas
     .image-grid { display: grid; grid-template-columns: 1fr 1fr; grid-gap: 6px; flex: 1; margin-top: 6px; align-content: start; }
     .img-card { border: 1px solid #222; background: #000; display: flex; align-items: center; justify-content: center; height: 52mm; overflow: hidden; }
     .img-card img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    ${previewCssPadrao}
   </style>
 </head>
 <body>
-  <div class="page-container">
+  <div class="page-container" data-vetaro-page="1">
     <div>
       ${cabecalho}
       <div class="title-box">
         <h1>RELATÓRIO DE ULTRASSONOGRAFIA ABDOMINAL</h1>
         <p>Exame ultrassonográfico realizado em modo B, realizado em decúbito lateral (esquerdo e direito) e dorsal, utilizando transdutores linear e microconvexo</p>
       </div>
-      <div class="content" contenteditable="true" spellcheck="false">
+      <div class="content"${modoPreviewWeb ? '' : ' contenteditable="true" spellcheck="false"'}>
         ${laudoTextoHTML}
       </div>
     </div>
     <div>
       <div class="signature">
         ${assinaturaImgHtml}
-        <p><strong>${nomeMedico}</strong></p>
-        ${crmvMedico ? `<p>${crmvMedico}</p>` : ''}
+        ${layout?.mostrar_assinatura_texto !== false ? `<p><strong>${nomeMedico}</strong></p>${crmvMedico ? `<p>${crmvMedico}</p>` : ''}` : ''}
       </div>
       ${rodapeTextoComQr}
     </div>
   </div>
 
-  ${paginasImagens.map((fotos) => `
-    <div class="page-container">
+  ${paginasImagens.map((fotos, idxPag) => `
+    <div class="page-container" data-vetaro-page="${idxPag + 2}">
       <div>
         ${cabecalho}
         <div class="image-grid">
           ${fotos.map(foto => `
             <div class="img-card">
-              <img src="${lerImagemFileUrl(foto)}" alt="Captura Ultrassom">
+              <img src="${resolverSrcImagem(foto, 'exame', opcoes)}" alt="Captura Ultrassom">
             </div>
           `).join('')}
         </div>
@@ -1292,6 +1349,33 @@ async function gerarDocumentosExame(dadosPaciente, laudoArray, imagensPaths, pas
 </body>
 </html>`;
   }
+
+  return {
+    html: modoPreviewWeb ? sanitizarHtmlPreviewWeb(html) : html,
+    layoutEfetivo,
+    perfilLaudo,
+    visualClonadoPerfil,
+    nomeMedico,
+    crmvMedico,
+    clinicaNome,
+    nomeSanitizado
+  };
+}
+
+async function gerarDocumentosExame(dadosPaciente, laudoArray, imagensPaths, pastaSaida, customLayout = null, opcoes = {}) {
+  const { gerarDocxLaudo } = require('./gerar_docx');
+  const usuario = opcoes.usuario || {};
+
+  const {
+    html,
+    layoutEfetivo,
+    perfilLaudo,
+    visualClonadoPerfil,
+    nomeMedico,
+    crmvMedico,
+    clinicaNome,
+    nomeSanitizado
+  } = await gerarHtmlExame(dadosPaciente, laudoArray, imagensPaths, customLayout, opcoes);
 
   const limparSegmentoArquivo = (v) =>
     String(v || '')
@@ -1349,6 +1433,7 @@ async function gerarDocumentosExame(dadosPaciente, laudoArray, imagensPaths, pas
 
 module.exports = {
   gerarDocumentosExame,
+  gerarHtmlExame,
   gerarHtmlTemplateClonado,
   sanitizarParagrafoOrgao,
   formatarNomeOrgaoCase

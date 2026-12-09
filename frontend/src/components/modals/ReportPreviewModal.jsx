@@ -26,7 +26,11 @@ import {
   Layers,
   LayoutGrid,
   Share2,
-  ScanSearch
+  ScanSearch,
+  MoreHorizontal,
+  Maximize2,
+  Minimize2,
+  ExternalLink
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { VetaroLogo } from '../icons/VetaroIcons';
@@ -40,6 +44,7 @@ import UltrasoundImageAnalyzer, {
   resolverIndiceOrgaoParaImagem,
   resolverIndiceImagemParaOrgao
 } from '../UltrasoundImageAnalyzer';
+import LiveA4HtmlPreview from '../LiveA4HtmlPreview';
 
 const FONTES_CIRURGIA = [
   'Calibri, sans-serif',
@@ -258,8 +263,9 @@ export default function ReportPreviewModal({
   }, [report]);
 
   const [activeTab, setActiveTab] = useState(() => {
-    if (initialOrigin === 'history') return 'preview';
-    return typeof window !== 'undefined' && window.innerWidth >= 1024 ? 'split' : 'edit';
+    const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 768;
+    if (isDesktop) return 'split';
+    return initialOrigin === 'history' ? 'preview' : 'edit';
   });
   const userTouchedTabRef = useRef(false);
   const handleSelectTab = (tab) => {
@@ -274,12 +280,23 @@ export default function ReportPreviewModal({
   const [estiloPadraoUltrassom, setEstiloPadraoUltrassom] = useState(ESTILO_ULTRASSOM_BASE);
   const [estiloUltrassomForm, setEstiloUltrassomForm] = useState(ESTILO_ULTRASSOM_BASE);
   const [temEstiloUltrassomCustom, setTemEstiloUltrassomCustom] = useState(false);
-  const [autoAtualizarPdf, setAutoAtualizarPdf] = useState(true);
+  const [liveHtml, setLiveHtml] = useState('');
+  const [isLoadingLiveHtml, setIsLoadingLiveHtml] = useState(false);
+  const [liveHtmlError, setLiveHtmlError] = useState('');
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
+  const [activeOrgaoIdx, setActiveOrgaoIdx] = useState(0);
+  const [diagDifAbertos, setDiagDifAbertos] = useState({});
   const [imagensUltrassom, setImagensUltrassom] = useState([]);
   const [dragFotoUsIdx, setDragFotoUsIdx] = useState(null);
   const [dragOverFotoUsIdx, setDragOverFotoUsIdx] = useState(null);
   const loadedJobIdRef = useRef('');
   const recompilarControllerRef = useRef(null);
+  const previewHtmlControllerRef = useRef(null);
+  const previewHtmlReqIdRef = useRef(0);
+  const livePreviewRef = useRef(null);
+  const moreMenuRef = useRef(null);
+  const mobileMoreRef = useRef(null);
   const studioContainerRef = useRef(null);
   const [studioSection, setStudioSection] = useState('conteudo'); // 'conteudo' | 'paciente' | 'estilo' | 'todos'
   const [studioSplitPct, setStudioSplitPct] = useState(() => {
@@ -361,7 +378,26 @@ export default function ReportPreviewModal({
       if (isSurgery) setEstiloCirurgiaAberto(true);
       else setEstiloUltrassomAberto(true);
     }
+    if (sec === 'fotos') {
+      setTimeout(() => livePreviewRef.current?.scrollToFirstImagePage?.(), 40);
+    } else if (sec === 'paciente' || sec === 'conteudo' || sec === 'estilo') {
+      setTimeout(() => livePreviewRef.current?.scrollToPage?.(1), 40);
+    }
   };
+
+  useEffect(() => {
+    if (!moreMenuOpen && !mobileMoreOpen) return undefined;
+    const handleOutsideClick = (e) => {
+      if (moreMenuOpen && moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+        setMoreMenuOpen(false);
+      }
+      if (mobileMoreOpen && mobileMoreRef.current && !mobileMoreRef.current.contains(e.target)) {
+        setMobileMoreOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, [moreMenuOpen, mobileMoreOpen]);
   const [estiloPadraoCirurgia, setEstiloPadraoCirurgia] = useState(ESTILO_CIRURGIA_BASE);
   const [estiloCirurgiaForm, setEstiloCirurgiaForm] = useState(() => ({
     ...ESTILO_CIRURGIA_BASE,
@@ -477,6 +513,10 @@ export default function ReportPreviewModal({
 
     setPdfUrlLive(report.pdfUrl || '');
     setDocxUrlLive(report.docxUrl || '');
+    setLiveHtml('');
+    setLiveHtmlError('');
+    setDiagDifAbertos({});
+    setActiveOrgaoIdx(0);
 
     // 1. Dados do Paciente
     let pac = {
@@ -805,7 +845,7 @@ export default function ReportPreviewModal({
     const silent = Boolean(opcoesExec?.silent);
     if (!initialJobId) {
       if (!silent && onToast) onToast('Identificador de exame ausente para recompilação direta.');
-      return;
+      return null;
     }
 
     if (recompilarControllerRef.current) {
@@ -860,14 +900,127 @@ export default function ReportPreviewModal({
         if (onToast) onToast('✅ Laudo atualizado! Novo PDF e Word gerados com sucesso.');
         setActiveTab((prev) => (prev === 'edit' ? 'preview' : prev));
       }
+      return res;
     } catch (err) {
-      if (err?.name === 'AbortError') return;
+      if (err?.name === 'AbortError') return null;
       if (onToast) onToast('Erro ao recompilar laudo: ' + err.message);
+      return null;
     } finally {
       if (recompilarControllerRef.current === controller) {
         setIsRecompiling(false);
       }
     }
+  };
+
+  // Pré-visualização HTML A4 em tempo real (zero Puppeteer / zero DOCX — ~5ms no servidor)
+  const atualizarPreviewHtmlAoVivo = async () => {
+    if (!initialJobId) return;
+    const reqId = ++previewHtmlReqIdRef.current;
+    if (previewHtmlControllerRef.current) {
+      previewHtmlControllerRef.current.abort();
+    }
+    const controller = new AbortController();
+    previewHtmlControllerRef.current = controller;
+    setIsLoadingLiveHtml(true);
+    setLiveHtmlError('');
+
+    try {
+      let html = '';
+      if (isSurgery) {
+        const legendasFotos = fotosCirurgia.map((f) => f.legenda || '');
+        html = await api.previewCirurgiaHtml({
+          jobId: initialJobId,
+          paciente: pacienteForm,
+          cirurgia: { ...cirurgiaForm, legendasFotos, ordemSecoes: ordemSecoesCirurgia },
+          legendasFotos,
+          estiloOverride: temEstiloCustomizado ? estiloCirurgiaForm : null
+        }, { signal: controller.signal });
+      } else {
+        html = await api.previewUltrassomHtml({
+          jobId: initialJobId,
+          paciente: pacienteForm,
+          laudo: laudoForm,
+          estiloOverride: temEstiloUltrassomCustom ? estiloUltrassomForm : null,
+          ...(imagensUltrassom.length > 0 ? { ordemImagens: imagensUltrassom.map((f) => f.nome) } : {})
+        }, { signal: controller.signal });
+      }
+      if (reqId !== previewHtmlReqIdRef.current) return;
+      setLiveHtml(html);
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+      if (reqId === previewHtmlReqIdRef.current) {
+        setLiveHtmlError(err.message || 'Falha ao atualizar pré-visualização A4.');
+      }
+    } finally {
+      if (reqId === previewHtmlReqIdRef.current) {
+        setIsLoadingLiveHtml(false);
+      }
+    }
+  };
+
+  // Garante que PDF/Word oficiais sejam compilados antes de baixar/abrir/compartilhar se houver alterações pendentes
+  const dispararDownloadUrl = (url) => {
+    if (!url) return;
+    const link = document.createElement('a');
+    link.href = url;
+    link.target = '_blank';
+    link.rel = 'noreferrer';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  };
+
+  const handleBaixarPdf = async (e) => {
+    if (!hasUnsavedChanges || !initialJobId) {
+      if (onToast) onToast('PDF baixado com sucesso!');
+      return;
+    }
+    e.preventDefault();
+    if (isRecompiling) return;
+    const res = await handleSalvarERecompilar({ silent: true });
+    if (res?.pdfUrl) {
+      dispararDownloadUrl(res.pdfUrl);
+      if (onToast) onToast('✅ Alterações salvas e PDF oficial baixado!');
+    }
+  };
+
+  const handleBaixarWord = async (e) => {
+    if (!hasUnsavedChanges || !initialJobId) {
+      if (onToast) onToast('Arquivo Word (.docx) baixado com sucesso!');
+      return;
+    }
+    e.preventDefault();
+    if (isRecompiling) return;
+    const res = await handleSalvarERecompilar({ silent: true });
+    if (res?.docxUrl) {
+      dispararDownloadUrl(res.docxUrl);
+      if (onToast) onToast('✅ Alterações salvas e arquivo Word (.docx) baixado!');
+    }
+  };
+
+  const handleAbrirPdfNovaAba = async (e) => {
+    if (!hasUnsavedChanges || !initialJobId) return;
+    e.preventDefault();
+    if (isRecompiling) return;
+    const novaAba = window.open('about:blank', '_blank', 'noopener,noreferrer');
+    const res = await handleSalvarERecompilar({ silent: true });
+    if (res?.pdfUrl) {
+      if (novaAba) {
+        novaAba.location.href = res.pdfUrl;
+      } else {
+        dispararDownloadUrl(res.pdfUrl);
+      }
+    } else if (novaAba) {
+      novaAba.close();
+    }
+  };
+
+  const handleAbrirCompartilhamento = async () => {
+    if (hasUnsavedChanges && initialJobId && !isRecompiling) {
+      const res = await handleSalvarERecompilar({ silent: true });
+      if (!res) return;
+    }
+    setShareModalOpen(true);
   };
 
   const handleSalvarERecompilarRef = useRef(handleSalvarERecompilar);
@@ -935,21 +1088,28 @@ export default function ReportPreviewModal({
       if (recompilarControllerRef.current) {
         recompilarControllerRef.current.abort();
       }
+      if (previewHtmlControllerRef.current) {
+        previewHtmlControllerRef.current.abort();
+      }
     };
   }, []);
 
-  // Auto-atualização em tempo real com debounce inteligente (1.8s) para evitar sobrecarga no navegador e servidor
+  // Preview A4 em tempo real via HTML leve (zero Puppeteer, zero DOCX — ~3ms na VPS)
+  // Só compila PDF oficial no Chromium quando o veterinário clicar em Salvar / Baixar / Compartilhar.
+  const previewVisivel = activeTab === 'preview' || activeTab === 'split';
   useEffect(() => {
-    if (!autoAtualizarPdf || !hasUnsavedChanges || isRecompiling || loadingData || !initialJobId) return;
+    if (!previewVisivel || loadingData || !initialJobId) return undefined;
+
+    const delayMs = liveHtml ? 180 : 0;
     const timer = setTimeout(() => {
-      handleSalvarERecompilar({ silent: true });
-    }, 1800);
+      atualizarPreviewHtmlAoVivo();
+    }, delayMs);
     return () => clearTimeout(timer);
   }, [
-    autoAtualizarPdf,
-    hasUnsavedChanges,
+    previewVisivel,
     loadingData,
     initialJobId,
+    isSurgery,
     pacienteForm,
     cirurgiaForm,
     ordemSecoesCirurgia,
@@ -1020,10 +1180,17 @@ export default function ReportPreviewModal({
     }
   }, [isAnaliseMode, activeImageIdx, imagensUltrassom, laudoForm.length]);
 
-  const mostrarCardPaciente = !isAnaliseMode && (!isStudioMode || studioSection === 'todos' || studioSection === 'paciente');
-  const mostrarCardEstilo = !isAnaliseMode && (!isStudioMode || studioSection === 'todos' || studioSection === 'estilo');
-  const mostrarCardConteudo = isAnaliseMode || !isStudioMode || studioSection === 'todos' || studioSection === 'conteudo';
-  const mostrarCardFotos = !isAnaliseMode && !isSurgery && imagensUltrassom.length > 0 && (!isStudioMode || studioSection === 'todos' || studioSection === 'fotos');
+  const mostrarCardPaciente = !isAnaliseMode && (!isStudioMode || studioSection === 'paciente');
+  const mostrarCardEstilo = !isAnaliseMode && (!isStudioMode || studioSection === 'estilo');
+  const mostrarCardConteudo = isAnaliseMode || !isStudioMode || studioSection === 'conteudo';
+  const mostrarCardFotos = !isAnaliseMode && !isSurgery && imagensUltrassom.length > 0 && (!isStudioMode || studioSection === 'fotos');
+  const pacienteSempreAberto = isStudioMode && studioSection === 'paciente';
+  const estiloSempreAberto = isStudioMode && studioSection === 'estilo';
+
+  const parseMmVal = (raw, fallback = 15) => {
+    const n = parseFloat(String(raw ?? '').replace(',', '.'));
+    return Number.isFinite(n) ? n : fallback;
+  };
 
   const handleMoverFotoUs = (idx, direcao) => {
     const novoIdx = direcao === 'antes' ? idx - 1 : idx + 1;
@@ -1170,8 +1337,7 @@ export default function ReportPreviewModal({
                     ? [{ id: 'fotos', label: `Fotos (${imagensUltrassom.length})`, icon: Camera }]
                     : []),
                   { id: 'paciente', label: 'Paciente', icon: User },
-                  { id: 'estilo', label: 'Padrões', icon: Palette },
-                  { id: 'todos', label: 'Tudo', icon: LayoutGrid }
+                  { id: 'estilo', label: 'Estilo', icon: Palette }
                 ].map((nav) => {
                   const Icon = nav.icon;
                   const ativo = studioSection === nav.id;
@@ -1198,11 +1364,11 @@ export default function ReportPreviewModal({
           </div>
         ) : (
         <div
-          className={`px-4 sm:px-6 py-3.5 border-b flex flex-wrap items-center justify-between gap-3 xl:grid xl:grid-cols-[1fr_auto_1fr] shrink-0 ${
+          className={`px-4 sm:px-5 py-2.5 border-b flex flex-wrap items-center justify-between gap-3 xl:grid xl:grid-cols-[1fr_auto_1fr] shrink-0 ${
             darkMode ? 'bg-[#0F1C26] border-slate-800' : 'bg-white border-slate-200'
           }`}
         >
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0">
             {isStudioMode && (
               <button
                 type="button"
@@ -1218,11 +1384,11 @@ export default function ReportPreviewModal({
                 <span className="hidden sm:inline">Voltar</span>
               </button>
             )}
-            <VetaroLogo size={24} dark={darkMode} showText={false} />
+            <VetaroLogo size={22} dark={darkMode} showText={false} />
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <span className="text-xs sm:text-sm font-extrabold tracking-tight truncate">
-                  {isStudioMode ? 'Vetaro Studio' : (isSurgery ? 'Relatório Cirúrgico' : 'Laudo de Ultrassonografia')} —{' '}
+                  {isStudioMode ? '' : (isSurgery ? 'Relatório Cirúrgico — ' : 'Laudo de Ultrassonografia — ')}
                   <span className="text-[#00D296]">{pacienteForm.nome || 'Paciente'}</span>
                 </span>
                 {isStudioMode && !hasUnsavedChanges && !isRecompiling && (
@@ -1234,120 +1400,164 @@ export default function ReportPreviewModal({
                 {hasUnsavedChanges && (
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center gap-1 shrink-0">
                     <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
-                    Alterações pendentes
+                    Não salvo
                   </span>
                 )}
               </div>
               <p className="text-[11px] text-slate-400 truncate">
                 {pacienteForm.especie} {pacienteForm.raca ? `• ${pacienteForm.raca}` : ''}{' '}
-                {pacienteForm.peso ? `• Peso: ${pacienteForm.peso}` : ''}{' '}
-                {pacienteForm.tutor ? `• Responsável: ${pacienteForm.tutor}` : ''}
+                {pacienteForm.peso ? `• ${pacienteForm.peso}` : ''}{' '}
+                {pacienteForm.tutor ? `• Resp.: ${pacienteForm.tutor}` : ''}
               </p>
             </div>
           </div>
 
-          {/* Seletor de Modo / Abas (Fluxo clínico: Análise -> Lado a lado -> Editar Texto -> Visualizar PDF) */}
+          {/* Seletor de Modo simplificado no centro */}
           <div className="flex items-center justify-center">
-            <div
-              className={`p-1 rounded-xl border flex items-center gap-1 ${
-                darkMode ? 'bg-[#0A141D] border-slate-800' : 'bg-slate-100 border-slate-200'
-              }`}
-            >
-              {!isSurgery && imagensUltrassom.length > 0 && (
+            {isStudioMode ? (
+              (!isSurgery && imagensUltrassom.length > 0) ? (
+                <div
+                  className={`p-1 rounded-xl border flex items-center gap-1 ${
+                    darkMode ? 'bg-[#0A141D] border-slate-800' : 'bg-slate-100 border-slate-200'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStudioSection('conteudo');
+                      handleSelectTab('analise');
+                    }}
+                    title="Analisar imagens lado a lado com os órgãos"
+                    className={`px-3 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1.5 transition ${
+                      activeTab === 'analise'
+                        ? 'bg-[#00D296] text-[#062E2B] shadow-xs'
+                        : darkMode
+                        ? 'text-slate-400 hover:text-white'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <ScanSearch className="w-3.5 h-3.5" />
+                    <span>Análise de Imagens</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSelectTab('split')}
+                    title="Editor do laudo lado a lado com pré-visualização A4 ao vivo"
+                    className={`px-3 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1.5 transition ${
+                      activeTab === 'split' || activeTab === 'edit'
+                        ? 'bg-[#00D296] text-[#062E2B] shadow-xs'
+                        : darkMode
+                        ? 'text-slate-400 hover:text-white'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <Columns className="w-3.5 h-3.5" />
+                    <span>Editor do Laudo</span>
+                  </button>
+                </div>
+              ) : activeTab === 'preview' ? (
                 <button
                   type="button"
-                  onClick={() => {
-                    setStudioSection('conteudo');
-                    handleSelectTab('analise');
-                  }}
-                  title="Analisar imagens lado a lado com os órgãos"
-                  className={`px-2.5 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1.5 transition ${
-                    activeTab === 'analise'
+                  onClick={() => handleSelectTab('split')}
+                  className={`px-3 py-1.5 rounded-xl border text-xs font-extrabold inline-flex items-center gap-1.5 transition ${
+                    darkMode
+                      ? 'bg-[#0A141D] border-slate-700 text-slate-200 hover:border-[#00D296] hover:text-[#00D296]'
+                      : 'bg-slate-100 border-slate-300 text-slate-700 hover:border-[#0D5C56]'
+                  }`}
+                >
+                  <Edit3 className="w-3.5 h-3.5 text-[#00D296]" />
+                  <span>Abrir Editor Lado a Lado</span>
+                </button>
+              ) : null
+            ) : (
+              <div
+                className={`p-1 rounded-xl border flex items-center gap-1 ${
+                  darkMode ? 'bg-[#0A141D] border-slate-800' : 'bg-slate-100 border-slate-200'
+                }`}
+              >
+                {!isSurgery && imagensUltrassom.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStudioSection('conteudo');
+                      handleSelectTab('analise');
+                    }}
+                    className={`px-2.5 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1.5 transition ${
+                      activeTab === 'analise'
+                        ? 'bg-[#00D296] text-[#062E2B] shadow-xs'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    <ScanSearch className="w-3.5 h-3.5" />
+                    <span>Análise</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => handleSelectTab('split')}
+                  className={`hidden md:flex px-2.5 py-1.5 rounded-lg text-xs font-extrabold items-center gap-1.5 transition ${
+                    activeTab === 'split'
                       ? 'bg-[#00D296] text-[#062E2B] shadow-xs'
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
-                  <ScanSearch className="w-3.5 h-3.5" />
-                  <span>Análise</span>
+                  <Columns className="w-3.5 h-3.5" />
+                  <span>Lado a lado</span>
                 </button>
-              )}
-
-              <button
-                type="button"
-                onClick={() => handleSelectTab('split')}
-                title="Modo Lado a Lado (Texto + PDF ao vivo)"
-                className={`hidden md:flex px-2.5 py-1.5 rounded-lg text-xs font-extrabold items-center gap-1.5 transition ${
-                  activeTab === 'split'
-                    ? 'bg-[#00D296] text-[#062E2B] shadow-xs'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                <Columns className="w-3.5 h-3.5" />
-                <span>Lado a lado</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleSelectTab('edit')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1.5 transition ${
-                  activeTab === 'edit'
-                    ? 'bg-[#00D296] text-[#062E2B] shadow-xs'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                <Edit3 className="w-3.5 h-3.5" />
-                <span>Editar Texto</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleSelectTab('preview')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1.5 transition ${
-                  activeTab === 'preview'
-                    ? 'bg-[#00D296] text-[#062E2B] shadow-xs'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                <Eye className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Visualizar</span> PDF
-              </button>
-            </div>
+                <button
+                  type="button"
+                  onClick={() => handleSelectTab('edit')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1.5 transition ${
+                    activeTab === 'edit'
+                      ? 'bg-[#00D296] text-[#062E2B] shadow-xs'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <Edit3 className="w-3.5 h-3.5" />
+                  <span>Editar</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSelectTab('preview')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1.5 transition ${
+                    activeTab === 'preview'
+                      ? 'bg-[#00D296] text-[#062E2B] shadow-xs'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <Eye className="w-3.5 h-3.5" />
+                  <span>Preview</span>
+                </button>
+              </div>
+            )}
           </div>
 
-          {/* Ações de Saída + Fechar (Alinhado à Direita) */}
+          {/* Ações de Saída (Hierarquia limpa: [Salvar*] + WhatsApp + Baixar PDF + Menu ⋯) */}
           <div className="flex items-center justify-end gap-1.5 sm:gap-2">
             {isStudioMode && (
               <div className="hidden xl:flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => handleSalvarERecompilar()}
-                  disabled={isRecompiling}
-                  className="px-3 py-1.5 rounded-xl text-xs font-extrabold border border-slate-700 bg-[#0A141D] text-slate-200 hover:border-[#00D296] hover:text-white transition inline-flex items-center gap-1.5 disabled:opacity-50"
-                >
-                  <RefreshCw className={`w-3.5 h-3.5 text-[#00D296] ${isRecompiling ? 'animate-spin' : ''}`} />
-                  <span>{hasUnsavedChanges ? 'Salvar PDF' : 'Regerar'}</span>
-                </button>
-                {docxUrlLive && (
-                  <a
-                    href={docxUrlLive}
-                    target="_blank"
-                    rel="noreferrer"
-                    onClick={() => onToast && onToast('Arquivo Word (.docx) baixado com sucesso!')}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border inline-flex items-center gap-1.5 transition ${
-                      darkMode
-                        ? 'border-slate-700 bg-slate-800/80 text-slate-200 hover:bg-slate-700'
-                        : 'border-slate-200 bg-slate-100 text-[#0A141D] hover:bg-slate-200'
-                    }`}
+                {hasUnsavedChanges && (
+                  <button
+                    type="button"
+                    onClick={() => handleSalvarERecompilar()}
+                    disabled={isRecompiling}
+                    title="Salvar alterações e atualizar PDF oficial (Ctrl+S)"
+                    className="px-3 py-1.5 rounded-xl text-xs font-extrabold border border-amber-500/40 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25 transition inline-flex items-center gap-1.5 disabled:opacity-50"
                   >
-                    <FileCheck className="w-3.5 h-3.5 text-[#00D296]" />
-                    <span>Word</span>
-                  </a>
+                    {isRecompiling ? (
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Save className="w-3.5 h-3.5" />
+                    )}
+                    <span>{isRecompiling ? 'Salvando...' : 'Salvar'}</span>
+                  </button>
                 )}
                 {shareDocId && (
                   <button
                     type="button"
-                    onClick={() => setShareModalOpen(true)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border inline-flex items-center gap-1.5 transition ${
+                    disabled={isRecompiling}
+                    onClick={handleAbrirCompartilhamento}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border inline-flex items-center gap-1.5 transition disabled:opacity-50 ${
                       darkMode
                         ? 'border-[#00D296]/40 bg-[#00D296]/10 text-[#00D296] hover:bg-[#00D296]/20'
                         : 'border-teal-300 bg-teal-50 text-[#0D5C56] hover:bg-teal-100'
@@ -1362,28 +1572,127 @@ export default function ReportPreviewModal({
                     href={pdfUrlLive}
                     target="_blank"
                     rel="noreferrer"
-                    onClick={() => onToast && onToast('PDF baixado com sucesso!')}
+                    onClick={handleBaixarPdf}
+                    title={hasUnsavedChanges ? 'Salva as alterações e baixa o PDF oficial atualizado' : 'Baixar PDF oficial'}
                     className="px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-[#00D296] text-[#062E2B] inline-flex items-center gap-1.5 hover:brightness-110 shadow-xs"
                   >
                     <Download className="w-3.5 h-3.5" />
-                    <span>Baixar PDF</span>
+                    <span>{isRecompiling ? 'Gerando PDF...' : 'Baixar PDF'}</span>
                   </a>
                 )}
+
+                {/* Menu compacto ⋯ para ações secundárias */}
+                <div ref={moreMenuRef} className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setMoreMenuOpen((v) => !v)}
+                    title="Mais opções (Word, abrir PDF, regerar, restaurar)"
+                    aria-label="Mais opções"
+                    className={`p-2 rounded-xl border transition ${
+                      moreMenuOpen
+                        ? 'border-[#00D296] text-[#00D296] bg-[#00D296]/10'
+                        : darkMode
+                        ? 'border-slate-800 bg-[#0A141D] text-slate-300 hover:border-slate-600 hover:text-white'
+                        : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 hover:text-slate-900'
+                    }`}
+                  >
+                    <MoreHorizontal className="w-4 h-4" />
+                  </button>
+
+                  {moreMenuOpen && (
+                    <div
+                      className={`absolute right-0 mt-1.5 w-56 rounded-xl border shadow-2xl py-1.5 z-50 text-xs ${
+                        darkMode
+                          ? 'bg-[#0F1C26] border-slate-700 text-slate-200'
+                          : 'bg-white border-slate-200 text-slate-800'
+                      }`}
+                    >
+                      {docxUrlLive && (
+                        <a
+                          href={docxUrlLive}
+                          target="_blank"
+                          rel="noreferrer"
+                          onClick={(e) => {
+                            setMoreMenuOpen(false);
+                            handleBaixarWord(e);
+                          }}
+                          className={`w-full px-3.5 py-2 flex items-center gap-2.5 font-bold transition ${
+                            darkMode ? 'hover:bg-white/5' : 'hover:bg-slate-100'
+                          }`}
+                        >
+                          <FileCheck className="w-3.5 h-3.5 text-[#00D296]" />
+                          <span>Baixar Word (.docx)</span>
+                        </a>
+                      )}
+                      {pdfUrlLive && (
+                        <a
+                          href={pdfUrlLive}
+                          target="_blank"
+                          rel="noreferrer"
+                          onClick={(e) => {
+                            setMoreMenuOpen(false);
+                            handleAbrirPdfNovaAba(e);
+                          }}
+                          className={`w-full px-3.5 py-2 flex items-center gap-2.5 font-bold transition ${
+                            darkMode ? 'hover:bg-white/5' : 'hover:bg-slate-100'
+                          }`}
+                        >
+                          <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
+                          <span>Abrir PDF em nova aba</span>
+                        </a>
+                      )}
+                      <button
+                        type="button"
+                        disabled={isRecompiling}
+                        onClick={() => {
+                          setMoreMenuOpen(false);
+                          handleSalvarERecompilar();
+                        }}
+                        className={`w-full px-3.5 py-2 flex items-center gap-2.5 font-bold text-left transition disabled:opacity-50 ${
+                          darkMode ? 'hover:bg-white/5' : 'hover:bg-slate-100'
+                        }`}
+                      >
+                        <RefreshCw className={`w-3.5 h-3.5 text-slate-400 ${isRecompiling ? 'animate-spin' : ''}`} />
+                        <span>Forçar regeração do PDF</span>
+                      </button>
+                      {hasUnsavedChanges && (
+                        <>
+                          <div className={`my-1 border-t ${darkMode ? 'border-slate-800' : 'border-slate-200'}`} />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setMoreMenuOpen(false);
+                              handleRestaurar();
+                            }}
+                            className={`w-full px-3.5 py-2 flex items-center gap-2.5 font-bold text-left text-rose-400 transition ${
+                              darkMode ? 'hover:bg-rose-500/10' : 'hover:bg-rose-50'
+                            }`}
+                          >
+                            <Undo2 className="w-3.5 h-3.5" />
+                            <span>Restaurar original da IA</span>
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
             )}
 
-            {/* Botão Fechar */}
-            <button
-              type="button"
-              onClick={onClose}
-              className={`p-2 rounded-xl border text-slate-400 hover:text-white transition ${
-                darkMode
-                  ? 'border-slate-800 bg-[#0A141D] hover:bg-slate-800'
-                  : 'border-slate-200 bg-white hover:bg-slate-100'
-              }`}
-            >
-              <X className="w-4 h-4" />
-            </button>
+            {/* Botão Fechar (apenas fora do modo Studio fullscreen, pois o Studio já tem ← Voltar) */}
+            {!isStudioMode && (
+              <button
+                type="button"
+                onClick={onClose}
+                className={`p-2 rounded-xl border text-slate-400 hover:text-white transition ${
+                  darkMode
+                    ? 'border-slate-800 bg-[#0A141D] hover:bg-slate-800'
+                    : 'border-slate-200 bg-white hover:bg-slate-100'
+                }`}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
           </div>
         </div>
         )}
@@ -1403,13 +1712,12 @@ export default function ReportPreviewModal({
               }`}
             >
               {[
-                { id: 'paciente', label: 'Paciente', icon: User },
                 { id: 'conteudo', label: isSurgery ? 'Seções' : 'Órgãos', icon: Layers },
                 ...(!isSurgery && imagensUltrassom.length > 0
                   ? [{ id: 'fotos', label: `Fotos (${imagensUltrassom.length})`, icon: Camera }]
                   : []),
-                { id: 'estilo', label: 'Estilo', icon: Palette },
-                { id: 'todos', label: 'Tudo', icon: LayoutGrid }
+                { id: 'paciente', label: 'Paciente', icon: User },
+                { id: 'estilo', label: 'Estilo', icon: Palette }
               ].map((nav) => {
                 const Icon = nav.icon;
                 const ativo = studioSection === nav.id;
@@ -1463,7 +1771,7 @@ export default function ReportPreviewModal({
                   ? { width: `${studioSplitPct}%` }
                   : undefined
               }
-              className={`h-full overflow-y-auto p-4 sm:p-6 space-y-4 ${
+              className={`h-full overflow-y-auto vetaro-scrollbar p-4 sm:p-5 space-y-4 ${
                 isAnaliseMode
                   ? 'flex-1 min-w-0'
                   : activeTab === 'split'
@@ -1480,7 +1788,7 @@ export default function ReportPreviewModal({
                 </div>
               )}
 
-              {/* Card Colapsável: Dados do Paciente e Tutor */}
+              {/* Card: Dados do Paciente e Tutor */}
               {mostrarCardPaciente && (
               <div
                 className={`rounded-2xl border transition ${
@@ -1488,8 +1796,12 @@ export default function ReportPreviewModal({
                 }`}
               >
                 <div
-                  onClick={() => setDadosPacienteAbertos(!dadosPacienteAbertos)}
-                  className="px-4 sm:px-5 py-3.5 flex items-center justify-between cursor-pointer select-none"
+                  onClick={() => {
+                    if (!pacienteSempreAberto) setDadosPacienteAbertos(!dadosPacienteAbertos);
+                  }}
+                  className={`px-4 sm:px-5 py-3.5 flex items-center justify-between select-none ${
+                    pacienteSempreAberto ? '' : 'cursor-pointer'
+                  }`}
                 >
                   <div className="flex items-center gap-2.5">
                     <div className="w-7 h-7 rounded-lg bg-[#00D296]/15 text-[#00D296] flex items-center justify-center">
@@ -1497,7 +1809,7 @@ export default function ReportPreviewModal({
                     </div>
                     <div>
                       <h4 className="text-xs sm:text-sm font-extrabold">
-                        Identificação do Paciente & Tutor
+                        Identificação do Paciente & Responsável
                       </h4>
                       <p className="text-[11px] text-slate-400">
                         {pacienteForm.nome || 'Não identificado'} • {pacienteForm.especie}
@@ -1506,14 +1818,16 @@ export default function ReportPreviewModal({
                       </p>
                     </div>
                   </div>
-                  {dadosPacienteAbertos ? (
-                    <ChevronUp className="w-4 h-4 text-slate-400" />
-                  ) : (
-                    <ChevronDown className="w-4 h-4 text-slate-400" />
+                  {!pacienteSempreAberto && (
+                    dadosPacienteAbertos ? (
+                      <ChevronUp className="w-4 h-4 text-slate-400" />
+                    ) : (
+                      <ChevronDown className="w-4 h-4 text-slate-400" />
+                    )
                   )}
                 </div>
 
-                {dadosPacienteAbertos && (
+                {(pacienteSempreAberto || dadosPacienteAbertos) && (
                   <div className="p-4 sm:p-5 border-t border-slate-800/60 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 text-xs">
                     <div>
                       <label className="block text-[11px] font-bold text-slate-400 mb-1">
@@ -1685,8 +1999,12 @@ export default function ReportPreviewModal({
                     }`}
                   >
                     <div
-                      onClick={() => setEstiloCirurgiaAberto(!estiloCirurgiaAberto)}
-                      className="px-4 sm:px-5 py-3.5 flex items-center justify-between cursor-pointer select-none gap-2"
+                      onClick={() => {
+                        if (!estiloSempreAberto) setEstiloCirurgiaAberto(!estiloCirurgiaAberto);
+                      }}
+                      className={`px-4 sm:px-5 py-3.5 flex items-center justify-between select-none gap-2 ${
+                        estiloSempreAberto ? '' : 'cursor-pointer'
+                      }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <div className="w-7 h-7 rounded-lg bg-[#00D296]/15 text-[#00D296] flex items-center justify-center shrink-0">
@@ -1695,51 +2013,49 @@ export default function ReportPreviewModal({
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
                             <h4 className="text-xs sm:text-sm font-extrabold">
-                              Diagramação & Estilo deste Relatório
+                              Estilo deste Relatório
                             </h4>
-                            {temEstiloCustomizado ? (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#00D296]/20 text-[#00D296] border border-[#00D296]/30">
-                                Personalizado só neste relatório
-                              </span>
-                            ) : (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-500/15 text-slate-400 border border-slate-500/20">
-                                Padrão das Configurações
+                            {temEstiloCustomizado && (
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#00D296]/15 text-[#00D296] border border-[#00D296]/30">
+                                Customizado
                               </span>
                             )}
                           </div>
                           <p className="text-[11px] text-slate-400 truncate">
-                            {estiloCirurgiaForm.fontFamily.split(',')[0]} • Corpo {estiloCirurgiaForm.fontSizeBody} • Título {estiloCirurgiaForm.fontSizeTitulo} • Espaço {estiloCirurgiaForm.paragraphSpacing}
+                            Alterações valem apenas para este relatório • {estiloCirurgiaForm.fontFamily.split(',')[0]} {estiloCirurgiaForm.fontSizeBody}
                           </p>
                         </div>
                       </div>
-                      {estiloCirurgiaAberto ? (
-                        <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" />
-                      ) : (
-                        <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
-                      )}
+                      <div className="flex items-center gap-2 shrink-0">
+                        {temEstiloCustomizado && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleResetarEstiloCirurgia();
+                            }}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 border transition ${
+                              darkMode
+                                ? 'border-slate-700 bg-[#0A141D] text-slate-300 hover:border-[#00D296] hover:text-[#00D296]'
+                                : 'border-slate-300 bg-slate-50 text-slate-700 hover:border-[#0D5C56]'
+                            }`}
+                          >
+                            <RotateCcw className="w-3 h-3" />
+                            <span>Padrão</span>
+                          </button>
+                        )}
+                        {!estiloSempreAberto && (
+                          estiloCirurgiaAberto ? (
+                            <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" />
+                          ) : (
+                            <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+                          )
+                        )}
+                      </div>
                     </div>
 
-                    {estiloCirurgiaAberto && (
+                    {(estiloSempreAberto || estiloCirurgiaAberto) && (
                       <div className="p-4 sm:p-5 border-t border-slate-800/60 space-y-4 text-xs">
-                        <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
-                          <p className="text-[11px] text-slate-400">
-                            Ajustes feitos aqui valem <strong className="text-[#00D296]">apenas para este relatório</strong> e não alteram seu padrão salvo em Configurações.
-                          </p>
-                          {temEstiloCustomizado && (
-                            <button
-                              type="button"
-                              onClick={handleResetarEstiloCirurgia}
-                              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 border transition ${
-                                darkMode
-                                  ? 'border-slate-700 bg-[#0A141D] text-slate-300 hover:border-[#00D296] hover:text-[#00D296]'
-                                  : 'border-slate-300 bg-slate-50 text-slate-700 hover:border-[#0D5C56]'
-                              }`}
-                            >
-                              <RotateCcw className="w-3 h-3" />
-                              <span>Voltar ao Padrão</span>
-                            </button>
-                          )}
-                        </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                           <div>
@@ -2285,8 +2601,12 @@ export default function ReportPreviewModal({
                     }`}
                   >
                     <div
-                      onClick={() => setEstiloUltrassomAberto(!estiloUltrassomAberto)}
-                      className="px-4 sm:px-5 py-3.5 flex items-center justify-between cursor-pointer select-none gap-2"
+                      onClick={() => {
+                        if (!estiloSempreAberto) setEstiloUltrassomAberto(!estiloUltrassomAberto);
+                      }}
+                      className={`px-4 sm:px-5 py-3.5 flex items-center justify-between select-none gap-2 ${
+                        estiloSempreAberto ? '' : 'cursor-pointer'
+                      }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <div className="w-7 h-7 rounded-lg bg-[#00D296]/15 text-[#00D296] flex items-center justify-center shrink-0">
@@ -2295,290 +2615,280 @@ export default function ReportPreviewModal({
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
                             <h4 className="text-xs sm:text-sm font-extrabold">
-                              Diagramação & Estilo deste Laudo
+                              Estilo deste Laudo
                             </h4>
-                            {temEstiloUltrassomCustom ? (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#00D296]/20 text-[#00D296] border border-[#00D296]/30">
-                                Personalizado só neste laudo
-                              </span>
-                            ) : (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-500/15 text-slate-400 border border-slate-500/20">
-                                Padrão das Configurações
+                            {temEstiloUltrassomCustom && (
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#00D296]/15 text-[#00D296] border border-[#00D296]/30">
+                                Customizado
                               </span>
                             )}
                           </div>
                           <p className="text-[11px] text-slate-400 truncate">
-                            {estiloUltrassomForm.fontFamily.split(',')[0]} • Cabeçalho {estiloUltrassomForm.fontSizeCabecalho} • Corpo {estiloUltrassomForm.fontSizeBody} • Título {estiloUltrassomForm.fontSizeTitulo}
+                            Vale apenas para este laudo • {estiloUltrassomForm.fontFamily.split(',')[0]} {estiloUltrassomForm.fontSizeBody}
                           </p>
                         </div>
                       </div>
-                      {estiloUltrassomAberto ? (
-                        <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" />
-                      ) : (
-                        <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
-                      )}
+                      <div className="flex items-center gap-2 shrink-0">
+                        {temEstiloUltrassomCustom && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleResetarEstiloUltrassom();
+                            }}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 border transition ${
+                              darkMode
+                                ? 'border-slate-700 bg-[#0A141D] text-slate-300 hover:border-[#00D296] hover:text-[#00D296]'
+                                : 'border-slate-300 bg-slate-50 text-slate-700 hover:border-[#0D5C56]'
+                            }`}
+                          >
+                            <RotateCcw className="w-3 h-3" />
+                            <span>Padrão</span>
+                          </button>
+                        )}
+                        {!estiloSempreAberto && (
+                          estiloUltrassomAberto ? (
+                            <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" />
+                          ) : (
+                            <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+                          )
+                        )}
+                      </div>
                     </div>
 
-                    {estiloUltrassomAberto && (
-                      <div className="p-4 sm:p-5 border-t border-slate-800/60 space-y-4 text-xs">
-                        <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
-                          <p className="text-[11px] text-slate-400">
-                            Ajustes feitos aqui valem <strong className="text-[#00D296]">apenas para este laudo</strong> e não alteram seu padrão salvo em Configurações.
+                    {(estiloSempreAberto || estiloUltrassomAberto) && (
+                      <div className="p-4 sm:p-5 border-t border-slate-800/60 space-y-5 text-xs">
+                        {/* Bloco 1: Tipografia */}
+                        <div className="space-y-3">
+                          <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                            Tipografia & Fluxo
                           </p>
-                          {temEstiloUltrassomCustom && (
-                            <button
-                              type="button"
-                              onClick={handleResetarEstiloUltrassom}
-                              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 border transition ${
-                                darkMode
-                                  ? 'border-slate-700 bg-[#0A141D] text-slate-300 hover:border-[#00D296] hover:text-[#00D296]'
-                                  : 'border-slate-300 bg-slate-50 text-slate-700 hover:border-[#0D5C56]'
-                              }`}
-                            >
-                              <RotateCcw className="w-3 h-3" />
-                              <span>Voltar ao Padrão</span>
-                            </button>
-                          )}
-                        </div>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                          <div>
-                            <label className="block text-[11px] font-bold text-slate-400 mb-1">
-                              Cor Primária
-                            </label>
-                            <div className="flex items-center gap-2">
-                              <input
-                                type="color"
-                                value={estiloUltrassomForm.corPrimaria || '#1B365D'}
-                                onChange={(e) => handleEstiloUltrassomChange('corPrimaria', e.target.value)}
-                                className="w-9 h-9 rounded-lg border border-slate-700 cursor-pointer bg-transparent"
-                              />
-                              <span className="text-xs font-mono text-slate-400">{estiloUltrassomForm.corPrimaria}</span>
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                            <div className="col-span-2 sm:col-span-1">
+                              <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                                Fonte
+                              </label>
+                              <select
+                                value={estiloUltrassomForm.fontFamily}
+                                onChange={(e) => handleEstiloUltrassomChange('fontFamily', e.target.value)}
+                                className={`w-full px-3 py-2 rounded-xl border font-bold text-xs ${
+                                  darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
+                                }`}
+                              >
+                                {FONTES_CIRURGIA.map((f) => (
+                                  <option key={f} value={f}>{f.split(',')[0]}</option>
+                                ))}
+                              </select>
+                            </div>
+                            <div>
+                              <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                                Cabeçalho
+                              </label>
+                              <select
+                                value={estiloUltrassomForm.fontSizeCabecalho || '10pt'}
+                                onChange={(e) => handleEstiloUltrassomChange('fontSizeCabecalho', e.target.value)}
+                                className={`w-full px-3 py-2 rounded-xl border font-bold text-xs ${
+                                  darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
+                                }`}
+                              >
+                                {TAMANHOS_FONTE_CORPO.map((sz) => (
+                                  <option key={sz} value={sz}>{sz}</option>
+                                ))}
+                                {estiloUltrassomForm.fontSizeCabecalho && !TAMANHOS_FONTE_CORPO.includes(estiloUltrassomForm.fontSizeCabecalho) && (
+                                  <option value={estiloUltrassomForm.fontSizeCabecalho}>{estiloUltrassomForm.fontSizeCabecalho}</option>
+                                )}
+                              </select>
+                            </div>
+                            <div>
+                              <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                                Corpo
+                              </label>
+                              <select
+                                value={estiloUltrassomForm.fontSizeBody || '11pt'}
+                                onChange={(e) => handleEstiloUltrassomChange('fontSizeBody', e.target.value)}
+                                className={`w-full px-3 py-2 rounded-xl border font-bold text-xs ${
+                                  darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
+                                }`}
+                              >
+                                {TAMANHOS_FONTE_CORPO.map((sz) => (
+                                  <option key={sz} value={sz}>{sz}</option>
+                                ))}
+                                {estiloUltrassomForm.fontSizeBody && !TAMANHOS_FONTE_CORPO.includes(estiloUltrassomForm.fontSizeBody) && (
+                                  <option value={estiloUltrassomForm.fontSizeBody}>{estiloUltrassomForm.fontSizeBody}</option>
+                                )}
+                              </select>
+                            </div>
+                            <div>
+                              <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                                Título
+                              </label>
+                              <select
+                                value={estiloUltrassomForm.fontSizeTitulo || '14pt'}
+                                onChange={(e) => handleEstiloUltrassomChange('fontSizeTitulo', e.target.value)}
+                                className={`w-full px-3 py-2 rounded-xl border font-bold text-xs ${
+                                  darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
+                                }`}
+                              >
+                                {TAMANHOS_FONTE_TITULO.map((sz) => (
+                                  <option key={sz} value={sz}>{sz}</option>
+                                ))}
+                                {estiloUltrassomForm.fontSizeTitulo && !TAMANHOS_FONTE_TITULO.includes(estiloUltrassomForm.fontSizeTitulo) && (
+                                  <option value={estiloUltrassomForm.fontSizeTitulo}>{estiloUltrassomForm.fontSizeTitulo}</option>
+                                )}
+                              </select>
                             </div>
                           </div>
 
-                          <div>
-                            <label className="block text-[11px] font-bold text-slate-400 mb-1">
-                              Cor Secundária
-                            </label>
-                            <div className="flex items-center gap-2">
-                              <input
-                                type="color"
-                                value={estiloUltrassomForm.corSecundaria || '#4A777A'}
-                                onChange={(e) => handleEstiloUltrassomChange('corSecundaria', e.target.value)}
-                                className="w-9 h-9 rounded-lg border border-slate-700 cursor-pointer bg-transparent"
-                              />
-                              <span className="text-xs font-mono text-slate-400">{estiloUltrassomForm.corSecundaria}</span>
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                              <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                                Espaço entre Órgãos
+                              </label>
+                              <select
+                                value={estiloUltrassomForm.paragraphSpacing || '8pt'}
+                                onChange={(e) => handleEstiloUltrassomChange('paragraphSpacing', e.target.value)}
+                                className={`w-full px-3 py-2 rounded-xl border font-bold text-xs ${
+                                  darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
+                                }`}
+                              >
+                                {ESPACAMENTOS_TOPICOS.map((sp) => (
+                                  <option key={sp} value={sp}>
+                                    {sp}
+                                    {sp === '6pt' ? ' (Compacto)' : sp === '10pt' ? ' (Equilibrado)' : sp === '16pt' ? ' (Amplo)' : ''}
+                                  </option>
+                                ))}
+                                {estiloUltrassomForm.paragraphSpacing && !ESPACAMENTOS_TOPICOS.includes(estiloUltrassomForm.paragraphSpacing) && (
+                                  <option value={estiloUltrassomForm.paragraphSpacing}>{estiloUltrassomForm.paragraphSpacing}</option>
+                                )}
+                              </select>
+                            </div>
+                            <div>
+                              <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                                Entrelinha
+                              </label>
+                              <select
+                                value={String(estiloUltrassomForm.lineHeight || '1.35')}
+                                onChange={(e) => handleEstiloUltrassomChange('lineHeight', e.target.value)}
+                                className={`w-full px-3 py-2 rounded-xl border font-bold text-xs ${
+                                  darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
+                                }`}
+                              >
+                                {['1.15', '1.2', '1.25', '1.3', '1.35', '1.4', '1.5', '1.6'].map((lh) => (
+                                  <option key={lh} value={lh}>{lh}</option>
+                                ))}
+                                {estiloUltrassomForm.lineHeight && !['1.15', '1.2', '1.25', '1.3', '1.35', '1.4', '1.5', '1.6'].includes(String(estiloUltrassomForm.lineHeight)) && (
+                                  <option value={estiloUltrassomForm.lineHeight}>{estiloUltrassomForm.lineHeight}</option>
+                                )}
+                              </select>
+                            </div>
+                            <div>
+                              <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                                Quebra de Página
+                              </label>
+                              <select
+                                value={estiloUltrassomForm.paginacaoTexto || 'preencher'}
+                                onChange={(e) => handleEstiloUltrassomChange('paginacaoTexto', e.target.value)}
+                                className={`w-full px-3 py-2 rounded-xl border font-bold text-xs ${
+                                  darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
+                                }`}
+                              >
+                                <option value="preencher">Preencher máximo</option>
+                                <option value="equilibrar">Equilibrar páginas</option>
+                              </select>
                             </div>
                           </div>
+                        </div>
 
-                          <div>
-                            <label className="block text-[11px] font-bold text-slate-400 mb-1">
-                              Fonte
-                            </label>
-                            <select
-                              value={estiloUltrassomForm.fontFamily}
-                              onChange={(e) => handleEstiloUltrassomChange('fontFamily', e.target.value)}
-                              className={`w-full px-3 py-2 rounded-xl border font-bold text-xs ${
-                                darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
-                              }`}
-                            >
-                              {FONTES_CIRURGIA.map((f) => (
-                                <option key={f} value={f}>{f.split(',')[0]}</option>
-                              ))}
-                            </select>
+                        {/* Bloco 2: Cores */}
+                        <div className={`pt-4 border-t space-y-2.5 ${darkMode ? 'border-slate-800/70' : 'border-slate-200'}`}>
+                          <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                            Cores
+                          </p>
+                          <div className="grid grid-cols-2 gap-3">
+                            <div>
+                              <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                                Cor Primária
+                              </label>
+                              <div className={`flex items-center gap-2 px-2.5 py-1.5 rounded-xl border ${darkMode ? 'bg-[#0A141D] border-slate-700' : 'bg-slate-50 border-slate-300'}`}>
+                                <input
+                                  type="color"
+                                  value={estiloUltrassomForm.corPrimaria || '#1B365D'}
+                                  onChange={(e) => handleEstiloUltrassomChange('corPrimaria', e.target.value)}
+                                  className="w-6 h-6 rounded border-0 cursor-pointer bg-transparent shrink-0"
+                                />
+                                <span className="text-xs font-mono text-slate-400">{estiloUltrassomForm.corPrimaria}</span>
+                              </div>
+                            </div>
+                            <div>
+                              <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                                Cor Secundária
+                              </label>
+                              <div className={`flex items-center gap-2 px-2.5 py-1.5 rounded-xl border ${darkMode ? 'bg-[#0A141D] border-slate-700' : 'bg-slate-50 border-slate-300'}`}>
+                                <input
+                                  type="color"
+                                  value={estiloUltrassomForm.corSecundaria || '#4A777A'}
+                                  onChange={(e) => handleEstiloUltrassomChange('corSecundaria', e.target.value)}
+                                  className="w-6 h-6 rounded border-0 cursor-pointer bg-transparent shrink-0"
+                                />
+                                <span className="text-xs font-mono text-slate-400">{estiloUltrassomForm.corSecundaria}</span>
+                              </div>
+                            </div>
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                          <div>
-                            <label className="block text-[11px] font-bold text-slate-400 mb-1">
-                              Fonte do Cabeçalho
+                        {/* Bloco 3: Margens & Assinatura */}
+                        <div className={`pt-4 border-t space-y-3 ${darkMode ? 'border-slate-800/70' : 'border-slate-200'}`}>
+                          <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                            Margens (mm) & Assinatura
+                          </p>
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                            {[
+                              { key: 'marginTop', label: 'Superior', fallback: 20 },
+                              { key: 'marginBottom', label: 'Inferior', fallback: 20 },
+                              { key: 'marginLeft', label: 'Esquerda', fallback: 15 },
+                              { key: 'marginRight', label: 'Direita', fallback: 15 }
+                            ].map((m) => (
+                              <div key={m.key}>
+                                <label className="block text-[11px] font-bold text-slate-400 mb-1">{m.label}</label>
+                                <div className={`flex items-center rounded-xl border overflow-hidden ${darkMode ? 'bg-[#0A141D] border-slate-700 focus-within:border-[#00D296]' : 'bg-slate-50 border-slate-300 focus-within:border-[#0D5C56]'}`}>
+                                  <input
+                                    type="number"
+                                    min={0}
+                                    max={60}
+                                    step={1}
+                                    value={parseMmVal(estiloUltrassomForm[m.key], m.fallback)}
+                                    onChange={(e) => {
+                                      const v = Math.max(0, Math.min(60, Number(e.target.value) || 0));
+                                      handleEstiloUltrassomChange(m.key, `${v}mm`);
+                                    }}
+                                    className={`w-full px-2.5 py-1.5 bg-transparent font-bold text-xs outline-none ${darkMode ? 'text-white' : 'text-[#0A141D]'}`}
+                                  />
+                                  <span className="pr-2.5 text-[10px] font-bold text-slate-500 select-none">mm</span>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-5 pt-1">
+                            <label className="inline-flex items-center gap-2 text-[11px] font-bold cursor-pointer select-none">
+                              <input
+                                type="checkbox"
+                                checked={estiloUltrassomForm.mostrarAssinaturaImagem !== false}
+                                onChange={(e) => handleEstiloUltrassomChange('mostrarAssinaturaImagem', e.target.checked)}
+                                className="rounded border-slate-600 accent-[#00D296]"
+                              />
+                              <span className={darkMode ? 'text-slate-300' : 'text-slate-700'}>Imagem da assinatura</span>
                             </label>
-                            <select
-                              value={estiloUltrassomForm.fontSizeCabecalho || '10pt'}
-                              onChange={(e) => handleEstiloUltrassomChange('fontSizeCabecalho', e.target.value)}
-                              className={`w-full px-3 py-2 rounded-xl border font-bold text-xs ${
-                                darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
-                              }`}
-                            >
-                              {TAMANHOS_FONTE_CORPO.map((sz) => (
-                                <option key={sz} value={sz}>{sz}</option>
-                              ))}
-                              {estiloUltrassomForm.fontSizeCabecalho && !TAMANHOS_FONTE_CORPO.includes(estiloUltrassomForm.fontSizeCabecalho) && (
-                                <option value={estiloUltrassomForm.fontSizeCabecalho}>{estiloUltrassomForm.fontSizeCabecalho} (Extraído)</option>
-                              )}
-                            </select>
-                          </div>
-
-                          <div>
-                            <label className="block text-[11px] font-bold text-slate-400 mb-1">
-                              Tamanho do Corpo
+                            <label className="inline-flex items-center gap-2 text-[11px] font-bold cursor-pointer select-none">
+                              <input
+                                type="checkbox"
+                                checked={estiloUltrassomForm.mostrarAssinaturaTexto !== false}
+                                onChange={(e) => handleEstiloUltrassomChange('mostrarAssinaturaTexto', e.target.checked)}
+                                className="rounded border-slate-600 accent-[#00D296]"
+                              />
+                              <span className={darkMode ? 'text-slate-300' : 'text-slate-700'}>Nome e CRMV</span>
                             </label>
-                            <select
-                              value={estiloUltrassomForm.fontSizeBody || '11pt'}
-                              onChange={(e) => handleEstiloUltrassomChange('fontSizeBody', e.target.value)}
-                              className={`w-full px-3 py-2 rounded-xl border font-bold text-xs ${
-                                darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
-                              }`}
-                            >
-                              {TAMANHOS_FONTE_CORPO.map((sz) => (
-                                <option key={sz} value={sz}>{sz}</option>
-                              ))}
-                              {estiloUltrassomForm.fontSizeBody && !TAMANHOS_FONTE_CORPO.includes(estiloUltrassomForm.fontSizeBody) && (
-                                <option value={estiloUltrassomForm.fontSizeBody}>{estiloUltrassomForm.fontSizeBody} (Extraído)</option>
-                              )}
-                            </select>
                           </div>
-
-                          <div>
-                            <label className="block text-[11px] font-bold text-slate-400 mb-1">
-                              Tamanho do Título
-                            </label>
-                            <select
-                              value={estiloUltrassomForm.fontSizeTitulo || '14pt'}
-                              onChange={(e) => handleEstiloUltrassomChange('fontSizeTitulo', e.target.value)}
-                              className={`w-full px-3 py-2 rounded-xl border font-bold text-xs ${
-                                darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
-                              }`}
-                            >
-                              {TAMANHOS_FONTE_TITULO.map((sz) => (
-                                <option key={sz} value={sz}>{sz}</option>
-                              ))}
-                              {estiloUltrassomForm.fontSizeTitulo && !TAMANHOS_FONTE_TITULO.includes(estiloUltrassomForm.fontSizeTitulo) && (
-                                <option value={estiloUltrassomForm.fontSizeTitulo}>{estiloUltrassomForm.fontSizeTitulo} (Extraído)</option>
-                              )}
-                            </select>
-                          </div>
-                        </div>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                          <div>
-                            <label className="block text-[11px] font-bold text-slate-400 mb-1">
-                              Espaço entre Categorias (Órgãos)
-                            </label>
-                            <select
-                              value={estiloUltrassomForm.paragraphSpacing || '8pt'}
-                              onChange={(e) => handleEstiloUltrassomChange('paragraphSpacing', e.target.value)}
-                              className={`w-full px-3 py-2 rounded-xl border font-bold text-xs ${
-                                darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
-                              }`}
-                            >
-                              {ESPACAMENTOS_TOPICOS.map((sp) => (
-                                <option key={sp} value={sp}>
-                                  {sp}
-                                  {sp === '6pt' ? ' (Compacto)' : sp === '10pt' ? ' (Equilibrado)' : sp === '16pt' ? ' (Amplo)' : ''}
-                                </option>
-                              ))}
-                              {estiloUltrassomForm.paragraphSpacing && !ESPACAMENTOS_TOPICOS.includes(estiloUltrassomForm.paragraphSpacing) && (
-                                <option value={estiloUltrassomForm.paragraphSpacing}>{estiloUltrassomForm.paragraphSpacing} (Extraído)</option>
-                              )}
-                            </select>
-                          </div>
-
-                          <div>
-                            <label className="block text-[11px] font-bold text-slate-400 mb-1">
-                              Espaçamento entre Linhas
-                            </label>
-                            <select
-                              value={String(estiloUltrassomForm.lineHeight || '1.35')}
-                              onChange={(e) => handleEstiloUltrassomChange('lineHeight', e.target.value)}
-                              className={`w-full px-3 py-2 rounded-xl border font-bold text-xs ${
-                                darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
-                              }`}
-                            >
-                              {['1.15', '1.2', '1.25', '1.3', '1.35', '1.4', '1.5', '1.6'].map((lh) => (
-                                <option key={lh} value={lh}>{lh}</option>
-                              ))}
-                              {estiloUltrassomForm.lineHeight && !['1.15', '1.2', '1.25', '1.3', '1.35', '1.4', '1.5', '1.6'].includes(String(estiloUltrassomForm.lineHeight)) && (
-                                <option value={estiloUltrassomForm.lineHeight}>{estiloUltrassomForm.lineHeight} (Extraído)</option>
-                              )}
-                            </select>
-                          </div>
-
-                          <div>
-                            <label className="block text-[11px] font-bold text-slate-400 mb-1">
-                              Quebra de Página
-                            </label>
-                            <select
-                              value={estiloUltrassomForm.paginacaoTexto || 'preencher'}
-                              onChange={(e) => handleEstiloUltrassomChange('paginacaoTexto', e.target.value)}
-                              className={`w-full px-3 py-2 rounded-xl border font-bold text-xs ${
-                                darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
-                              }`}
-                            >
-                              <option value="preencher">Preencher máximo da página</option>
-                              <option value="equilibrar">Equilibrar entre páginas</option>
-                            </select>
-                          </div>
-                        </div>
-
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                          <div>
-                            <label className="block text-[11px] font-bold text-slate-400 mb-1">Margem Sup.</label>
-                            <input
-                              type="text"
-                              value={estiloUltrassomForm.marginTop || '20mm'}
-                              onChange={(e) => handleEstiloUltrassomChange('marginTop', e.target.value)}
-                              className={`w-full px-2.5 py-1.5 rounded-xl border font-bold text-xs ${
-                                darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
-                              }`}
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-[11px] font-bold text-slate-400 mb-1">Margem Inf.</label>
-                            <input
-                              type="text"
-                              value={estiloUltrassomForm.marginBottom || '20mm'}
-                              onChange={(e) => handleEstiloUltrassomChange('marginBottom', e.target.value)}
-                              className={`w-full px-2.5 py-1.5 rounded-xl border font-bold text-xs ${
-                                darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
-                              }`}
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-[11px] font-bold text-slate-400 mb-1">Margem Esq.</label>
-                            <input
-                              type="text"
-                              value={estiloUltrassomForm.marginLeft || '15mm'}
-                              onChange={(e) => handleEstiloUltrassomChange('marginLeft', e.target.value)}
-                              className={`w-full px-2.5 py-1.5 rounded-xl border font-bold text-xs ${
-                                darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
-                              }`}
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-[11px] font-bold text-slate-400 mb-1">Margem Dir.</label>
-                            <input
-                              type="text"
-                              value={estiloUltrassomForm.marginRight || '15mm'}
-                              onChange={(e) => handleEstiloUltrassomChange('marginRight', e.target.value)}
-                              className={`w-full px-2.5 py-1.5 rounded-xl border font-bold text-xs ${
-                                darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
-                              }`}
-                            />
-                          </div>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-4 pt-1 border-t border-slate-800/40">
-                          <label className="inline-flex items-center gap-2 text-[11px] font-bold cursor-pointer select-none">
-                            <input
-                              type="checkbox"
-                              checked={estiloUltrassomForm.mostrarAssinaturaImagem !== false}
-                              onChange={(e) => handleEstiloUltrassomChange('mostrarAssinaturaImagem', e.target.checked)}
-                              className="rounded border-slate-600 accent-[#00D296]"
-                            />
-                            <span className="text-slate-300">Exibir imagem da assinatura</span>
-                          </label>
-                          <label className="inline-flex items-center gap-2 text-[11px] font-bold cursor-pointer select-none">
-                            <input
-                              type="checkbox"
-                              checked={estiloUltrassomForm.mostrarAssinaturaTexto !== false}
-                              onChange={(e) => handleEstiloUltrassomChange('mostrarAssinaturaTexto', e.target.checked)}
-                              className="rounded border-slate-600 accent-[#00D296]"
-                            />
-                            <span className="text-slate-300">Exibir nome e CRMV</span>
-                          </label>
                         </div>
                       </div>
                     )}
@@ -2754,12 +3064,26 @@ export default function ReportPreviewModal({
                     const isDragging = draggedOrgaoIdx === idx;
                     const isDragOver = dragOverOrgaoIdx === idx && draggedOrgaoIdx !== null && draggedOrgaoIdx !== idx;
                     const isSyncedFocus = isAnaliseMode && syncedOrgaoIdx === idx;
+                    const isActiveCard = activeOrgaoIdx === idx;
+                    const mostrarDiagDif = Boolean((item.diagDif || '').trim()) || Boolean(diagDifAbertos[idx]);
                     const matchedImgIdx = isAnaliseMode ? resolverIndiceImagemParaOrgao(item.orgao, imagensUltrassom) : -1;
                     return (
                     <div
                       key={idx}
                       ref={(el) => {
                         orgaoCardRefs.current[idx] = el;
+                      }}
+                      onClick={() => {
+                        if (activeOrgaoIdx !== idx) {
+                          setActiveOrgaoIdx(idx);
+                          livePreviewRef.current?.highlightOrgan?.(item.orgao);
+                        }
+                      }}
+                      onFocusCapture={() => {
+                        if (activeOrgaoIdx !== idx) {
+                          setActiveOrgaoIdx(idx);
+                          livePreviewRef.current?.highlightOrgan?.(item.orgao);
+                        }
                       }}
                       draggable
                       onDragStart={(e) => {
@@ -2794,13 +3118,17 @@ export default function ReportPreviewModal({
                         setDragOverOrgaoIdx(null);
                         dragOrgaoPermitidoRef.current = false;
                       }}
-                      className={`p-4 rounded-2xl border transition-all duration-200 group ${
+                      className={`p-3.5 rounded-2xl border transition-all duration-200 group ${
                         isDragging
                           ? 'opacity-50 scale-[0.99] ring-1 ring-[#00D296]/40 border-[#00D296]/50'
                           : isDragOver || isSyncedFocus
                           ? 'border-[#00D296] ring-2 ring-[#00D296]/35 shadow-lg shadow-[#00D296]/15'
+                          : isActiveCard
+                          ? darkMode
+                            ? 'bg-[#0F1C26] border-[#00D296]/45 shadow-sm shadow-[#00D296]/10'
+                            : 'bg-white border-[#0D5C56]/45 shadow-sm'
                           : darkMode
-                          ? 'bg-[#0F1C26] border-slate-800/90 hover:border-slate-700'
+                          ? 'bg-[#0F1C26]/85 border-slate-800/80 hover:border-slate-700'
                           : 'bg-white border-slate-200 hover:border-slate-300'
                       } ${isDragging || isDragOver || isSyncedFocus ? (darkMode ? 'bg-[#0F1C26]' : 'bg-white') : ''}`}
                     >
@@ -2915,8 +3243,14 @@ export default function ReportPreviewModal({
                         }`}
                       />
 
-                      {/* Barra rápida: ditado por voz + macros clínicas (0 MB na VPS) */}
-                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                      {/* Barra rápida: ditado por voz + macros clínicas + Diag. Dif. sob demanda */}
+                      <div
+                        className={`mt-2 flex flex-wrap items-center gap-1.5 transition-opacity duration-150 ${
+                          isActiveCard || isSyncedFocus
+                            ? 'opacity-100'
+                            : 'opacity-55 group-hover:opacity-100 focus-within:opacity-100'
+                        }`}
+                      >
                         <VoiceDictationButton
                           darkMode={darkMode}
                           compact
@@ -2976,6 +3310,21 @@ export default function ReportPreviewModal({
                             </button>
                           );
                         })}
+                        {!mostrarDiagDif && (
+                          <button
+                            type="button"
+                            onClick={() => setDiagDifAbertos((prev) => ({ ...prev, [idx]: true }))}
+                            title="Adicionar Diagnóstico Diferencial neste órgão"
+                            className={`px-2 py-1 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 transition ${
+                              darkMode
+                                ? 'border-slate-700/80 text-slate-400 hover:border-amber-400/60 hover:text-amber-300'
+                                : 'border-slate-200 text-slate-500 hover:border-amber-500 hover:text-amber-700'
+                            }`}
+                          >
+                            <Plus className="w-3 h-3" />
+                            <span>Diag. Dif.</span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() =>
@@ -2990,27 +3339,40 @@ export default function ReportPreviewModal({
                           className="px-2 py-1 rounded-lg border border-dashed border-[#00D296]/50 text-[#00D296] hover:bg-[#00D296]/15 text-[11px] font-extrabold inline-flex items-center gap-1 transition"
                         >
                           <Plus className="w-3 h-3" />
-                          <span>Novo template</span>
+                          <span>Template</span>
                         </button>
                       </div>
 
-                      {/* Campo Opcional: Diagnóstico Diferencial */}
-                      <div className="mt-2 flex items-center gap-2">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase shrink-0">
-                          Diag. Dif.:
-                        </span>
-                        <input
-                          type="text"
-                          value={item.diagDif || ''}
-                          placeholder="Opcional (ex: Sugere nefropatia crônica incipiente)"
-                          onChange={(e) => handleAlterarOrgao(idx, 'diagDif', e.target.value)}
-                          className={`w-full px-2.5 py-1 rounded-lg border text-[11px] ${
-                            darkMode
-                              ? 'bg-[#0A141D] border-slate-800 text-slate-300'
-                              : 'bg-slate-50 border-slate-200 text-slate-700'
-                          }`}
-                        />
-                      </div>
+                      {/* Campo Diagnóstico Diferencial (exibido apenas quando preenchido ou aberto sob demanda) */}
+                      {mostrarDiagDif && (
+                        <div className="mt-2 flex items-center gap-2">
+                          <span className="text-[10px] font-bold text-amber-400/90 uppercase shrink-0">
+                            Diag. Dif.:
+                          </span>
+                          <input
+                            type="text"
+                            autoFocus={!item.diagDif}
+                            value={item.diagDif || ''}
+                            placeholder="Ex: Sugere nefropatia crônica incipiente"
+                            onChange={(e) => handleAlterarOrgao(idx, 'diagDif', e.target.value)}
+                            className={`w-full px-2.5 py-1 rounded-lg border text-[11px] ${
+                              darkMode
+                                ? 'bg-[#0A141D] border-slate-700 text-slate-200 focus:border-[#00D296]'
+                                : 'bg-slate-50 border-slate-200 text-slate-700 focus:border-[#0D5C56]'
+                            }`}
+                          />
+                          {!(item.diagDif || '').trim() && (
+                            <button
+                              type="button"
+                              onClick={() => setDiagDifAbertos((prev) => ({ ...prev, [idx]: false }))}
+                              title="Ocultar campo vazio"
+                              className="p-1 rounded-md text-slate-500 hover:text-slate-300 transition"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          )}
+                        </div>
+                      )}
                     </div>
                     );
                   })}
@@ -3146,84 +3508,77 @@ export default function ReportPreviewModal({
             </div>
           )}
 
-          {/* MODO PREVIEW REALISTA DO PDF (DIREITA NO MODO SPLIT OU TELA CHEIA NO PREVIEW) */}
+          {/* MODO PREVIEW A4 EM TEMPO REAL (BARRA ÚNICA LIMPA + EXPANDIR TELA CHEIA) */}
           {(activeTab === 'preview' || activeTab === 'split') && (
             <div
-              className={`h-full min-h-0 flex flex-col bg-slate-900 ${
+              className={`h-full min-h-0 flex flex-col relative ${
+                darkMode ? 'bg-[#111c27]' : 'bg-slate-200'
+              } ${
                 activeTab === 'split' ? (isStudioMode ? 'flex-1 min-w-0' : 'w-1/2') : 'w-full'
               }`}
             >
-              {pdfUrlLive ? (
-                <div className="w-full h-full min-h-0 flex-1 flex flex-col relative">
-                  {/* Barra de utilidades do PDF */}
-                  <div
-                    className={`px-4 py-2 border-b flex items-center justify-between gap-2 shrink-0 ${
-                      darkMode ? 'bg-[#0E1A24] border-slate-800' : 'bg-slate-100 border-slate-200'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2 text-xs font-bold text-slate-300 min-w-0">
-                      <FileText className="w-3.5 h-3.5 text-[#00D296] shrink-0" />
-                      <span className="text-[11px] truncate">
-                        Documento Oficial ({pacienteForm.nome || 'Paciente'})
-                      </span>
-                      {isRecompiling && (
-                        <span className="text-[10px] font-bold text-[#00D296] animate-pulse shrink-0">
-                          Atualizando PDF...
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setAutoAtualizarPdf((prev) => !prev)}
-                        title="Atualizar o PDF automaticamente ao alterar campos ou estilos"
-                        className={`px-2 py-1 rounded-lg text-[10px] font-extrabold border transition inline-flex items-center gap-1 ${
-                          autoAtualizarPdf
-                            ? 'border-[#00D296]/40 bg-[#00D296]/15 text-[#00D296]'
-                            : 'border-slate-700 text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        <RefreshCw className={`w-3 h-3 ${isRecompiling ? 'animate-spin' : ''}`} />
-                        <span>Auto PDF: {autoAtualizarPdf ? 'ON' : 'OFF'}</span>
-                      </button>
-                      <a
-                        href={pdfUrlLive}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 hover:border-[#00D296] text-slate-300 hover:text-white transition inline-flex items-center gap-1"
-                      >
-                        <span>Abrir em Nova Aba</span>
-                        <span className="text-[10px]">↗</span>
-                      </a>
-                    </div>
-                  </div>
-
-                  <div className="flex-1 w-full min-h-0 relative bg-slate-900 overflow-hidden">
-                    {isResizingSplit && <div className="absolute inset-0 z-20 cursor-col-resize" />}
-                    {pdfDirectUrl ? (
-                      <iframe
-                        key={pdfDirectUrl}
-                        title="Pré-visualização do Laudo PDF"
-                        src={pdfDirectUrl}
-                        className="w-full h-full border-0 absolute inset-0 block bg-slate-900"
-                        style={{ width: '100%', height: '100%' }}
-                      />
-                    ) : (
-                      <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center text-slate-400">
-                        <FileText className="w-10 h-10 mb-2 text-slate-500 opacity-60" />
-                        <p className="text-xs font-bold">PDF gerado no servidor.</p>
+              {isResizingSplit && <div className="absolute inset-0 z-20 cursor-col-resize" />}
+              {initialJobId ? (
+                <LiveA4HtmlPreview
+                  ref={livePreviewRef}
+                  html={liveHtml}
+                  loading={isLoadingLiveHtml}
+                  error={liveHtmlError}
+                  onRetry={atualizarPreviewHtmlAoVivo}
+                  darkMode={darkMode}
+                  title={`Pré-visualização A4 — ${pacienteForm.nome || 'Paciente'}`}
+                  statusLabel={isRecompiling ? 'Compilando PDF oficial...' : ''}
+                  emptyMessage="Montando folha A4 em tempo real..."
+                  toolbarRightSlot={
+                    <div className="flex items-center gap-1">
+                      {pdfUrlLive && (
                         <a
                           href={pdfUrlLive}
                           target="_blank"
                           rel="noreferrer"
-                          className="mt-2 text-xs text-[#00D296] underline font-bold"
+                          onClick={handleAbrirPdfNovaAba}
+                          title={hasUnsavedChanges ? 'Salvar e abrir PDF oficial em nova aba' : 'Abrir PDF oficial em nova aba'}
+                          className={`px-2 py-0.5 rounded-md text-[10px] font-bold border transition inline-flex items-center gap-1 ${
+                            darkMode
+                              ? 'border-slate-700/80 hover:border-[#00D296] text-slate-300 hover:text-white'
+                              : 'border-slate-300 hover:border-[#0D5C56] text-slate-700 hover:text-slate-900'
+                          }`}
                         >
-                          Clique para abrir em nova aba
+                          <ExternalLink className="w-3 h-3" />
+                          <span>PDF</span>
                         </a>
-                      </div>
-                    )}
-                  </div>
-                </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleSelectTab(activeTab === 'preview' ? 'split' : 'preview')}
+                        title={activeTab === 'preview' ? 'Voltar para editor lado a lado' : 'Expandir preview em tela cheia'}
+                        className={`hidden md:inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-[10px] font-bold transition ${
+                          activeTab === 'preview'
+                            ? 'border-[#00D296]/50 bg-[#00D296]/15 text-[#00D296]'
+                            : darkMode
+                            ? 'border-slate-700/80 hover:border-[#00D296] text-slate-300 hover:text-white'
+                            : 'border-slate-300 hover:border-[#0D5C56] text-slate-700 hover:text-slate-900'
+                        }`}
+                      >
+                        {activeTab === 'preview' ? (
+                          <>
+                            <Minimize2 className="w-3 h-3" />
+                            <span>Editar</span>
+                          </>
+                        ) : (
+                          <Maximize2 className="w-3 h-3" />
+                        )}
+                      </button>
+                    </div>
+                  }
+                />
+              ) : pdfDirectUrl ? (
+                <iframe
+                  key={pdfDirectUrl}
+                  title="Pré-visualização do Laudo PDF"
+                  src={pdfDirectUrl}
+                  className="w-full h-full border-0 flex-1 block bg-slate-900"
+                />
               ) : (
                 <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-slate-400">
                   <FileText className="w-12 h-12 mb-3 text-slate-500 opacity-60" />
@@ -3507,61 +3862,43 @@ export default function ReportPreviewModal({
           </div>
         )}
 
-        {/* BARRA INFERIOR (FOOTER / ACTIONS) — no Studio Mobile vira barra fixa ergonômica de polegar */}
+        {/* BARRA INFERIOR (FOOTER / ACTIONS) — no Studio Mobile com hierarquia limpa em linha única */}
         {isStudioMobile ? (
           <div
-            className={`px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t flex items-center gap-2 shrink-0 ${
+            className={`px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t flex items-center gap-2 shrink-0 relative ${
               darkMode ? 'bg-[#0C1720] border-slate-800' : 'bg-white border-slate-200'
             }`}
           >
-            <button
-              type="button"
-              onClick={handleSalvarERecompilar}
-              disabled={isRecompiling}
-              className={`flex-1 min-h-[44px] px-3 py-2.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition active:scale-[0.98] ${
-                isRecompiling
-                  ? 'bg-slate-700 text-slate-400 cursor-wait'
-                  : hasUnsavedChanges
-                  ? 'bg-gradient-to-r from-[#00D296] to-[#00B884] text-[#052925] ring-2 ring-[#00D296]/40'
-                  : darkMode
-                  ? 'bg-[#0F1C26] border border-slate-700 text-slate-200'
-                  : 'bg-slate-100 border border-slate-200 text-slate-800'
-              }`}
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${isRecompiling ? 'animate-spin' : 'text-[#00D296]'}`} />
-              <span>{isRecompiling ? 'Gerando...' : hasUnsavedChanges ? 'Salvar PDF' : 'Regerar'}</span>
-            </button>
-
-            {docxUrlLive && (
-              <a
-                href={docxUrlLive}
-                target="_blank"
-                rel="noreferrer"
-                onClick={() => onToast && onToast('Arquivo Word (.docx) baixado com sucesso!')}
-                className={`min-h-[44px] px-3.5 py-2.5 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-1.5 transition active:scale-[0.98] ${
-                  darkMode
-                    ? 'border-slate-700 bg-slate-800/90 text-slate-100'
-                    : 'border-slate-200 bg-slate-100 text-[#0A141D]'
-                }`}
+            {hasUnsavedChanges && (
+              <button
+                type="button"
+                onClick={() => handleSalvarERecompilar()}
+                disabled={isRecompiling}
+                className="min-h-[42px] px-3 py-2 rounded-xl text-xs font-extrabold border border-amber-500/45 bg-amber-500/15 text-amber-300 flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 active:scale-[0.98] transition disabled:opacity-50"
               >
-                <FileCheck className="w-4 h-4 text-[#00D296]" />
-                <span>Word</span>
-              </a>
+                {isRecompiling ? (
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0" />
+                ) : (
+                  <Save className="w-3.5 h-3.5 shrink-0" />
+                )}
+                <span>{isRecompiling ? 'Salvando...' : 'Salvar'}</span>
+              </button>
             )}
 
             {shareDocId && (
               <button
                 type="button"
-                onClick={() => setShareModalOpen(true)}
+                disabled={isRecompiling}
+                onClick={handleAbrirCompartilhamento}
                 aria-label="Compartilhar no WhatsApp"
-                className={`min-h-[44px] px-3 py-2.5 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-1.5 transition active:scale-[0.98] ${
+                className={`min-h-[42px] px-3 py-2 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition active:scale-[0.98] disabled:opacity-50 ${
                   darkMode
-                    ? 'border-[#00D296]/40 bg-[#00D296]/15 text-[#00D296]'
+                    ? 'border-[#00D296]/40 bg-[#00D296]/12 text-[#00D296]'
                     : 'border-teal-300 bg-teal-50 text-[#0D5C56]'
                 }`}
               >
-                <Share2 className="w-4 h-4" />
-                <span>Enviar</span>
+                <Share2 className="w-3.5 h-3.5 shrink-0" />
+                <span>WhatsApp</span>
               </button>
             )}
 
@@ -3570,13 +3907,106 @@ export default function ReportPreviewModal({
                 href={pdfUrlLive}
                 target="_blank"
                 rel="noreferrer"
-                onClick={() => onToast && onToast('PDF baixado com sucesso!')}
-                className="flex-1 min-h-[44px] px-3.5 py-2.5 rounded-xl text-xs font-extrabold bg-[#00D296] text-[#052925] flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.98] transition"
+                onClick={handleBaixarPdf}
+                className="flex-1 min-h-[42px] px-3.5 py-2 rounded-xl text-xs font-extrabold bg-[#00D296] text-[#052925] flex items-center justify-center gap-1.5 whitespace-nowrap shadow-sm active:scale-[0.98] transition"
               >
-                <Download className="w-4 h-4" />
-                <span>Baixar PDF</span>
+                <Download className="w-4 h-4 shrink-0" />
+                <span>{isRecompiling ? 'Gerando...' : 'Baixar PDF'}</span>
               </a>
             )}
+
+            {/* Menu compacto ⋯ (abre para cima) para Word, Abrir PDF, Regerar e Restaurar */}
+            <div ref={mobileMoreRef} className="relative shrink-0">
+              <button
+                type="button"
+                onClick={() => setMobileMoreOpen((v) => !v)}
+                aria-label="Mais opções"
+                className={`w-[42px] h-[42px] rounded-xl border flex items-center justify-center transition active:scale-[0.96] ${
+                  mobileMoreOpen
+                    ? 'border-[#00D296] bg-[#00D296]/15 text-[#00D296]'
+                    : darkMode
+                    ? 'border-slate-700 bg-[#0F1C26] text-slate-300'
+                    : 'border-slate-200 bg-slate-100 text-slate-700'
+                }`}
+              >
+                <MoreHorizontal className="w-4 h-4" />
+              </button>
+
+              {mobileMoreOpen && (
+                <div
+                  className={`absolute bottom-full right-0 mb-2 w-56 rounded-2xl border shadow-2xl py-1.5 z-50 text-xs ${
+                    darkMode
+                      ? 'bg-[#0F1C26] border-slate-700 text-slate-200'
+                      : 'bg-white border-slate-200 text-slate-800'
+                  }`}
+                >
+                  {docxUrlLive && (
+                    <a
+                      href={docxUrlLive}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={(e) => {
+                        setMobileMoreOpen(false);
+                        handleBaixarWord(e);
+                      }}
+                      className={`w-full px-3.5 py-2.5 flex items-center gap-2.5 font-bold transition ${
+                        darkMode ? 'active:bg-white/10' : 'active:bg-slate-100'
+                      }`}
+                    >
+                      <FileCheck className="w-4 h-4 text-[#00D296]" />
+                      <span>Baixar Word (.docx)</span>
+                    </a>
+                  )}
+                  {pdfUrlLive && (
+                    <a
+                      href={pdfUrlLive}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={(e) => {
+                        setMobileMoreOpen(false);
+                        handleAbrirPdfNovaAba(e);
+                      }}
+                      className={`w-full px-3.5 py-2.5 flex items-center gap-2.5 font-bold transition ${
+                        darkMode ? 'active:bg-white/10' : 'active:bg-slate-100'
+                      }`}
+                    >
+                      <ExternalLink className="w-4 h-4 text-slate-400" />
+                      <span>Abrir PDF em nova aba</span>
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    disabled={isRecompiling}
+                    onClick={() => {
+                      setMobileMoreOpen(false);
+                      handleSalvarERecompilar();
+                    }}
+                    className={`w-full px-3.5 py-2.5 flex items-center gap-2.5 font-bold text-left transition disabled:opacity-50 ${
+                      darkMode ? 'active:bg-white/10' : 'active:bg-slate-100'
+                    }`}
+                  >
+                    <RefreshCw className={`w-4 h-4 text-slate-400 ${isRecompiling ? 'animate-spin' : ''}`} />
+                    <span>Forçar regeração do PDF</span>
+                  </button>
+                  {hasUnsavedChanges && (
+                    <>
+                      <div className={`my-1 border-t ${darkMode ? 'border-slate-800' : 'border-slate-200'}`} />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMobileMoreOpen(false);
+                          handleRestaurar();
+                        }}
+                        className="w-full px-3.5 py-2.5 flex items-center gap-2.5 font-bold text-left text-rose-400 active:bg-rose-500/10 transition"
+                      >
+                        <Undo2 className="w-4 h-4" />
+                        <span>Restaurar original da IA</span>
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         ) : (
         <div
@@ -3636,7 +4066,7 @@ export default function ReportPreviewModal({
                 href={docxUrlLive}
                 target="_blank"
                 rel="noreferrer"
-                onClick={() => onToast && onToast('Arquivo Word (.docx) baixado com sucesso!')}
+                onClick={handleBaixarWord}
                 className={`px-3.5 py-2 rounded-xl text-xs font-extrabold border flex items-center gap-1.5 transition ${
                   darkMode
                     ? 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
@@ -3651,8 +4081,9 @@ export default function ReportPreviewModal({
             {shareDocId && (
               <button
                 type="button"
-                onClick={() => setShareModalOpen(true)}
-                className={`px-3.5 py-2 rounded-xl text-xs font-extrabold border flex items-center gap-1.5 transition ${
+                disabled={isRecompiling}
+                onClick={handleAbrirCompartilhamento}
+                className={`px-3.5 py-2 rounded-xl text-xs font-extrabold border flex items-center gap-1.5 transition disabled:opacity-50 ${
                   darkMode
                     ? 'border-[#00D296]/40 bg-[#00D296]/10 text-[#00D296] hover:bg-[#00D296]/20'
                     : 'border-teal-300 bg-teal-50 text-[#0D5C56] hover:bg-teal-100'
@@ -3668,11 +4099,11 @@ export default function ReportPreviewModal({
                 href={pdfUrlLive}
                 target="_blank"
                 rel="noreferrer"
-                onClick={() => onToast && onToast('PDF baixado com sucesso!')}
+                onClick={handleBaixarPdf}
                 className="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-[#00D296] text-[#062E2B] flex items-center gap-1.5 hover:brightness-110 shadow-xs"
               >
                 <Download className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Baixar</span> PDF
+                <span className="hidden sm:inline">{isRecompiling ? 'Gerando' : 'Baixar'}</span> PDF
               </a>
             )}
           </div>

@@ -67,9 +67,10 @@ function normalizarTemplateVisual(bruto = {}) {
 /**
  * Renderiza o cabeçalho do laudo conforme o tipo configurado no perfil
  */
-function renderizarCabecalho(template, clinicaNome, logoBase64, logoMime) {
-  const logoHtml = logoBase64
-    ? `<img src="data:${logoMime};base64,${logoBase64}" class="logo-img" alt="${clinicaNome}">`
+function renderizarCabecalho(template, clinicaNome, logoBase64, logoMime, logoSrcOverride = '') {
+  const logoSrc = logoSrcOverride || (logoBase64 ? `data:${logoMime};base64,${logoBase64}` : '');
+  const logoHtml = logoSrc
+    ? `<img src="${logoSrc}" class="logo-img" alt="${clinicaNome}">`
     : `
       <div class="logo-tipografico" style="border: 2px solid ${template.corPrimaria}; color: ${template.corPrimaria};">
         <span class="monograma">${(clinicaNome || 'VET').substring(0, 2).toUpperCase()}</span>
@@ -95,7 +96,7 @@ function renderizarCabecalho(template, clinicaNome, logoBase64, logoMime) {
       return `
         <div class="header header-banner" style="background: ${template.corPrimaria}; color: white; padding: 10px 14px; border-radius: 6px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
           <div style="display: flex; align-items: center; gap: 10px;">
-            ${logoBase64 ? `<img src="data:${logoMime};base64,${logoBase64}" style="max-height: 48px; object-fit: contain; background: white; padding: 2px; border-radius: 4px;" alt="${clinicaNome}">` : ''}
+            ${logoSrc ? `<img src="${logoSrc}" style="max-height: 48px; object-fit: contain; background: white; padding: 2px; border-radius: 4px;" alt="${clinicaNome}">` : ''}
             <div>
               <h2 style="font-size: 15pt; font-weight: 900; margin: 0; color: white;">${clinicaNome}</h2>
               ${template.rodapeContato ? `<p style="font-size: 8pt; margin: 2px 0 0 0; opacity: 0.9;">${template.rodapeContato}</p>` : ''}
@@ -753,8 +754,11 @@ function construirHtmlLaudo(dadosPaciente, laudoArray, imagensPaths = [], opcoes
   const crmvMedico = opcoes.crmvMedico || perfilLaudo?.crmvDetectado || usuario.crmv || '';
 
   // Logotipo: Se o usuário tem perfil customizado e NÃO tem logoUrl própria, NÃO usa o logo UPA PET!
+  const resolverImgWeb = typeof opcoes.resolverImagemSrc === 'function' ? opcoes.resolverImagemSrc : null;
+  const modoPreviewWeb = Boolean(opcoes.modoPreviewWeb);
   let logoBase64 = '';
   let logoMime = 'image/png';
+  let logoSrcOverride = '';
 
   const logoCandidato = resolverCaminhoArquivo(usuario.logoUrl) ||
     resolverCaminhoArquivo(perfilLaudo?.templateVisual?.headerLogoUrl) ||
@@ -763,8 +767,13 @@ function construirHtmlLaudo(dadosPaciente, laudoArray, imagensPaths = [], opcoes
     null;
 
   if (logoCandidato && fs.existsSync(logoCandidato)) {
-    logoBase64 = fs.readFileSync(logoCandidato).toString('base64');
-    logoMime = path.extname(logoCandidato).toLowerCase() === '.png' ? 'image/png' : 'image/jpeg';
+    const srcWeb = resolverImgWeb ? resolverImgWeb(logoCandidato, 'logo') : '';
+    if (srcWeb) {
+      logoSrcOverride = srcWeb;
+    } else {
+      logoBase64 = fs.readFileSync(logoCandidato).toString('base64');
+      logoMime = path.extname(logoCandidato).toLowerCase() === '.png' ? 'image/png' : 'image/jpeg';
+    }
   } else if (!perfilLaudo || !perfilLaudo.ativo) {
     // Apenas se NÃO houver perfil customizado usa o logo padrão UPA PET oficial
     const assetsDir = path.join(__dirname, 'assets');
@@ -772,28 +781,39 @@ function construirHtmlLaudo(dadosPaciente, laudoArray, imagensPaths = [], opcoes
     const logoSec = path.join(assetsDir, 'logo_upa_pet.jpg');
     const caminhoOficial = fs.existsSync(logoOficial) ? logoOficial : (fs.existsSync(logoSec) ? logoSec : null);
     if (caminhoOficial) {
-      logoBase64 = fs.readFileSync(caminhoOficial).toString('base64');
-      logoMime = path.extname(caminhoOficial).toLowerCase() === '.png' ? 'image/png' : 'image/jpeg';
+      const srcWeb = resolverImgWeb ? resolverImgWeb(caminhoOficial, 'logo') : '';
+      if (srcWeb) {
+        logoSrcOverride = srcWeb;
+      } else {
+        logoBase64 = fs.readFileSync(caminhoOficial).toString('base64');
+        logoMime = path.extname(caminhoOficial).toLowerCase() === '.png' ? 'image/png' : 'image/jpeg';
+      }
     }
   }
 
   // Assinatura
   let assinaturaImgHtml = '';
+  const mostrarAssinaturaImagem = template.mostrarAssinaturaImagem !== false;
   const assinaturaCandidato = resolverCaminhoArquivo(usuario.assinaturaUrl) ||
     resolverCaminhoArquivo(perfilLaudo?.templateVisual?.assinaturaUrl) ||
     resolverCaminhoArquivo(template?.assinaturaUrl) ||
     null;
 
-  if (assinaturaCandidato && fs.existsSync(assinaturaCandidato)) {
-    const assExt = path.extname(assinaturaCandidato).toLowerCase() === '.png' ? 'image/png' : 'image/jpeg';
-    const assBase64 = fs.readFileSync(assinaturaCandidato).toString('base64');
-    assinaturaImgHtml = `<img src="data:${assExt};base64,${assBase64}" style="max-height: 44px; display: inline-block; margin-bottom: 2px;" alt="Assinatura"><br>`;
+  if (mostrarAssinaturaImagem && assinaturaCandidato && fs.existsSync(assinaturaCandidato)) {
+    const srcAssWeb = resolverImgWeb ? resolverImgWeb(assinaturaCandidato, 'assinatura') : '';
+    if (srcAssWeb) {
+      assinaturaImgHtml = `<img src="${srcAssWeb}" style="max-height: 44px; display: inline-block; margin-bottom: 2px;" alt="Assinatura"><br>`;
+    } else {
+      const assExt = path.extname(assinaturaCandidato).toLowerCase() === '.png' ? 'image/png' : 'image/jpeg';
+      const assBase64 = fs.readFileSync(assinaturaCandidato).toString('base64');
+      assinaturaImgHtml = `<img src="data:${assExt};base64,${assBase64}" style="max-height: 44px; display: inline-block; margin-bottom: 2px;" alt="Assinatura"><br>`;
+    }
   }
 
   const autoFit = calcularAutoFitLaudoTextual(laudoArray, template, opcoes);
   const laudoProcessado = autoFit.laudoAjustado;
 
-  const cabecalhoHtml = renderizarCabecalho(template, clinicaNome, logoBase64, logoMime);
+  const cabecalhoHtml = renderizarCabecalho(template, clinicaNome, logoBase64, logoMime, logoSrcOverride);
   const dadosPacienteHtml = renderizarDadosPaciente(template, dadosPaciente);
   const tituloHtml = renderizarTitulo(template);
   const { corpoHtml, conclusaoHtml } = renderizarAchadosOrgaos(template, laudoProcessado, autoFit);
@@ -802,7 +822,27 @@ function construirHtmlLaudo(dadosPaciente, laudoArray, imagensPaths = [], opcoes
   // Paginação equilibrada de imagens (máximo 8 por folha sem páginas com 1 foto órfã)
   const paginasImagens = distribuirFotosEquilibradas(imagensPaths, 8);
 
-  return `<!DOCTYPE html>
+  const previewCssExtra = modoPreviewWeb ? `
+    html, body {
+      background: transparent !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      padding: 16px 0 24px 0 !important;
+    }
+    .page-container {
+      margin: 0 !important;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42) !important;
+      flex-shrink: 0;
+    }
+  ` : '';
+
+  const htmlFinal = `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
@@ -910,16 +950,17 @@ function construirHtmlLaudo(dadosPaciente, laudoArray, imagensPaths = [], opcoes
       max-height: 100%;
       object-fit: contain;
     }
+    ${previewCssExtra}
   </style>
 </head>
 <body>
   <!-- FOLHA 1: LAUDO DESCRITIVO E CONCLUSÃO -->
-  <div class="page-container">
+  <div class="page-container" data-vetaro-page="1">
     <div>
       ${cabecalhoHtml}
       ${dadosPacienteHtml}
       ${tituloHtml}
-      <div class="content-body" contenteditable="true" spellcheck="false">
+      <div class="content-body"${modoPreviewWeb ? '' : ' contenteditable="true" spellcheck="false"'}>
         ${corpoHtml}
         ${conclusaoHtml}
       </div>
@@ -930,16 +971,18 @@ function construirHtmlLaudo(dadosPaciente, laudoArray, imagensPaths = [], opcoes
   </div>
 
   <!-- FOLHAS SEGUINTES: PRANCHAS DE IMAGENS DO EXAME -->
-  ${paginasImagens.map((fotos) => `
-    <div class="page-container">
+  ${paginasImagens.map((fotos, idxPag) => `
+    <div class="page-container" data-vetaro-page="${idxPag + 2}">
       <div>
         ${cabecalhoHtml}
         <div class="image-grid">
-          ${fotos.map(foto => `
+          ${fotos.map(foto => {
+            const fotoSrc = resolverImgWeb ? (resolverImgWeb(foto, 'exame') || foto) : foto;
+            return `
             <div class="img-card">
-              <img src="${foto}" alt="Imagem Ultrassonográfica">
-            </div>
-          `).join('')}
+              <img src="${fotoSrc}" alt="Imagem Ultrassonográfica">
+            </div>`;
+          }).join('')}
         </div>
       </div>
       <div>
@@ -951,6 +994,10 @@ function construirHtmlLaudo(dadosPaciente, laudoArray, imagensPaths = [], opcoes
   `).join('')}
 </body>
 </html>`;
+
+  return modoPreviewWeb
+    ? htmlFinal.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
+    : htmlFinal;
 }
 
 module.exports = {

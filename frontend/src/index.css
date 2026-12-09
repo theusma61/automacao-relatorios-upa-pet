@@ -15,3 +15,32 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* Scrollbar discreta e harmonizada com dark/light mode no Vetaro Studio */
+.vetaro-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+}
+.dark .vetaro-scrollbar {
+  scrollbar-color: rgba(100, 116, 139, 0.38) transparent;
+}
+.vetaro-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.vetaro-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.vetaro-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 9999px;
+}
+.vetaro-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.6);
+}
+.dark .vetaro-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.38);
+}
+.dark .vetaro-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 210, 150, 0.55);
+}

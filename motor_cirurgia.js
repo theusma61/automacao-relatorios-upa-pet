@@ -816,13 +816,23 @@ async function gerarDocxCirurgico(dadosPaciente, dadosCirurgia, caminhoSaidaDocx
   return caminhoSaidaDocx;
 }
 
-async function gerarPdfCirurgico(dadosPaciente, dadosCirurgia, caminhoSaidaPdf, imagens = [], opcoes = {}) {
+function resolverSrcImagemCirurgia(caminhoOuUrl, tipo, opcoes = {}) {
+  if (!caminhoOuUrl) return '';
+  if (typeof opcoes?.resolverImagemSrc === 'function') {
+    const resolved = opcoes.resolverImagemSrc(caminhoOuUrl, tipo);
+    if (resolved) return resolved;
+  }
+  return lerImagemFileUrl(caminhoOuUrl);
+}
+
+function gerarHtmlCirurgico(dadosPaciente, dadosCirurgia, imagens = [], opcoes = {}) {
   const ctx = resolverContextoCirurgico(opcoes);
   const ev = ctx.estiloVisualCirurgico;
   const legendasFotos = opcoes.legendasFotos || dadosCirurgia?.legendasFotos || [];
+  const modoPreviewWeb = Boolean(opcoes.modoPreviewWeb);
 
   const logoSrc = (ev.tipoCabecalho !== 'sem-logo-tipografico')
-    ? lerImagemDataUri(ctx.logoPath)
+    ? resolverSrcImagemCirurgia(ctx.logoPath, 'logo', opcoes)
     : '';
 
   const textoTotal = (dadosCirurgia.descricaoProcedimento || '') + (dadosCirurgia.evolucaoConsideracoes || '');
@@ -843,7 +853,7 @@ async function gerarPdfCirurgico(dadosPaciente, dadosCirurgia, caminhoSaidaPdf, 
   const marginAssinatura = ehTextoMuitoLongo ? '14px' : '22px';
   const assinaturaMaxHeight = ehTextoMuitoLongo ? '50px' : '65px';
 
-  const assinaturaSrc = ev.mostrarAssinaturaImagem ? lerImagemDataUri(ctx.assinaturaPath) : '';
+  const assinaturaSrc = ev.mostrarAssinaturaImagem ? resolverSrcImagemCirurgia(ctx.assinaturaPath, 'assinatura', opcoes) : '';
   const assinaturaHtml = assinaturaSrc
     ? `<img src="${assinaturaSrc}" class="assinatura-img" alt="Assinatura" />`
     : '';
@@ -964,10 +974,14 @@ async function gerarPdfCirurgico(dadosPaciente, dadosCirurgia, caminhoSaidaPdf, 
   };
 
   let anexoImagensHtml = '';
-  const imagensValidasPdf = (imagens || []).filter(img => fs.existsSync(img));
+  const imagensValidasPdf = (imagens || []).filter((img) => {
+    if (!img || typeof img !== 'string') return false;
+    if (modoPreviewWeb && (/^(data:|https?:\/\/|\/)/.test(img))) return true;
+    return fs.existsSync(img);
+  });
   if (imagensValidasPdf.length > 0) {
     const cardsHtml = imagensValidasPdf.map((imgCaminho, idx) => {
-      const imgSrc = lerImagemFileUrl(imgCaminho);
+      const imgSrc = resolverSrcImagemCirurgia(imgCaminho, 'foto', opcoes);
       const ehUnica = imagensValidasPdf.length === 1;
       const legendaTexto = resolverLegendaFoto(idx, legendasFotos, ev.legendaPadraoFoto);
 
@@ -982,7 +996,7 @@ async function gerarPdfCirurgico(dadosPaciente, dadosCirurgia, caminhoSaidaPdf, 
     }).join('\n');
 
     anexoImagensHtml = `
-      <div class="pagina-anexo">
+      <div class="${modoPreviewWeb ? 'preview-a4-sheet preview-a4-anexo' : 'pagina-anexo'}"${modoPreviewWeb ? ' data-vetaro-page="2"' : ''}>
         ${renderCabecalhoHtml(true)}
 
         <div class="titulo-anexo">${escaparHtml(ev.tituloRegistroFotografico)}</div>
@@ -1292,9 +1306,41 @@ async function gerarPdfCirurgico(dadosPaciente, dadosCirurgia, caminhoSaidaPdf, 
       color: #555;
       font-style: italic;
     }
+    ${modoPreviewWeb ? `
+    html, body {
+      background: transparent !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      padding: 16px 0 24px 0 !important;
+    }
+    .preview-a4-sheet {
+      width: 210mm;
+      min-height: 297mm;
+      padding: ${margemTop} ${margemRight} ${margemBottom} ${margemLeft};
+      background: #fff;
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent calc(297mm - 1px),
+        rgba(148, 163, 184, 0.45) calc(297mm - 1px),
+        rgba(148, 163, 184, 0.45) 297mm
+      );
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+      position: relative;
+      flex-shrink: 0;
+      box-sizing: border-box;
+    }
+    ` : ''}
   </style>
 </head>
 <body>
+  ${modoPreviewWeb ? '<div class="preview-a4-sheet" data-vetaro-page="1">' : ''}
   ${renderCabecalhoHtml(false)}
 
   <div class="titulo-relatorio">${escaparHtml(ev.tituloDocumento)}</div>
@@ -1339,10 +1385,21 @@ async function gerarPdfCirurgico(dadosPaciente, dadosCirurgia, caminhoSaidaPdf, 
       ` : ''}
     </div>
   ` : ''}
+  ${modoPreviewWeb ? '</div>' : ''}
 
   ${anexoImagensHtml}
 </body>
 </html>`;
+
+  const htmlFinal = modoPreviewWeb
+    ? html.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
+    : html;
+
+  return { html: htmlFinal, contexto: ctx };
+}
+
+async function gerarPdfCirurgico(dadosPaciente, dadosCirurgia, caminhoSaidaPdf, imagens = [], opcoes = {}) {
+  const { html } = gerarHtmlCirurgico(dadosPaciente, dadosCirurgia, imagens, opcoes);
 
   const htmlTempPath = path.join(os.tmpdir(), `relatorio_cirurgico_temp_${Date.now()}_${Math.random().toString(36).substring(7)}.html`);
   fs.writeFileSync(htmlTempPath, html, 'utf8');
@@ -1409,6 +1466,7 @@ module.exports = {
   resolverOrdemSecoesCirurgia,
   resolverLegendaFoto,
   gerarDocxCirurgico,
+  gerarHtmlCirurgico,
   gerarPdfCirurgico,
   gerarDocumentosCirurgicos
 };

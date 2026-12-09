@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { api } from '../services/api';
 import DicionarioTemplatesPanel from './DicionarioTemplatesPanel';
+import LiveA4HtmlPreview from './LiveA4HtmlPreview';
 
 const FONTES_DISPONIVEIS = [
   'Calibri, sans-serif',
@@ -69,8 +70,9 @@ export default function EstiloLaudoTab({
   const [modoSplitPdf, setModoSplitPdf] = useState(() =>
     typeof window !== 'undefined' && window.innerWidth >= 1024
   );
-  const [pdfPreviewUrl, setPdfPreviewUrl] = useState('');
+  const [previewHtml, setPreviewHtml] = useState('');
   const [gerandoPdfPreview, setGerandoPdfPreview] = useState(false);
+  const [gerandoPdfTeste, setGerandoPdfTeste] = useState(false);
   const [erroPdfPreview, setErroPdfPreview] = useState('');
   const previewAbortRef = useRef(0);
   const previewControllerRef = useRef(null);
@@ -146,7 +148,8 @@ export default function EstiloLaudoTab({
     carregarPerfil();
   }, []);
 
-  const gerarPreviewPdfAoVivo = async (perfilAtual) => {
+  // Pré-visualização A4 ao vivo em HTML leve (zero Puppeteer — atualiza em ~180ms sem pesar VPS)
+  const gerarPreviewHtmlAoVivo = async (perfilAtual) => {
     const alvo = perfilAtual || perfilEditando;
     if (!alvo) return;
     const reqId = ++previewAbortRef.current;
@@ -158,7 +161,7 @@ export default function EstiloLaudoTab({
     setGerandoPdfPreview(true);
     setErroPdfPreview('');
     try {
-      const blob = await api.previewPadraoLaudo({
+      const html = await api.previewPadraoLaudoHtml({
         nomeDetectado: alvo.nomeDetectado,
         crmvDetectado: alvo.crmvDetectado,
         clinicaDetectada: alvo.clinicaDetectada,
@@ -168,17 +171,11 @@ export default function EstiloLaudoTab({
         estiloConclusao: alvo.estiloConclusao
       }, { signal: controller.signal });
       if (reqId !== previewAbortRef.current) return;
-      const novaUrl = URL.createObjectURL(blob);
-      setPdfPreviewUrl((antiga) => {
-        if (antiga) {
-          setTimeout(() => URL.revokeObjectURL(antiga), 2000);
-        }
-        return novaUrl;
-      });
+      setPreviewHtml(html);
     } catch (err) {
       if (err?.name === 'AbortError') return;
       if (reqId === previewAbortRef.current) {
-        setErroPdfPreview(err.message || 'Falha ao gerar pré-visualização PDF.');
+        setErroPdfPreview(err.message || 'Falha ao gerar pré-visualização A4.');
       }
     } finally {
       if (reqId === previewAbortRef.current) {
@@ -187,12 +184,43 @@ export default function EstiloLaudoTab({
     }
   };
 
+  // Compilação PDF binária sob demanda (somente quando o usuário clicar em "Testar PDF")
+  const handleTestarPdfReal = async () => {
+    if (!perfilEditando || gerandoPdfTeste) return;
+    setGerandoPdfTeste(true);
+    const novaAba = window.open('about:blank', '_blank', 'noopener,noreferrer');
+    try {
+      const blob = await api.previewPadraoLaudo({
+        nomeDetectado: perfilEditando.nomeDetectado,
+        crmvDetectado: perfilEditando.crmvDetectado,
+        clinicaDetectada: perfilEditando.clinicaDetectada,
+        templateVisual: perfilEditando.templateVisual,
+        ordemOrgaos: perfilEditando.ordemOrgaos,
+        frasesNormalidade: perfilEditando.frasesNormalidade,
+        estiloConclusao: perfilEditando.estiloConclusao
+      });
+      const url = URL.createObjectURL(blob);
+      if (novaAba) {
+        novaAba.location.href = url;
+      } else {
+        window.open(url, '_blank', 'noopener,noreferrer');
+      }
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (err) {
+      if (novaAba) novaAba.close();
+      if (onToast) onToast('Erro ao gerar PDF de teste: ' + err.message, 'error');
+    } finally {
+      setGerandoPdfTeste(false);
+    }
+  };
+
   useEffect(() => {
-    if (!perfilEditando) return;
-    if (!modoSplitPdf && abaVisualAtiva !== 'preview') return;
+    if (!perfilEditando) return undefined;
+    if (!modoSplitPdf && abaVisualAtiva !== 'preview') return undefined;
+    const delayMs = previewHtml ? 180 : 0;
     const timer = setTimeout(() => {
-      gerarPreviewPdfAoVivo(perfilEditando);
-    }, 1000);
+      gerarPreviewHtmlAoVivo(perfilEditando);
+    }, delayMs);
     return () => clearTimeout(timer);
   }, [perfilEditando, modoSplitPdf, abaVisualAtiva]);
 
@@ -201,10 +229,6 @@ export default function EstiloLaudoTab({
       if (previewControllerRef.current) {
         previewControllerRef.current.abort();
       }
-      setPdfPreviewUrl((antiga) => {
-        if (antiga) URL.revokeObjectURL(antiga);
-        return '';
-      });
     };
   }, []);
 
@@ -1650,7 +1674,7 @@ export default function EstiloLaudoTab({
             )}
             </div>
 
-            {/* PAINEL LATERAL OU ABA DE PDF REAL AO VIVO */}
+            {/* PAINEL LATERAL OU ABA DE PREVIEW A4 AO VIVO (HTML LEVE — ZERO PUPPETEER) */}
             {(modoSplitPdf || abaVisualAtiva === 'preview') && (
               <div
                 className={`${modoSplitPdf ? 'lg:col-span-6 lg:sticky lg:top-4' : 'mt-4'} rounded-2xl border overflow-hidden flex flex-col ${
@@ -1666,43 +1690,41 @@ export default function EstiloLaudoTab({
                   <div className="flex items-center gap-2 min-w-0">
                     <FileText className="w-4 h-4 text-[#00D296] shrink-0" />
                     <span className="text-xs font-extrabold truncate">
-                      Pré-visualização Real em PDF (Seu Padrão)
+                      Pré-visualização A4 ao Vivo (Seu Padrão)
                     </span>
                     {gerandoPdfPreview && (
-                      <span className="text-[10px] font-bold text-[#00D296] animate-pulse">
+                      <span className="text-[10px] font-bold text-[#00D296] animate-pulse shrink-0">
                         Atualizando...
                       </span>
                     )}
                   </div>
-                  <button
-                    type="button"
-                    disabled={gerandoPdfPreview}
-                    onClick={() => gerarPreviewPdfAoVivo(perfilEditando)}
-                    className="px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 hover:border-[#00D296] text-slate-300 hover:text-white transition inline-flex items-center gap-1 disabled:opacity-50"
-                  >
-                    <RefreshCw className={`w-3 h-3 ${gerandoPdfPreview ? 'animate-spin' : ''}`} />
-                    <span>Atualizar PDF</span>
-                  </button>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      disabled={gerandoPdfTeste}
+                      onClick={handleTestarPdfReal}
+                      title="Compilar um PDF de teste real em nova aba"
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition inline-flex items-center gap-1 disabled:opacity-50 ${
+                        darkMode
+                          ? 'border-slate-700 hover:border-[#00D296] text-slate-300 hover:text-white'
+                          : 'border-slate-300 hover:border-[#0D5C56] text-slate-700 hover:text-slate-900'
+                      }`}
+                    >
+                      <RefreshCw className={`w-3 h-3 ${gerandoPdfTeste ? 'animate-spin' : ''}`} />
+                      <span>{gerandoPdfTeste ? 'Gerando...' : 'Testar PDF ↗'}</span>
+                    </button>
+                  </div>
                 </div>
-                <div className="flex-1 relative bg-slate-900">
-                  {erroPdfPreview ? (
-                    <div className="h-full flex flex-col items-center justify-center p-6 text-center text-rose-400 text-xs gap-2">
-                      <p className="font-bold">Não foi possível gerar o PDF de pré-visualização.</p>
-                      <p className="text-slate-400">{erroPdfPreview}</p>
-                    </div>
-                  ) : pdfPreviewUrl ? (
-                    <iframe
-                      key={pdfPreviewUrl}
-                      title="Pré-visualização PDF do Padrão de Laudo"
-                      src={`${pdfPreviewUrl}#toolbar=0&navpanes=0&view=FitH`}
-                      className="w-full h-full border-0 block"
-                    />
-                  ) : (
-                    <div className="h-full flex flex-col items-center justify-center p-6 text-center text-slate-400 text-xs gap-2">
-                      <RefreshCw className="w-6 h-6 animate-spin text-[#00D296]" />
-                      <p className="font-bold">Gerando pré-visualização real do seu PDF...</p>
-                    </div>
-                  )}
+                <div className="flex-1 min-h-0 relative bg-slate-900">
+                  <LiveA4HtmlPreview
+                    html={previewHtml}
+                    loading={gerandoPdfPreview}
+                    error={erroPdfPreview}
+                    onRetry={() => gerarPreviewHtmlAoVivo(perfilEditando)}
+                    darkMode={darkMode}
+                    title="Pré-visualização A4 do Padrão de Laudo"
+                    emptyMessage="Montando pré-visualização A4 do seu padrão..."
+                  />
                 </div>
               </div>
             )}

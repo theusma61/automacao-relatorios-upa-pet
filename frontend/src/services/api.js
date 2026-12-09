@@ -29,6 +29,22 @@ async function requestBlob(url, options = {}) {
   return await res.blob();
 }
 
+async function requestText(url, options = {}) {
+  const res = await fetch(url, {
+    credentials: 'include',
+    ...options
+  });
+  if (!res.ok) {
+    let msg = `Erro HTTP ${res.status}`;
+    try {
+      const data = await res.json();
+      if (data?.error) msg = data.error;
+    } catch (_) {}
+    throw new Error(msg);
+  }
+  return await res.text();
+}
+
 export const api = {
   // Autenticação e Sessão
   getAuthConfig: () => requestJson('/api/auth/config'),
@@ -285,6 +301,36 @@ export const api = {
     }),
   recompilarCirurgia: (payload, { signal } = {}) =>
     requestJson('/api/cirurgia/recompilar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal
+    }),
+
+  // Pré-visualização HTML A4 em tempo real (zero Puppeteer / zero DOCX — ideal para VPS 4 GB)
+  previewUltrassomHtml: (payload, { signal } = {}) =>
+    requestText('/api/ultrassom/preview-html', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal
+    }),
+  previewCirurgiaHtml: (payload, { signal } = {}) =>
+    requestText('/api/cirurgia/preview-html', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal
+    }),
+  previewPadraoLaudoHtml: (payload, { signal } = {}) =>
+    requestText('/api/laudos/preview-padrao-html', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal
+    }),
+  previewPadraoCirurgiaHtml: (payload, { signal } = {}) =>
+    requestText('/api/cirurgia/preview-padrao-html', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
