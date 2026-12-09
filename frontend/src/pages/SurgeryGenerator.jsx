@@ -924,27 +924,27 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
             darkMode ? 'border-slate-800/80' : 'border-slate-100'
           }`}
         >
-          {/* Segmented Control Minimalista */}
+          {/* Segmented Control (padrão Vetaro Studio em Dark e Light Mode) */}
           <div
-            className={`inline-flex p-1 rounded-xl border ${
+            className={`inline-flex items-center gap-1 p-1 rounded-xl border ${
               isMobileLayout ? 'w-full grid grid-cols-2' : ''
             } ${
               darkMode
                 ? 'bg-[#0A141D] border-slate-800'
-                : 'bg-slate-100 border-slate-200/70'
+                : 'bg-slate-100 border-slate-200'
             }`}
           >
             <button
               type="button"
               onClick={() => updateTabById(activeTab.id, { inputMode: 'text' })}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-extrabold flex items-center justify-center gap-1.5 transition ${
                 activeTab.inputMode === 'text'
                   ? darkMode
-                    ? 'bg-[#0F1C26] text-[#00D296] shadow-xs'
-                    : 'bg-white text-[#0D5C56] shadow-xs'
+                    ? 'bg-[#00D296] text-[#062E2B] shadow-xs'
+                    : 'bg-[#0D5C56] text-white shadow-xs'
                   : darkMode
-                  ? 'text-slate-400 hover:text-slate-200'
-                  : 'text-slate-500 hover:text-slate-800'
+                  ? 'text-slate-400 hover:text-white'
+                  : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               <AlignLeft className="w-3.5 h-3.5" />
@@ -953,14 +953,14 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
             <button
               type="button"
               onClick={() => updateTabById(activeTab.id, { inputMode: 'file' })}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-extrabold flex items-center justify-center gap-1.5 transition ${
                 activeTab.inputMode === 'file'
                   ? darkMode
-                    ? 'bg-[#0F1C26] text-[#00D296] shadow-xs'
-                    : 'bg-white text-[#0D5C56] shadow-xs'
+                    ? 'bg-[#00D296] text-[#062E2B] shadow-xs'
+                    : 'bg-[#0D5C56] text-white shadow-xs'
                   : darkMode
-                  ? 'text-slate-400 hover:text-slate-200'
-                  : 'text-slate-500 hover:text-slate-800'
+                  ? 'text-slate-400 hover:text-white'
+                  : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               <Paperclip className="w-3.5 h-3.5" />
