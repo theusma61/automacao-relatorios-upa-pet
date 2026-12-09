@@ -581,8 +581,8 @@ export default function EstiloLaudoTab({
           <p className="text-xs sm:text-sm font-extrabold">
             Clique para selecionar ou arraste até 10 laudos em PDF aqui
           </p>
-          <p className="text-[11px] text-slate-400 max-w-md">
-            Arquivos suportados: <strong className="text-slate-300">.pdf</strong> (máx. 15MB por arquivo). A IA reconhecerá o layout, logotipo, margens, cores, cabeçalhos de órgãos e notas legais.
+          <p className={`text-[11px] max-w-md ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+            Arquivos suportados: <strong className={darkMode ? 'text-slate-200' : 'text-slate-700'}>.pdf</strong> (máx. 15MB por arquivo). A IA reconhecerá o layout, logotipo, margens, cores, cabeçalhos de órgãos e notas legais.
           </p>
         </div>
 
@@ -655,25 +655,31 @@ export default function EstiloLaudoTab({
             }`}
           >
             {/* Abas internas de revisão */}
-            <div className="border-b pb-3 border-slate-700/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className={`border-b pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${darkMode ? 'border-slate-800' : 'border-slate-200'}`}>
               <div>
                 <h4 className="text-sm sm:text-base font-extrabold flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-[#00D296]" />
                   <span>Modelo de Laudo Personalizado Detectado</span>
                 </h4>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className={`text-xs mt-0.5 ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
                   Revise o formato visual e a estrutura clínica aprendida a partir dos seus PDFs.
                 </p>
               </div>
 
-              <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-800/40 border border-slate-700/40 self-start sm:self-auto">
+              <div
+                className={`flex items-center gap-1.5 p-1 rounded-xl border self-start sm:self-auto ${
+                  darkMode ? 'bg-[#0A141D] border-slate-800' : 'bg-slate-100 border-slate-200'
+                }`}
+              >
                 <button
                   type="button"
                   onClick={() => setAbaVisualAtiva('design')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition ${
                     abaVisualAtiva === 'design'
-                      ? 'bg-[#00D296] text-[#062E2B]'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-[#00D296] text-[#062E2B] shadow-xs'
+                      : darkMode
+                      ? 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
+                      : 'text-slate-600 hover:text-[#0A141D] hover:bg-white/80'
                   }`}
                 >
                   <Palette className="w-3.5 h-3.5" />
@@ -684,8 +690,10 @@ export default function EstiloLaudoTab({
                   onClick={() => setAbaVisualAtiva('clinico')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition ${
                     abaVisualAtiva === 'clinico'
-                      ? 'bg-[#00D296] text-[#062E2B]'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-[#00D296] text-[#062E2B] shadow-xs'
+                      : darkMode
+                      ? 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
+                      : 'text-slate-600 hover:text-[#0A141D] hover:bg-white/80'
                   }`}
                 >
                   <Layers className="w-3.5 h-3.5" />
@@ -699,8 +707,10 @@ export default function EstiloLaudoTab({
                   }}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition ${
                     abaVisualAtiva === 'preview' && !modoSplitPdf
-                      ? 'bg-[#00D296] text-[#062E2B]'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-[#00D296] text-[#062E2B] shadow-xs'
+                      : darkMode
+                      ? 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
+                      : 'text-slate-600 hover:text-[#0A141D] hover:bg-white/80'
                   }`}
                 >
                   <Eye className="w-3.5 h-3.5" />
@@ -716,8 +726,10 @@ export default function EstiloLaudoTab({
                   title="Editar ao lado do PDF real"
                   className={`hidden lg:flex px-3 py-1.5 rounded-lg text-xs font-bold items-center gap-1.5 transition ${
                     modoSplitPdf
-                      ? 'bg-[#00D296] text-[#062E2B]'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-[#00D296] text-[#062E2B] shadow-xs'
+                      : darkMode
+                      ? 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
+                      : 'text-slate-600 hover:text-[#0A141D] hover:bg-white/80'
                   }`}
                 >
                   <Columns className="w-3.5 h-3.5" />
@@ -784,7 +796,7 @@ export default function EstiloLaudoTab({
                 </div>
 
                 {/* DIAGRAMAÇÃO VISUAL ESPECÍFICA */}
-                <div className="space-y-4 pt-3 border-t border-slate-700/40">
+                <div className={`space-y-4 pt-3 border-t ${darkMode ? 'border-slate-800' : 'border-slate-200'}`}>
                   <h5 className="text-xs font-black uppercase text-[#00D296] tracking-wider flex items-center gap-1.5">
                     <Layout className="w-3.5 h-3.5" />
                     <span>Diagramação Visual do Documento</span>
@@ -954,7 +966,7 @@ export default function EstiloLaudoTab({
                 </div>
 
                 {/* CORES E TIPOGRAFIA */}
-                <div className="space-y-4 pt-3 border-t border-slate-700/40">
+                <div className={`space-y-4 pt-3 border-t ${darkMode ? 'border-slate-800' : 'border-slate-200'}`}>
                   <h5 className="text-xs font-black uppercase text-[#00D296] tracking-wider flex items-center gap-1.5">
                     <Palette className="w-3.5 h-3.5" />
                     <span>Identidade Visual, Cores & Tipografia</span>
@@ -1244,7 +1256,7 @@ export default function EstiloLaudoTab({
                         })}
                         className="rounded border-slate-600 accent-[#00D296]"
                       />
-                      <span className="text-slate-300">Exibir imagem da assinatura</span>
+                      <span className={darkMode ? 'text-slate-300' : 'text-slate-700'}>Exibir imagem da assinatura</span>
                     </label>
                     <label className="inline-flex items-center gap-2 text-xs font-bold cursor-pointer select-none">
                       <input
@@ -1256,7 +1268,7 @@ export default function EstiloLaudoTab({
                         })}
                         className="rounded border-slate-600 accent-[#00D296]"
                       />
-                      <span className="text-slate-300">Exibir nome e CRMV</span>
+                      <span className={darkMode ? 'text-slate-300' : 'text-slate-700'}>Exibir nome e CRMV</span>
                     </label>
                   </div>
 
@@ -1433,7 +1445,7 @@ export default function EstiloLaudoTab({
                 </div>
 
                 {/* Frases de normalidade */}
-                <div className="space-y-3 pt-3 border-t border-slate-700/40">
+                <div className={`space-y-3 pt-3 border-t ${darkMode ? 'border-slate-800' : 'border-slate-200'}`}>
                   <h5 className="text-xs font-black uppercase text-[#00D296] tracking-wider flex items-center gap-1.5">
                     <Type className="w-3.5 h-3.5" />
                     <span>Frases de Normalidade Habitualmente Usadas</span>
@@ -1715,7 +1727,7 @@ export default function EstiloLaudoTab({
                     </button>
                   </div>
                 </div>
-                <div className="flex-1 min-h-0 relative bg-slate-900">
+                <div className={`flex-1 min-h-0 relative ${darkMode ? 'bg-[#111c27]' : 'bg-slate-200/90'}`}>
                   <LiveA4HtmlPreview
                     html={previewHtml}
                     loading={gerandoPdfPreview}
@@ -1731,7 +1743,7 @@ export default function EstiloLaudoTab({
             </div>
 
             {/* BOTÕES DE AÇÃO: SALVAR OU DESCARTAR */}
-            <div className="border-t pt-4 border-slate-700/40 flex flex-col sm:flex-row items-center justify-end gap-3">
+            <div className={`border-t pt-4 flex flex-col sm:flex-row items-center justify-end gap-3 ${darkMode ? 'border-slate-800' : 'border-slate-200'}`}>
               <button
                 type="button"
                 onClick={() => setPerfilEditando(null)}

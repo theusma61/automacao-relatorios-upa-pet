@@ -115,7 +115,7 @@ export default function MeusPadroesPage({
         </div>
 
         {/* Faixa de Categorias Rápidas */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-5 pt-5 border-t border-slate-700/30">
+        <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-5 pt-5 border-t ${darkMode ? 'border-slate-800' : 'border-slate-200'}`}>
           {categorias.map((cat) => {
             const Icon = cat.icon;
             return (
