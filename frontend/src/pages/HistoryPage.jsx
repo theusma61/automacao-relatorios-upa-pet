@@ -210,22 +210,123 @@ export default function HistoryPage({
 
       if (reqId !== requestIdRef.current) return;
 
-      setItens(Array.isArray(res?.itens) ? res.itens : []);
-      setTotal(Number(res?.total || 0));
-      setTotalPages(Math.max(1, Number(res?.totalPages || 1)));
-      if (typeof res?.page === 'number' && res.page >= 1 && res.page !== page) {
-        setPage(res.page);
-      }
-      if (res?.resumo) {
-        setResumo(res.resumo);
-      } else {
-        setResumo({
-          total: Number(res?.total || 0),
+      let listaItens = [];
+      let totalCalc = 0;
+      let totalPagesCalc = 1;
+      let resumoCalc = null;
+
+      if (Array.isArray(res?.itens)) {
+        listaItens = res.itens;
+        totalCalc = Number(res?.total || 0);
+        totalPagesCalc = Math.max(1, Number(res?.totalPages || 1));
+        resumoCalc = res?.resumo || {
+          total: totalCalc,
           ultrassom: 0,
           cirurgia: 0,
           visualizados: 0
+        };
+      } else if (Array.isArray(res?.exames) || Array.isArray(res?.cirurgias)) {
+        // Fallback defensivo caso o backend ainda esteja reiniciando com o formato legado
+        const examesLegado = (Array.isArray(res?.exames) ? res.exames : []).map((ex) => {
+          const ts = ex.criadoEm ? new Date(ex.criadoEm).getTime() : 0;
+          return {
+            id: `ex-${ex.id}`,
+            dbId: ex.id,
+            jobId: typeof ex.pdfArquivo === 'string' ? ex.pdfArquivo.split('/')[2] || '' : '',
+            tipo: 'ultrassom',
+            type: 'ultrassom',
+            title: 'Laudo de Ultrassom',
+            pacienteNome: ex.pacienteNome || 'Paciente',
+            pacienteEspecie: ex.pacienteEspecie || 'Canina',
+            patient: `${ex.pacienteNome || 'Paciente'} (${ex.pacienteEspecie || 'Canina'})`,
+            tutor: ex.tutorNome || '',
+            tutorNome: ex.tutorNome || '',
+            procedimento: 'Ultrassonografia Abdominal',
+            diagnostico: '',
+            dataExame: ex.dataExame || '',
+            criadoEm: ex.criadoEm || null,
+            timestamp: Number.isNaN(ts) ? 0 : ts,
+            status: 'Concluído',
+            imagensQtd: Number(ex.imagensQtd || 0),
+            pdfUrl: ex.pdfArquivo || '',
+            docxUrl: ex.docxArquivo || '',
+            publicToken: ex.publicToken || '',
+            linkAtivo: ex.linkAtivo !== false,
+            visualizacoes: Number(ex.visualizacoes || 0),
+            clinicaNome: ex.clinicaParceira?.nome || 'Atendimento Próprio',
+            statusPagamento: ex.statusPagamento || 'PENDENTE',
+            paciente: {
+              nome: ex.pacienteNome || '',
+              especie: ex.pacienteEspecie || 'Canina',
+              sexo: ex.pacienteSexo || 'Macho',
+              idade: ex.pacienteIdade || '',
+              tutor: ex.tutorNome || '',
+              data: ex.dataExame || ''
+            }
+          };
         });
+        const cirurgiasLegado = (Array.isArray(res?.cirurgias) ? res.cirurgias : []).map((cir) => {
+          const ts = cir.criadoEm ? new Date(cir.criadoEm).getTime() : 0;
+          const tutor = cir.tutorNome || cir.dadosCirurgia?.tutor || '';
+          return {
+            id: `cir-${cir.id}`,
+            dbId: cir.id,
+            jobId: typeof cir.pdfArquivo === 'string' ? cir.pdfArquivo.split('/')[2] || '' : '',
+            tipo: 'cirurgia',
+            type: 'relatorio',
+            title: `Relatório Cirúrgico — ${cir.procedimento || 'Oficial'}`,
+            pacienteNome: cir.pacienteNome || 'Paciente',
+            pacienteEspecie: cir.pacienteEspecie || 'Canina',
+            patient: `${cir.pacienteNome || 'Paciente'}${cir.pacienteEspecie ? ` (${cir.pacienteEspecie})` : ''}`,
+            tutor,
+            tutorNome: tutor,
+            procedimento: cir.procedimento || 'Procedimento Cirúrgico',
+            diagnostico: cir.diagnostico || '',
+            criadoEm: cir.criadoEm || null,
+            timestamp: Number.isNaN(ts) ? 0 : ts,
+            status: 'Concluído',
+            pdfUrl: cir.pdfArquivo || '',
+            docxUrl: cir.docxArquivo || '',
+            publicToken: cir.publicToken || '',
+            linkAtivo: cir.linkAtivo !== false,
+            visualizacoes: Number(cir.visualizacoes || 0),
+            clinicaNome: cir.clinicaParceira?.nome || 'Atendimento Próprio',
+            statusPagamento: cir.statusPagamento || 'PENDENTE',
+            paciente: {
+              nome: cir.pacienteNome || '',
+              especie: cir.pacienteEspecie || 'Canina',
+              tutor
+            }
+          };
+        });
+        const combinados = [...examesLegado, ...cirurgiasLegado].sort(
+          (a, b) => (b.timestamp || 0) - (a.timestamp || 0)
+        );
+        listaItens = combinados.slice(0, limit);
+        totalCalc = combinados.length;
+        totalPagesCalc = Math.max(1, Math.ceil(totalCalc / limit));
+        resumoCalc = {
+          total: totalCalc,
+          ultrassom: examesLegado.length,
+          cirurgia: cirurgiasLegado.length,
+          visualizados: combinados.filter((i) => Number(i.visualizacoes || 0) > 0).length
+        };
       }
+
+      setItens(listaItens);
+      setTotal(totalCalc);
+      setTotalPages(totalPagesCalc);
+      if (typeof res?.page === 'number' && res.page >= 1 && res.page !== page) {
+        setPage(res.page);
+      }
+      setResumo(
+        resumoCalc || {
+          total: totalCalc,
+          ultrassom: 0,
+          cirurgia: 0,
+          visualizados: 0
+        }
+      );
     } catch (err) {
       if (reqId !== requestIdRef.current) return;
       setErro(err?.message || 'Não foi possível carregar o histórico.');

@@ -72,24 +72,31 @@ fi
 if [ -n "$PREV_COMMIT" ] && [ "$PREV_COMMIT" != "$NEW_COMMIT" ]; then
   if git diff --name-only "$PREV_COMMIT" "$NEW_COMMIT" | grep -E "^package(-lock)?\.json$" > /dev/null 2>&1; then
     echo "📦 3. Novas dependências detectadas no package.json. Instalando no container..."
-    docker compose exec -T app npm install --omit=dev --no-audit --no-fund || true
+    docker compose exec -T app npm install --omit=dev --no-audit --no-fund < /dev/null || true
   fi
 fi
 
 # 6. Valida frontend/dist no bind mount (./:/app) sem nunca apagar o build enviado via SCP
-echo "📦 4. Validando frontend/dist no container upa_app (bind mount ./:/app)..."
-if docker compose exec -T app test -f /app/frontend/dist/index.html; then
+echo "📦 4. Validando frontend/dist e backend (src/server.js) no container upa_app (bind mount ./:/app)..."
+if docker compose exec -T app test -f /app/src/server.js < /dev/null; then
+  echo "✅ /app/src/server.js presente no container."
+else
+  echo "❌ [ERRO] /app/src/server.js ausente no container! Abortando deploy."
+  exit 1
+fi
+
+if docker compose exec -T app test -f /app/frontend/dist/index.html < /dev/null; then
   echo "✅ frontend/dist/index.html já presente e atualizado (preservado)."
 else
   echo "⚠️ frontend/dist/index.html ausente. Compilando frontend dentro do container..."
-  docker compose exec -T app sh -c "cd /app/frontend && npm install --include=dev --no-audit --no-fund && npm run build && rm -rf node_modules"
+  docker compose exec -T app sh -c "cd /app/frontend && npm install --include=dev --no-audit --no-fund && npm run build && rm -rf node_modules" < /dev/null
 fi
 
 # 7. Gera Prisma Client e sincroniza schema do banco de dados (PostgreSQL)
 echo "🛡️ 5. Atualizando Prisma Client e schema do PostgreSQL..."
-docker compose exec -T app npx prisma generate || true
-docker compose exec -T app npx prisma migrate deploy || true
-docker compose exec -T app node scripts/ensure-schema.js || true
+docker compose exec -T app npx prisma generate < /dev/null
+docker compose exec -T app npx prisma migrate deploy < /dev/null || true
+docker compose exec -T app node scripts/ensure-schema.js < /dev/null || true
 
 # 8. Reinicia a aplicação Node.js e garante que o container upa_app realmente reiniciou
 echo "🔄 6. Reiniciando container upa_app..."
