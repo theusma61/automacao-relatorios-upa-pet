@@ -4787,10 +4787,9 @@ process.on('unhandledRejection', (reason) => {
   logger.error('unhandledRejection', { stack, message });
 });
 
-if (require.main === module) {
-  (async function bootServidor() {
-    try {
-      await executarSeed();
+async function bootServidor() {
+  try {
+    await executarSeed();
 
       try {
         if (process.env.NODE_ENV !== 'test') {
@@ -4889,7 +4888,10 @@ if (require.main === module) {
       logger.error('[boot] falha na inicialização', { stack: err.stack, message: err.message });
       process.exit(1);
     }
-  })();
 }
 
-module.exports = { app };
+if (require.main === module) {
+  bootServidor();
+}
+
+module.exports = { app, bootServidor };
