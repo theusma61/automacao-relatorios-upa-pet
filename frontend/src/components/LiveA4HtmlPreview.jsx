@@ -65,6 +65,7 @@ const LiveA4HtmlPreview = forwardRef(function LiveA4HtmlPreview(
   },
   ref
 ) {
+  const outerContainerRef = useRef(null);
   const scrollContainerRef = useRef(null);
   const shadowHostRef = useRef(null);
   const shadowRefs = useRef({ root: null, styleEl: null, bodyEl: null });
@@ -80,7 +81,7 @@ const LiveA4HtmlPreview = forwardRef(function LiveA4HtmlPreview(
   const [manualZoom, setManualZoom] = useState(1);
 
   const fitScale = containerWidth > 0
-    ? Math.min(1.12, Math.max(0.32, (containerWidth - 16) / PREVIEW_BASE_WIDTH))
+    ? Math.min(1.12, Math.max(0.32, (containerWidth - 28) / PREVIEW_BASE_WIDTH))
     : 0.72;
   const effectiveScale = zoomMode === 'fit' ? fitScale : manualZoom;
   const effectiveScaleRef = useRef(effectiveScale);
@@ -120,14 +121,17 @@ const LiveA4HtmlPreview = forwardRef(function LiveA4HtmlPreview(
     };
   }, []);
 
-  // Mede a largura disponível do container para ajustar a folha A4 automaticamente
+  // Mede a largura do container externo (sem scrollbar) para evitar loop infinito de ResizeObserver
+  // quando a barra de rolagem vertical aparece/desaparece no modo zoom "fit"
   useEffect(() => {
-    const el = scrollContainerRef.current;
+    const el = outerContainerRef.current;
     if (!el) return undefined;
 
     const updateWidth = () => {
-      const w = el.clientWidth;
-      if (w > 0) setContainerWidth(w);
+      const w = Math.round(el.clientWidth || 0);
+      if (w > 0) {
+        setContainerWidth((prev) => (Math.abs(prev - w) >= 2 ? w : prev));
+      }
     };
     updateWidth();
 
@@ -161,12 +165,14 @@ const LiveA4HtmlPreview = forwardRef(function LiveA4HtmlPreview(
       setPageCount(bodyEl.children.length > 0 ? 1 : 0);
     }
 
-    const h = Math.max(
-      bodyEl.scrollHeight || 0,
-      bodyEl.offsetHeight || 0,
-      DEFAULT_A4_HEIGHT
+    const nextHeight = Math.round(
+      Math.max(
+        bodyEl.scrollHeight || 0,
+        bodyEl.offsetHeight || 0,
+        DEFAULT_A4_HEIGHT
+      ) + 8
     );
-    setDocHeight(h + 8);
+    setDocHeight((prev) => (Math.abs(prev - nextHeight) >= 2 ? nextHeight : prev));
   }, []);
 
   // API imperativa para sincronizar navegação da coluna esquerda com a folha A4
@@ -372,6 +378,7 @@ const LiveA4HtmlPreview = forwardRef(function LiveA4HtmlPreview(
 
   return (
     <div
+      ref={outerContainerRef}
       className={`w-full h-full flex flex-col min-h-0 relative ${
         darkMode ? 'bg-[#111c27]' : 'bg-slate-200/90'
       }`}
@@ -473,6 +480,7 @@ const LiveA4HtmlPreview = forwardRef(function LiveA4HtmlPreview(
       <div
         ref={scrollContainerRef}
         className="flex-1 min-h-0 overflow-auto relative vetaro-scrollbar"
+        style={{ scrollbarGutter: 'stable' }}
       >
         {error && !html ? (
           <div className="h-full flex flex-col items-center justify-center p-6 text-center gap-2">
