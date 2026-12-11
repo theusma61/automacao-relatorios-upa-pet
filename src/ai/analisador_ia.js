@@ -221,6 +221,26 @@ function fileToGenerativePart(filePath, mimeType) {
   };
 }
 
+function formatarNomeProprioSeCaixaAlta(valor) {
+  const str = String(valor || '').trim();
+  if (!str) return '';
+  // Converte apenas quando o texto veio integralmente em CAIXA ALTA (padrão do cabeçalho Mindray)
+  if (!/[A-ZÀ-Ú]{2}/.test(str) || /[a-zà-ú]/.test(str)) {
+    return str;
+  }
+  const preposicoes = new Set(['de', 'da', 'do', 'dos', 'das', 'e']);
+  const siglasPreservar = new Set(['SRD', 'OSH', 'ORQ', 'II', 'III', 'IV']);
+  return str
+    .split(/\s+/)
+    .map((palavra, idx) => {
+      if (siglasPreservar.has(palavra)) return palavra;
+      const lower = palavra.toLowerCase();
+      if (idx > 0 && preposicoes.has(lower)) return lower;
+      return lower.charAt(0).toUpperCase() + lower.slice(1);
+    })
+    .join(' ');
+}
+
 function sanitizarDadosPaciente(paciente, nomeClinica = '') {
   if (!paciente || typeof paciente !== 'object') {
     return {
@@ -266,6 +286,9 @@ function sanitizarDadosPaciente(paciente, nomeClinica = '') {
     }
   }
 
+  nome = formatarNomeProprioSeCaixaAlta(nome);
+  tutor = formatarNomeProprioSeCaixaAlta(tutor);
+
   return {
     ...paciente,
     nome: nome || 'Não identificado',
@@ -288,14 +311,16 @@ function obterGuiaSemiologiaUltrassom() {
 
 1. BEXIGA:
    - Avalie a parede SEMPRE junto com o grau de repleção (bexiga pouco repleta tem parede fisiologicamente mais espessa/pregueada). Em repleção adequada: parede > 0,25 cm (cão) ou > 0,15 cm (gato) = paredes espessadas (informar se focal ou difusa; diagDif: "CISTITE").
+   - ATENÇÃO VISUAL SEM CALIPER: mesmo quando NÃO houver caliper na parede vesical, inspecione visualmente a espessura e a regularidade da margem interna/mucosa (especialmente quando houver sedimentúria moderada/acentuada). Se a parede parecer difusa ou focalmente espessada ou com margem interna irregular, relate esse achado em vez de assumir parede lisa/preservada.
    - Pontilhado/material ecogênico suspenso SEM sombra acústica (ou sigla "SED") -> descrever quantidade (discreta/moderada/acentuada); diagDif: "SEDIMENTÚRIA, CISTITE, PROCESSO INFLAMATÓRIO URINÁRIO".
    - Focos hiperecogênicos definidos COM sombra acústica distal ("UROLITOS"/"CALC") -> reportar TODAS as medidas dos calipers; diagDif: "UROLÍTIASE, CISTITE" (ou "SEDIMENTOS ASSOCIADOS A URÓLITOS URINÁRIOS").
    - Checar também pólipos/massas (trígono/ápice) e coágulos (ecogênicos sem sombra).
 
 2. RINS (RE e RD):
    - Extrair todas as medidas dos calipers. Atenção a siglas repetidas pelo operador (duas fotos "RE" com medidas diferentes = rim esquerdo e contralateral; nunca invente medidas).
-   - Gatilhos de alteração: contornos irregulares ou depressões corticais (infarto/fibrose), hiperecogenicidade cortical, perda da relação ou diferenciação córtico-medular, sinal da medular (anel medular hiperecogênico), cistos corticais, mineralização de divertículos, pielectasia/hidronefrose ou cálculos com sombra acústica.
-   - diagDif conforme achado: "NEFROPATIA CRÔNICA, NEFROTOXICIDADE, PROCESSO INFLAMATÓRIO / INFECCIOSO OU INFILTRATIVO" (perda de diferenciação/contornos irregulares); "NEFROPATIA AGUDA, PROCESSOS TÓXICOS, GLOMERULONEFRITE" (córtex hiperecogênico com diferenciação mantida); "NEFROLITÍASE, UROLÍTIASE"; "PIELECTASIA / HIDRONEFROSE, OBSTRUÇÃO URETERAL".
+   - DIFERENCIAÇÃO CÓRTICOMEDULAR E ASSIMETRIA (INSPEÇÃO VISUAL PRIORITÁRIA): em cães e gatos saudáveis, o limite entre córtex e medular (nitidamente mais hipoecoica) é bem demarcado. Se a junção córticomedular estiver borrada, apagada ou com transição difusa entre córtex e medular (ou se o córtex apresentar hiperecogenicidade difusa), marque "ALTERADO" ou "SUSPEITO" relatando perda/redução da diferenciação córticomedular. Observe também assimetria relevante entre RE e RD (ex.: diferença >= 0,5 cm em felinos ou >= 1,0 cm em caninos; referência habitual felina ~3,0–4,3 cm).
+   - Outros gatilhos: contornos irregulares ou depressões corticais (infarto/fibrose), sinal da medular (anel medular hiperecogênico), cistos corticais, mineralização de divertículos, pielectasia/hidronefrose ou cálculos com sombra acústica.
+   - diagDif conforme achado: "NEFROPATIA, PROCESSO INFLAMATÓRIO, ALTERAÇÕES DEGENERATIVAS" / "NEFROPATIA CRÔNICA, NEFROTOXICIDADE, PROCESSO INFLAMATÓRIO / INFECCIOSO OU INFILTRATIVO" (perda de diferenciação/contornos irregulares); "NEFROPATIA AGUDA, PROCESSOS TÓXICOS, GLOMERULONEFRITE" (córtex hiperecogênico com diferenciação mantida); "NEFROLITÍASE, UROLÍTIASE"; "PIELECTASIA / HIDRONEFROSE, OBSTRUÇÃO URETERAL".
 
 3. BAÇO:
    - Esplenomegalia é visual/topográfica (não depende de caliper): se ultrapassar o polo cranial do rim esquerdo ("B"/"R"), alcançar a bexiga ("BACO"/"BEX") ou apresentar bordos abaulados/arredondados -> laudar dimensões aumentadas (diagDif: "PROCESSO INFLAMATÓRIO / INFECCIOSO / HEMOPARASITOSES" se homogêneo; ou "ESPLENOMEGALIA DIFUSA, HEMATOPOIESE EXTRAMEDULAR, HIPERPLASIA LINFOIDE, INFILTRAÇÃO NEOPLÁSICA (LINFOMA)" se heterogêneo/rendilhado).
@@ -312,16 +337,18 @@ function obterGuiaSemiologiaUltrassom() {
    - Sedimento ecogênico móvel dependente -> "LAMA BILIAR, ESTASE BILIAR, COLANGITE". Padrão estrelado/septado imóvel -> "MUCOCELE BILIAR". Cálculos com sombra -> "COLELITÍASE, COLECISTITE".
 
 6. ESTÔMAGO E ALÇAS INTESTINAIS (DUO, JJ, CD):
-   - Cortes de espessura: estômago > 0,50 cm (cão) / > 0,36 cm (gato); duodeno > 0,50 cm (cão peq/méd) ou > 0,60 cm (grande) / > 0,26 cm (gato); jejuno > 0,40 cm (cão) / > 0,26 cm (gato); cólon > 0,25 cm (cão) / > 0,17 cm (gato).
-   - ALÉM DA ESPESSURA (mesmo com medidas normais/limítrofes): checar perda ou alteração da estratificação de camadas, espessamento da camada muscular (comum em gatos -> "ENTEROPATIA INFLAMATÓRIA, LINFOMA"), estriações/pontos hiperecogênicos em mucosa ("LINFANGIECTASIA, ENTEROPATIA INFLAMATÓRIA"), corrugamento de alças, conteúdo fluido excessivo, corpo estranho ou intussuscepção.
-   - Estômago espessado -> diagDif: "GASTRITE (AGUDA / CRÔNICA), ENTEROPATIA INFLAMATÓRIA, ULCERAÇÃO GÁSTRICA, PROCESSO NEOPLÁSICO INFILTRATIVO". Duodeno/alças espessadas -> "DUODENITE / ENTEROPATIA INFLAMATÓRIA".
+   - Referências de espessura parietal: estômago > 0,50 cm (cão) / > 0,40 cm (gato — em repleção parcial/pregueamento fisiológico, medidas entre 0,36–0,40 cm com estratificação normal costumam ser fisiológicas); duodeno > 0,50 cm (cão peq/méd) ou > 0,60 cm (grande) / > 0,30 cm (gato — valores entre 0,26–0,30 cm com estratificação preservada são habitualmente normais/limítrofes; considere todas as aferições do segmento); jejuno > 0,40 cm (cão) / > 0,28 cm (gato); cólon > 0,25 cm (cão) / > 0,17 cm (gato).
+   - CALIBRAÇÃO ANTI-FALSO-POSITIVO NO TGI: NÃO marque "ALTERADO" nem sugira gastrite/duodenite apenas por desvio mínimo (0,01–0,03 cm no limite superior) quando a estratificação parietal estiver totalmente preservada, sem espessamento evidente da camada muscular, sem irregularidade mucosa e sem linfadenopatia/reatividade adjacente.
+   - ALÉM DA ESPESSURA (mesmo com medidas normais/limítrofes): checar perda ou alteração da estratificação de camadas, espessamento evidente da camada muscular (comum em gatos -> "ENTEROPATIA INFLAMATÓRIA, LINFOMA"), estriações/pontos hiperecogênicos em mucosa ("LINFANGIECTASIA, ENTEROPATIA INFLAMATÓRIA"), corrugamento de alças, conteúdo fluido excessivo, corpo estranho ou intussuscepção.
+   - Estômago inequivocamente espessado ou com alteração de camadas -> diagDif: "GASTRITE (AGUDA / CRÔNICA), ENTEROPATIA INFLAMATÓRIA, ULCERAÇÃO GÁSTRICA, PROCESSO NEOPLÁSICO INFILTRATIVO". Duodeno/alças inequivocamente espessadas ou alteradas -> "DUODENITE / ENTEROPATIA INFLAMATÓRIA".
 
 7. GLÂNDULAS ADRENAIS (AE e AD):
    - Extrair medidas (polo cranial, caudal e comprimento). Espessura > 0,74 cm (cão) / > 0,48 cm (gato) ou aumento nodular/assimétrico -> diagDif: "HIPERADRENOCORTICISMO, NEOPLASIA ADRENAL".
 
 8. PÂNCREAS:
-   - Se houver imagem "PANC" com caliper, SEMPRE informar visualização parcial e medida aferida.
-   - Mesmo sem caliper: parênquima hipoecogênico/heterogêneo, aumento de espessura ou hiperecogenicidade da gordura peripancreática -> diagDif: "PANCREATITE AGUDA / CRÔNICA, EDEMA PANCREÁTICO, NEOPLASIA PANCREÁTICA".
+   - Se houver imagem "PANC" com caliper, SEMPRE informar visualização parcial e a medida aferida.
+   - Referência de espessura normal: em felinos, ramo direito ~0,30–0,65 cm e corpo/ramo esquerdo até ~0,90–1,0 cm (medidas até ~0,80 cm com parênquima homogêneo, contornos regulares e mesentério adjacente sem hiperecogenicidade são compatíveis com normalidade); em caninos, até ~1,0–1,5 cm conforme porte.
+   - Só marque "ALTERADO" / pancreatite quando houver evidência visual CONCRETA de aumento inequívoco associado a parênquima hipoecogênico/heterogêneo, contornos irregulares ou hiperecogenicidade real da gordura mesentérica peripancreática (diagDif: "PANCREATITE AGUDA / CRÔNICA, EDEMA PANCREÁTICO, NEOPLASIA PANCREÁTICA"). NÃO invente esteatite ou pancreatite apenas porque existe uma captura "PANC" com caliper.
 
 9. CAVIDADE ABDOMINAL E LINFONODOS:
    - Líquido livre (volume e aspecto anecogênico/celular) -> "EFUSÃO PERITONEAL / ASCITE / HEMOABDOME / PERITONITE".
@@ -606,9 +633,10 @@ function construirPromptAuditoriaVisual(blocoObservacoesVet = '', totalImagens =
   return `Você é um médico veterinário especialista em diagnóstico por imagem (ultrassonografia abdominal de cães e gatos).
 Sua única tarefa nesta etapa é realizar uma AUDITORIA VISUAL MINUCIOSA de cada imagem de ultrassom enviada, extrair os dados do paciente e registrar objetivamente todos os achados visuais e medidas de calipers.
 
-### 1. REGRA DE OURO (ALTA SENSIBILIDADE CLÍNICA)
-- Um falso negativo (deixar passar uma alteração real) é o pior erro possível. Na dúvida entre normal e alterado discreto/limítrofe, marque "statusVisual": "SUSPEITO" e descreva exatamente o que chamou atenção na imagem.
-- NUNCA assuma normalidade por padrão. Para cada imagem, inspecione do zero: parênquima, ecogenicidade, ecotextura, contornos, paredes/estratificação, conteúdo luminal, sombra/reforço acústico, relações topográficas e TODOS os calipers.
+### 1. REGRA DE OURO (PRECISÃO VISUAL E ALTA SENSIBILIDADE CLÍNICA)
+- Inspecione cada imagem do zero sem assumir normalidade por padrão: avalie parênquima, ecogenicidade, ecotextura, diferenciação córticomedular, contornos, paredes/estratificação (mesmo sem caliper), conteúdo luminal, sombra/reforço acústico, relações topográficas e TODOS os calipers.
+- Baseie-se EXCLUSIVAMENTE no que é visível na imagem: NÃO invente alterações (como esteatite peripancreática, pancreatite ou espessamento moderado) apenas porque existe um caliper no órgão.
+- Use "ALTERADO" para achados visuais concretos e inequívocos; use "SUSPEITO" para alterações visuais discretas ou limítrofes que mereçam revisão do veterinário — não marque "ALTERADO" para variações fisiológicas mínimas com arquitetura/estratificação totalmente preservadas.
 - Preencha os campos objetivos ("ecogenicidadeEcotextura", "contornosParedes", "conteudoLesoes", "achadosVisuais") ANTES de decidir "statusVisual".
 - ${instrucaoTotal}
 - Use siglas canônicas quando aplicável (ex: BEX, SED, RE, RD, BACO, EST, FIG, VB, DUO, JJ, CD, OE, OD, UTERO, CUE, CUD, TE, TD, PTT, AE, AD, PANC, LL, LN). Se o operador repetir a sigla "RE" ou "RD" em duas imagens de rins distintos (medidas diferentes), já desambigue em "classificacaoImagens" atribuindo uma a "RIM ESQUERDO" ("RE") e a contralateral a "RIM DIREITO" ("RD").
@@ -807,6 +835,50 @@ function obterTextoNormalidadeUsuario(nomeOrgao, frasesNormalidade = {}, sequenc
   const textoQuandoNaoVisualizada = String(itemOriginal?.textoQuandoNaoVisualizada || '').trim();
 
   return { textoPadraoNormal, textoQuandoNaoVisualizada };
+}
+
+function ehFraseExclusaoOuNaoVisualizacao(texto = '') {
+  const txt = String(texto || '').trim();
+  if (!txt) return false;
+  const indicaExclusao = /(n[aã]o\s+visualiz|n[aã]o\s+visibiliz|aus[eê]ncia\s+de|sem\s+altera[çc](?:[ãa]o|[õo]es)\s+em\s+topografia|sem\s+evid[eê]ncia)/i.test(txt);
+  const descreveMorfologiaVisualizada = /(dimens[õo]es\s+(e\s+formato\s+)?(anat[ôo]micos?\s+)?preservad|formato\s+(anat[ôo]mico\s+)?preservad|contornos\s+regulares|par[eê]nquima\s+homog[eê]neo|normoecog[eê]nic|ecotextura\s+homog)/i.test(txt);
+  return indicaExclusao && !descreveMorfologiaVisualizada;
+}
+
+function tentarResolverNormalComMedidaUnica(textoPadraoNormal = '', imagensDoOrgao = [], nomeOrgao = '') {
+  const base = String(textoPadraoNormal || '').trim();
+  if (!base) return null;
+  // Não aplica se houver escolhas dinâmicas entre colchetes ([pouca / adequada / cheia])
+  if (/\[[^\]]+\/[^\]]+\]/.test(base)) return null;
+  // Não aplica para bexiga com repleção atípica
+  const normOrg = normalizarChaveOrgao(nomeOrgao);
+  if (/BEXIGA|VESICA|VESICULA\s+URIN/.test(normOrg)) {
+    const descBex = (imagensDoOrgao || [])
+      .map((i) => `${i?.contornosParedes || ''} ${i?.achadosVisuais || ''}`)
+      .join(' ');
+    if (/(pouca\s+reple|pouco\s+replet|discreta\s+reple|reple[çc][aã]o\s+(pouca|discreta|reduzida|baixa|acentuada|elevada|intensa|cheia)|vazia|muito\s+replet|distendid)/i.test(descBex)) {
+      return null;
+    }
+  }
+
+  const regexSlot = /X[,.]X+\s*(?:cm|mm)|_+\s*(?:cm|mm)|\b\d+[,.]\d+\s*(?:cm|mm)\b/gi;
+  const slots = base.match(regexSlot) || [];
+  if (slots.length !== 1) return null;
+
+  const medidasReais = extrairMedidasReais(imagensDoOrgao);
+  const valoresExtraidos = [];
+  for (const m of medidasReais) {
+    const match = m.match(/\d+[,.]\d+\s*(?:cm|mm)/i);
+    if (match) {
+      const normalizado = match[0].replace('.', ',').replace(/\s+/g, ' ').trim();
+      if (!valoresExtraidos.includes(normalizado)) {
+        valoresExtraidos.push(normalizado);
+      }
+    }
+  }
+  if (valoresExtraidos.length !== 1) return null;
+
+  return base.replace(regexSlot, valoresExtraidos[0]);
 }
 
 function extrairMedidasReais(imagensDoOrgao = []) {
@@ -1085,18 +1157,37 @@ function classificarOrgaosParaRedacao({
           diagDif: '',
           origem: 'backend_nao_visualizado'
         });
-      } else if (
-        !temImagemNaoVisualizada &&
-        ORGAOS_EXCLUSAO_SEM_FOTO_REGEX.test(norm) &&
-        textoPadraoNormal &&
-        !textoExigeMedidasOuDinamico(textoPadraoNormal, [], nomeOrgao)
-      ) {
-        orgaosResolvidosBackend.push({
-          orgao: nomeOrgao,
-          texto: textoPadraoNormal,
-          diagDif: '',
-          origem: 'backend_normal_sem_foto'
-        });
+      } else if (!temImagemNaoVisualizada && ORGAOS_EXCLUSAO_SEM_FOTO_REGEX.test(norm)) {
+        if (
+          textoPadraoNormal &&
+          ehFraseExclusaoOuNaoVisualizacao(textoPadraoNormal) &&
+          !textoExigeMedidasOuDinamico(textoPadraoNormal, [], nomeOrgao)
+        ) {
+          orgaosResolvidosBackend.push({
+            orgao: nomeOrgao,
+            texto: textoPadraoNormal,
+            diagDif: '',
+            origem: 'backend_normal_sem_foto'
+          });
+        } else if (/ADRENAL/.test(norm)) {
+          // Nunca alucina adrenal visualizada quando não houve foto de adrenal no exame
+          orgaosResolvidosBackend.push({
+            orgao: nomeOrgao,
+            texto: 'Não visualizadas.',
+            diagDif: '',
+            origem: 'backend_nao_visualizado'
+          });
+        } else {
+          orgaosParaRedigir.push({
+            orgao: nomeOrgao,
+            motivo: 'nao_visualizado',
+            statusConsolidado,
+            imagensDoOrgao,
+            obsDoOrgao,
+            textoPadraoNormal,
+            textoQuandoNaoVisualizada
+          });
+        }
       } else {
         orgaosParaRedigir.push({
           orgao: nomeOrgao,
@@ -1120,15 +1211,25 @@ function classificarOrgaosParaRedacao({
         origem: 'backend_normal_estatico'
       });
     } else {
-      orgaosParaRedigir.push({
-        orgao: nomeOrgao,
-        motivo: 'normal_com_medidas',
-        statusConsolidado,
-        imagensDoOrgao,
-        obsDoOrgao,
-        textoPadraoNormal,
-        textoQuandoNaoVisualizada
-      });
+      const textoMedidaUnica = tentarResolverNormalComMedidaUnica(textoPadraoNormal, imagensDoOrgao, nomeOrgao);
+      if (textoMedidaUnica) {
+        orgaosResolvidosBackend.push({
+          orgao: nomeOrgao,
+          texto: textoMedidaUnica,
+          diagDif: '',
+          origem: 'backend_normal_medida_unica'
+        });
+      } else {
+        orgaosParaRedigir.push({
+          orgao: nomeOrgao,
+          motivo: 'normal_com_medidas',
+          statusConsolidado,
+          imagensDoOrgao,
+          obsDoOrgao,
+          textoPadraoNormal,
+          textoQuandoNaoVisualizada
+        });
+      }
     }
   }
 
@@ -1268,7 +1369,7 @@ function construirPromptRedacaoLaudo({
    - Redija uma descrição técnica fiel a TODOS os achados de "achadosImagens", "medidasLidas" e "observacoesVeterinario", mantendo o vocabulário e o tom do médico.
    - Para status "SUSPEITO", use formulação clínica cautelosa (ex.: "discreta alteração...", "sugerindo...", "a correlacionar clinicamente").
 2. ÓRGÃOS NORMAIS COM MEDIDAS (motivo "normal_com_medidas"):
-   - Preserve FIELMENTE a frase em "textoReferenciaNormalMedico", substituindo APENAS os placeholders (X,XX cm, [repleção]) ou medidas antigas pelas "medidasLidas" reais deste exame (e ajustando o grau de repleção vesical quando descrito nas imagens).
+   - Copie PALAVRA POR PALAVRA a frase em "textoReferenciaNormalMedico", substituindo EXCLUSIVAMENTE os placeholders (X,XX cm, [repleção]) ou medidas antigas pelas "medidasLidas" reais deste exame (sem parafrasear nem acrescentar expressões como "em seu maior eixo longitudinal").
    - Nunca invente medidas que não estejam em "medidasLidas". Se "medidasLidas" estiver vazio, remova o trecho "medindo X,XX cm" sem inventar valores.
 3. OBSERVAÇÃO DO VETERINÁRIO EM ÓRGÃO NORMAL (motivo "observacao_veterinario"):
    - Integre fielmente "observacoesVeterinario" ao texto do órgão. Só preencha "diagDif" se a observação ou a imagem indicar alteração clínica real.
@@ -1277,8 +1378,10 @@ function construirPromptRedacaoLaudo({
    - Se motivo for "nao_visualizado", informe objetivamente que não foi visualizado/avaliado (mencionando o motivo se constar em "achadosImagens", ex.: interposição gasosa), sem inventar medidas ou declarar normalidade.
 5. CONSIDERAÇÕES (motivo "consideracoes"):
    - Redija uma conclusão/conduta coerente com "resumoAlteracoesExame". Se não houver alterações, use formulação sucinta de acompanhamento conforme indicação clínica.
-6. FORMATAÇÃO E DIAGNÓSTICOS DIFERENCIAIS:
+6. FORMATAÇÃO, ESTILO CLÍNICO E DIAGNÓSTICOS DIFERENCIAIS:
    - Use EXATAMENTE o mesmo nome de "orgao" fornecido na entrada (respeitando maiúsculas/minúsculas).
+   - INÍCIO DE FRASE E FLUIDEZ: Comece SEMPRE o campo "texto" com letra MAIÚSCULA em frase completa e autônoma (ex.: "Em topografia habitual...", "Localizado em topografia habitual...", "Segmentos parcialmente visibilizados..."). NUNCA comece com minúscula (proibido "urinária com...", "apresentando..."), NUNCA complete sintaticamente o título do órgão e NUNCA repita o nome do órgão no início da frase (proibido "Estômago apresentando..." sob o tópico ESTOMAGO).
+   - PROIBIÇÃO DE VALORES DE REFERÊNCIA: NUNCA escreva valores de referência ou limites fisiológicos entre parênteses no texto do laudo (proibido "(valor de referência para felinos de até 0,36 cm)", "(limite fisiológico de até 0,26 cm)"). Relate apenas a medida aferida e a interpretação clínica objetiva.
    ${regraDiagDif}
    ${regraSubitens}
    ${regraObsItalico}
@@ -1422,6 +1525,44 @@ function sintetizarFallbackNaoVisualizado(infoOrgao) {
     : 'Estrutura não visualizada nesta avaliação.';
 }
 
+function sanitizarTextoRedacaoLaudo(texto = '', nomeOrgao = '') {
+  let out = String(texto || '').trim();
+  if (!out) return '';
+
+  // 1. Remove vazamentos de valores de referência/limites fisiológicos entre parênteses
+  out = out.replace(
+    /\s*\((?:valor(?:es)?\s+de\s+refer[êe]ncia|limite\s+(?:fisiol[óo]gico|superior|normal)|refer[êe]ncia\s+(?:para\s+)?(?:felinos|caninos|c[ãa]es|gatos|normal))[^)]*\)/gi,
+    ''
+  );
+
+  // 2. Corrige início quebrado completando o título (ex.: "BEXIGA: urinária com...")
+  const normOrg = normalizarChaveOrgao(nomeOrgao);
+  if (/^BEXIGA$/.test(normOrg) && /^urin[áa]ria\b/i.test(out)) {
+    out = out.replace(/^urin[áa]ria[\s,]+/i, 'Em topografia habitual, ');
+  }
+
+  // 3. Remove repetição redundante do nome do órgão no início da frase (ex.: "ESTOMAGO: Estômago apresentando...")
+  const regexNomeOrg = new RegExp(`^(?:o\\s+|a\\s+|os\\s+|as\\s+)?${nomeOrgao.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[\\s,:]+`, 'i');
+  const normSemAcentoInicio = normalizarChaveOrgao(out.slice(0, Math.min(out.length, normOrg.length + 12)));
+  if (normOrg.length >= 4 && normSemAcentoInicio.startsWith(`${normOrg} `) && !/^\s*-/.test(out)) {
+    // Remove o prefixo repetido preservando a continuação
+    const palavrasOrg = normOrg.split(' ').length;
+    const palavrasOut = out.split(/\s+/);
+    if (palavrasOut.length > palavrasOrg) {
+      out = palavrasOut.slice(palavrasOrg).join(' ').replace(/^[,:\-–—\s]+/, '');
+    }
+  } else if (regexNomeOrg.test(out) && !/^\s*-/.test(out)) {
+    out = out.replace(regexNomeOrg, '');
+  }
+
+  // 4. Garante letra inicial maiúscula (preservando linhas iniciadas por "-")
+  if (out && !/^\s*-/.test(out)) {
+    out = out.charAt(0).toUpperCase() + out.slice(1);
+  }
+
+  return out.replace(/\s+([.,;:])/g, '$1').replace(/ {2,}/g, ' ').trim();
+}
+
 /**
  * Mescla os órgãos resolvidos deterministicamente no Backend com os redigidos na Etapa 2,
  * aplicando guarda anti-regressão para impedir que qualquer alteração da Etapa 1 seja
@@ -1474,8 +1615,8 @@ function mesclarLaudoComNormalidadeBackend(classificacaoOrgaos, laudoEtapa2 = []
     const redigido = mapaEtapa2.get(chave);
 
     if (info && info.motivo === 'alterado_ou_suspeito') {
-      const textoRedigido = String(redigido?.texto || '').trim();
-      const regrediuParaNormal = detectarRegressaoParaNormalidade(textoRedigido, info.textoPadraoNormal);
+      const textoBrutoEtapa2 = String(redigido?.texto || '').trim();
+      const regrediuParaNormal = detectarRegressaoParaNormalidade(textoBrutoEtapa2, info.textoPadraoNormal);
 
       if (regrediuParaNormal) {
         console.warn(`🛡️ [ANTI-REGRESSÃO] Órgão "${nomeOrgao}" (${info.statusConsolidado}) regrediu para texto normal na Etapa 2. Preservando achados da Etapa 1.`);
@@ -1487,7 +1628,7 @@ function mesclarLaudoComNormalidadeBackend(classificacaoOrgaos, laudoEtapa2 = []
       } else {
         laudoFinal.push({
           orgao: nomeOrgao,
-          texto: textoRedigido,
+          texto: sanitizarTextoRedacaoLaudo(textoBrutoEtapa2, nomeOrgao),
           diagDif: String(redigido?.diagDif || '').trim()
         });
       }
@@ -1497,7 +1638,7 @@ function mesclarLaudoComNormalidadeBackend(classificacaoOrgaos, laudoEtapa2 = []
     if (redigido && String(redigido.texto || '').trim()) {
       laudoFinal.push({
         orgao: nomeOrgao,
-        texto: String(redigido.texto).trim(),
+        texto: sanitizarTextoRedacaoLaudo(redigido.texto, nomeOrgao),
         diagDif: String(redigido.diagDif || '').trim()
       });
     } else if (info) {
@@ -1601,8 +1742,8 @@ async function analisarExameComIA(caminhoImagens, apiKey, opcoes = {}) {
   const blocoObservacoesVetEtapa1 = construirBlocoObservacoesVeterinario(observacoesVeterinario, { somenteAuditoriaVisual: true });
   const mapaObservacoesPorIndice = new Map(observacoesVeterinario.map((o) => [o.index, o]));
 
-  const NIVEIS_THINKING_VALIDOS = new Set(['LOW', 'MEDIUM', 'HIGH', 'XHIGH']);
-  const obterGenerationConfig = (nomeModelo, { nivelThinkingOverride = null } = {}) => {
+  const NIVEIS_THINKING_VALIDOS = new Set(['MINIMAL', 'LOW', 'MEDIUM', 'HIGH', 'XHIGH']);
+  const obterGenerationConfig = (nomeModelo, { nivelThinkingOverride = null, ativarThinkingVisao = false } = {}) => {
     if (/hydrogen/i.test(nomeModelo || '')) {
       const nivelEnv = String(nivelThinkingOverride || process.env.GEMINI_HYDROGEN_THINKING_LEVEL || 'HIGH').trim().toUpperCase();
       const thinkingLevel = NIVEIS_THINKING_VALIDOS.has(nivelEnv) ? nivelEnv : 'HIGH';
@@ -1611,11 +1752,18 @@ async function analisarExameComIA(caminhoImagens, apiKey, opcoes = {}) {
         thinkingConfig: { thinkingLevel }
       };
     }
-    return {
+    const baseCfg = {
       temperature: 0.15,
       topP: 0.9,
       responseMimeType: 'application/json'
     };
+    if (ativarThinkingVisao) {
+      const nivelVisaoEnv = String(process.env.GEMINI_VISION_THINKING_LEVEL || 'MEDIUM').trim().toUpperCase();
+      if (nivelVisaoEnv && nivelVisaoEnv !== 'OFF' && nivelVisaoEnv !== 'NONE' && NIVEIS_THINKING_VALIDOS.has(nivelVisaoEnv)) {
+        baseCfg.thinkingConfig = { thinkingLevel: nivelVisaoEnv };
+      }
+    }
+    return baseCfg;
   };
 
   const apiKeyLimpa = String(apiKey || '').trim();
@@ -1631,15 +1779,17 @@ async function analisarExameComIA(caminhoImagens, apiKey, opcoes = {}) {
     let ultimoErroEtapa = null;
     const {
       preferirModeloRapido = false,
+      ativarThinkingVisao = false,
       validarSchema = null
     } = opcoesEtapa;
 
     const tentarNoCliente = async (client, nomeModelo, rotuloChave, maxTentativas = 2) => {
-      const generationConfig = obterGenerationConfig(nomeModelo, {
-        nivelThinkingOverride: preferirModeloRapido ? 'LOW' : null
+      let generationConfig = obterGenerationConfig(nomeModelo, {
+        nivelThinkingOverride: preferirModeloRapido ? 'LOW' : null,
+        ativarThinkingVisao
       });
-      const nivelThinkingAtivo = generationConfig?.thinkingConfig?.thinkingLevel || null;
       for (let tentativa = 1; tentativa <= maxTentativas; tentativa++) {
+        const nivelThinkingAtivo = generationConfig?.thinkingConfig?.thinkingLevel || null;
         try {
           console.log(`🤖 [${rotuloEtapa} | ${rotuloChave}] Chamando modelo ${nomeModelo}${nivelThinkingAtivo ? ` [thinking: ${nivelThinkingAtivo}]` : ''} (tentativa ${tentativa}/${maxTentativas})...`);
           const model = client.getGenerativeModel({ model: nomeModelo, generationConfig });
@@ -1666,8 +1816,17 @@ async function analisarExameComIA(caminhoImagens, apiKey, opcoes = {}) {
           }
           return { jsonParsed, resumoTokens };
         } catch (err) {
+          const msgErr = String(err?.message || '');
+          // Fallback automático caso o modelo/endpoint não aceite thinkingConfig
+          if (generationConfig?.thinkingConfig && /400|invalid|unknown|thinkingConfig|thinkingLevel/i.test(msgErr)) {
+            console.warn(`⚠️ [${rotuloEtapa} | ${rotuloChave}] ${nomeModelo} rejeitou thinkingConfig; repetindo sem thinking.`);
+            const { thinkingConfig, ...cfgSemThinking } = generationConfig;
+            generationConfig = cfgSemThinking;
+            tentativa--;
+            continue;
+          }
           const status = err?.status || err?.response?.status || '';
-          const ehTransitorio = status === 503 || status === 429 || /503|429|high demand|overloaded|temporarily/i.test(String(err?.message || ''));
+          const ehTransitorio = status === 503 || status === 429 || /503|429|high demand|overloaded|temporarily/i.test(msgErr);
           const ehJsonOuSchema = err instanceof SyntaxError || Boolean(err?.ehSchemaInvalido);
           console.warn(`⚠️ [${rotuloEtapa} | ${rotuloChave}] Tentativa ${tentativa}/${maxTentativas} com ${nomeModelo} falhou: ${err.message}${err.cause ? ' (Detalhe: ' + (err.cause.code || err.cause.message) + ')' : ''}.`);
           ultimoErroEtapa = err;
@@ -1820,6 +1979,7 @@ RETORNE EXCLUSIVAMENTE JSON VÁLIDO (sem markdown):
     caminhoImagens.length,
     {
       preferirModeloRapido: false,
+      ativarThinkingVisao: true,
       validarSchema: (parsed) => {
         if (!parsed || typeof parsed !== 'object') return 'payload não é objeto';
         if (!Array.isArray(parsed.classificacaoImagens)) return 'classificacaoImagens ausente';
@@ -2541,6 +2701,9 @@ module.exports = {
   mesclarLaudoComNormalidadeBackend,
   imagemPertenceAoOrgao,
   detectarRegressaoParaNormalidade,
+  ehFraseExclusaoOuNaoVisualizacao,
+  sanitizarTextoRedacaoLaudo,
+  formatarNomeProprioSeCaixaAlta,
   somarResumosTokens,
   ORDEM_ORGAOS_PADRAO_VETARO,
   FRASES_NORMALIDADE_PADRAO_VETARO,

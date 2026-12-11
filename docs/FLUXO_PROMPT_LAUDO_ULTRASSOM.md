@@ -33,10 +33,11 @@ flowchart TD
 ### Etapa 1 — Auditoria Visual Pura (`construirPromptAuditoriaVisual`)
 - **Entrada:** prompt de auditoria visual + imagens do exame + bloco opcional `construirBlocoObservacoesVeterinario(observacoesVeterinario)`.
 - **O que entra no prompt:**
-  1. **Regra de Ouro de Alta Sensibilidade:** define explicitamente que falso negativo é o pior erro e que qualquer achado discreto ou limítrofe deve ser marcado como `"SUSPEITO"`.
-  2. **Dados do paciente, espécie e porte:** prioriza o cabeçalho/raça da tela do aparelho, usando comprimento renal apenas como apoio secundário.
-  3. **Guia clínico enxuto (`obterGuiaSemiologiaUltrassom`):** gatilhos objetivos por órgão (bexiga correlacionada à repleção, rins com contornos/sinal da medular/diferenciação, baço topográfico e focal, fígado comparado ao baço + vias biliares/colédoco, vesícula biliar, TGI com estratificação e camada muscular além de cm, adrenais, pâncreas/gordura peripancreática, cavidade/linfonodos, reprodutivo e imagens extras com caliper).
-  4. **Observações clínicas do veterinário examinador** (quando enviadas na triagem/upload), com prioridade máxima.
+  1. **Regra de Ouro (Precisão Visual e Alta Sensibilidade):** inspeciona cada imagem do zero sem assumir normalidade, mas exige evidência visual concreta para `ALTERADO` (evitando falsos positivos por calipers normais ou desvios mínimos com estratificação preservada) e reserva `SUSPEITO` para achados sutis reais.
+  2. **Thinking leve/médio dedicado na visão:** ativa `thinkingConfig: { thinkingLevel: 'MEDIUM' }` na Etapa 1 (configurável via `GEMINI_VISION_THINKING_LEVEL`, com fallback automático caso o endpoint rejeite `thinkingConfig`), melhorando a detecção de alterações parenquimatosas sutis (como perda de diferenciação córticomedular) mantendo a Etapa 2 rápida sem thinking.
+  3. **Dados do paciente, espécie e porte:** prioriza o cabeçalho/raça da tela do aparelho, usando comprimento renal apenas como apoio secundário; `sanitizarDadosPaciente` converte nomes em CAIXA ALTA do Mindray (`TOM TOM` → `Tom Tom`) para Title Case.
+  4. **Guia clínico calibrado (`obterGuiaSemiologiaUltrassom`):** gatilhos objetivos por órgão, incluindo inspeção visual da parede vesical mesmo sem caliper, diferenciação córticomedular e assimetria renal, cortes felinos calibrados para TGI (`estômago > 0,40 cm`, `duodeno > 0,30 cm`, `jejuno > 0,28 cm`) com proteção anti-falso-positivo, referências normais de pâncreas felino/canino, baço, fígado + colédoco, adrenais, cavidade/linfonodos, reprodutivo e imagens extras com caliper.
+  5. **Observações clínicas do veterinário examinador** (quando enviadas na triagem/upload), com prioridade máxima.
 - **O que NÃO entra na Etapa 1:** nenhuma frase pronta de normalidade (`frasesNormalidade`, `textoPadraoNormal` ou textos padrão Vetaro).
 - **Saída JSON obrigatória:**
   - `paciente` (incluindo `historicoCastracao` quando presente no cabeçalho).
@@ -50,8 +51,8 @@ Cruza a ordem efetiva de órgãos (`ordemOrgaos` → `writing_style_json.sequenc
 
 | Condição do Órgão | Destino | Motivo |
 | :--- | :--- | :--- |
-| Todas as imagens `NORMAL`, sem observação do vet e frase de normalidade **sem** medidas/placeholders (`cm`, `mm`, `X,XX`, `[...]`) nem repleção vesical atípica | **Resolvido direto no Backend** | Aplica exatamente a frase do médico (`frasesNormalidade` → `textoPadraoNormal` → padrão Vetaro) com 0 tokens na Etapa 2. |
-| Sem imagem e existe `textoQuandoNaoVisualizada` configurado, **ou** órgão de exclusão sem foto (`ADRENAL`, `PANCREAS`, `CAVIDADE ABDOMINAL`) com frase estática | **Resolvido direto no Backend** | Aplica o texto de não visualização ou exclusão do médico sem fabricar achados normais em órgãos parenquimatosos sem foto. |
+| Todas as imagens `NORMAL`, sem observação do vet e frase de normalidade estática **ou** exatamente 1 slot de medida com 1 caliper real (ex.: `RIM ESQUERDO` normal com 1 medida) | **Resolvido direto no Backend** | Aplica literalmente a frase do médico (substituindo apenas o valor numérico quando único), sem paráfrase e com 0 tokens na Etapa 2. |
+| Sem imagem e existe `textoQuandoNaoVisualizada` configurado, **ou** órgão de exclusão sem foto (`ADRENAL`, `PANCREAS`, `CAVIDADE ABDOMINAL`) cuja frase é de exclusão/não visualização (se `ADRENAL` tiver frase de órgão visualizado, cai em `"Não visualizadas."` para evitar alucinação) | **Resolvido direto no Backend** | Evita fabricar morfologia normal em adrenais/órgãos parenquimatosos sem foto. |
 | Qualquer imagem `ALTERADO` ou `SUSPEITO`, ou observação do veterinário descrevendo alteração | **Etapa 2 (`alterado_ou_suspeito`)** | Redação clínica fiel às alterações no vocabulário do médico (sem enviar `textoReferenciaNormalMedico`, exceto quando `usarSubitensComTraco` está ativo). |
 | Observação do veterinário confirmando normalidade/artefato em órgão `NORMAL` | **Etapa 2 (`observacao_veterinario`)** | Integra a nota do examinador sem forçar `ALTERADO` nem `diagDif`. |
 | Órgão `NORMAL`, mas a frase do médico contém medidas/placeholders, o exame atual tem calipers (`medidasLidas`) ou a bexiga apresenta repleção não-padrão | **Etapa 2 (`normal_com_medidas`)** | Mantém a frase exata do médico substituindo apenas medidas antigas/placeholders pelas medidas reais do exame. |
@@ -65,7 +66,8 @@ Cruza a ordem efetiva de órgãos (`ordemOrgaos` → `writing_style_json.sequenc
 - **Regras principais:**
   - Proibição explícita de copiar `textoReferenciaNormalMedico` para órgãos `alterado_ou_suspeito` (o campo sequer é enviado para estes órgãos quando não há sub-itens com traço).
   - Para `SUSPEITO`, usar linguagem cautelosa (*"discreta alteração..."*, *"a correlacionar clinicamente"*).
-  - Para `normal_com_medidas`, preservar integralmente o texto do médico trocando apenas medidas/placeholders pelas `medidasLidas` reais.
+  - Para `normal_com_medidas`, copiar palavra por palavra o texto do médico trocando apenas medidas/placeholders pelas `medidasLidas` reais.
+  - Proibição de citar valores de referência/limites fisiológicos entre parênteses, iniciar frases com minúscula ou repetir o título do órgão — reforçada por pós-processamento determinístico (`sanitizarTextoRedacaoLaudo`).
 
 ### Mesclagem, Guarda Anti-Regressão e Resiliência (`mesclarLaudoComNormalidadeBackend`)
 - **Guarda anti-regressão:** detecta tanto texto vazio/idêntico quanto regressão parcial (ex.: trocar apenas `X,XX cm`/medida numérica mantendo a frase normal sem termos clínicos de alteração) para órgãos `ALTERADO`/`SUSPEITO`, preservando achados e `suspeitasDiagnosticas` da Etapa 1 (`🛡️ [ANTI-REGRESSÃO]`).

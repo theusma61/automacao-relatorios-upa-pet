@@ -7,6 +7,10 @@ const {
   mesclarLaudoComNormalidadeBackend,
   imagemPertenceAoOrgao,
   detectarRegressaoParaNormalidade,
+  ehFraseExclusaoOuNaoVisualizacao,
+  sanitizarTextoRedacaoLaudo,
+  sanitizarDadosPaciente,
+  obterGuiaSemiologiaUltrassom,
   reconciliarLaudoComOrdemOrgaos,
   ordenarImagensCanonicamente,
   somarResumosTokens
@@ -40,7 +44,7 @@ describe('Pipeline em 2 Etapas (Auditoria Visual Pura -> Backend -> Redação)',
       { somenteAuditoriaVisual: true }
     );
     const prompt = construirPromptAuditoriaVisual(blocoObsEtapa1, 14);
-    expect(prompt).toContain('REGRA DE OURO (ALTA SENSIBILIDADE CLÍNICA)');
+    expect(prompt).toContain('REGRA DE OURO (PRECISÃO VISUAL E ALTA SENSIBILIDADE CLÍNICA)');
     expect(prompt).toContain('"statusVisual": "NORMAL | SUSPEITO | ALTERADO | NAO_VISUALIZADO"');
     expect(prompt).toContain('ecogenicidadeEcotextura');
     expect(prompt).toContain('contornosParedes');
@@ -61,6 +65,7 @@ describe('Pipeline em 2 Etapas (Auditoria Visual Pura -> Backend -> Redação)',
       sequenciaOrgaos: [
         { orgao: 'BEXIGA', textoPadraoNormal: 'Vesícula urinária com repleção adequada, parede normoespessa (0,18 cm) e conteúdo anecogênico.' },
         { orgao: 'RIM ESQUERDO', textoPadraoNormal: 'Rim esquerdo preservado, medindo 4,10 cm.' },
+        { orgao: 'ALÇAS INTESTINAIS', textoPadraoNormal: 'Paredes normoespessas em duodeno (X,XX cm) e jejuno (X,XX cm).' },
         { orgao: 'BAÇO', textoPadraoNormal: 'Baço em topografia habitual, dimensões e ecotextura preservadas no padrão da Dra. Maria.' },
         { orgao: 'FÍGADO', textoPadraoNormal: 'Fígado normodimensionado, parênquima homogêneo no padrão da Dra. Maria.' },
         { orgao: 'GLÂNDULA ADRENAL', textoPadraoNormal: 'Adrenais preservadas.', textoQuandoNaoVisualizada: 'Glândulas adrenais não visibilizadas no exame.' },
@@ -91,6 +96,22 @@ describe('Pipeline em 2 Etapas (Auditoria Visual Pura -> Backend -> Redação)',
       },
       {
         indice: 2,
+        sigla: 'DUO',
+        orgao: 'ALÇAS INTESTINAIS',
+        medidasLidas: ['0,26 cm'],
+        achadosVisuais: 'Duodeno com estratificação preservada.',
+        statusVisual: 'NORMAL'
+      },
+      {
+        indice: 3,
+        sigla: 'JJ',
+        orgao: 'ALÇAS INTESTINAIS',
+        medidasLidas: ['0,23 cm'],
+        achadosVisuais: 'Jejuno com estratificação preservada.',
+        statusVisual: 'NORMAL'
+      },
+      {
+        indice: 4,
         sigla: 'BACO',
         orgao: 'BAÇO',
         medidasLidas: [],
@@ -98,7 +119,7 @@ describe('Pipeline em 2 Etapas (Auditoria Visual Pura -> Backend -> Redação)',
         statusVisual: 'NORMAL'
       },
       {
-        indice: 3,
+        indice: 5,
         sigla: 'FIG',
         orgao: 'FÍGADO',
         medidasLidas: [],
@@ -119,21 +140,25 @@ describe('Pipeline em 2 Etapas (Auditoria Visual Pura -> Backend -> Redação)',
     // PROSTATA deve ser omitida para Fêmea
     expect(classificacao.ordemEfetiva).not.toContain('PROSTATA');
 
-    // BAÇO (normal estático) e GLÂNDULA ADRENAL (não visualizada com texto próprio) resolvidos no Backend
+    // RIM ESQUERDO (1 medida -> substituição literal no Backend), BAÇO (normal estático) e GLÂNDULA ADRENAL resolvidos no Backend
     const nomesBackend = classificacao.orgaosResolvidosBackend.map((o) => o.orgao);
-    expect(nomesBackend).toEqual(['BAÇO', 'GLÂNDULA ADRENAL']);
+    expect(nomesBackend).toEqual(['RIM ESQUERDO', 'BAÇO', 'GLÂNDULA ADRENAL']);
     expect(classificacao.orgaosResolvidosBackend[0].texto).toBe(
+      'Rim esquerdo preservado, medindo 4,85 cm.'
+    );
+    expect(classificacao.orgaosResolvidosBackend[0].origem).toBe('backend_normal_medida_unica');
+    expect(classificacao.orgaosResolvidosBackend[1].texto).toBe(
       'Baço em topografia habitual, dimensões e ecotextura preservadas no padrão da Dra. Maria.'
     );
-    expect(classificacao.orgaosResolvidosBackend[1].texto).toBe(
+    expect(classificacao.orgaosResolvidosBackend[2].texto).toBe(
       'Glândulas adrenais não visibilizadas no exame.'
     );
 
-    // BEXIGA (ALTERADO), FÍGADO (SUSPEITO), RIM ESQUERDO (NORMAL com medida), CONSIDERAÇÕES vão para Etapa 2
+    // BEXIGA (ALTERADO), FÍGADO (SUSPEITO), ALÇAS INTESTINAIS (múltiplas medidas), CONSIDERAÇÕES vão para Etapa 2
     const mapaRedigir = new Map(classificacao.orgaosParaRedigir.map((o) => [o.orgao, o.motivo]));
     expect(mapaRedigir.get('BEXIGA')).toBe('alterado_ou_suspeito');
     expect(mapaRedigir.get('FÍGADO')).toBe('alterado_ou_suspeito');
-    expect(mapaRedigir.get('RIM ESQUERDO')).toBe('normal_com_medidas');
+    expect(mapaRedigir.get('ALÇAS INTESTINAIS')).toBe('normal_com_medidas');
     expect(mapaRedigir.get('CONSIDERAÇÕES')).toBe('consideracoes');
   });
 
@@ -537,6 +562,69 @@ describe('Pipeline em 2 Etapas (Auditoria Visual Pura -> Backend -> Redação)',
     const caminhos = ['/tmp/foto_fig.jpg', '/tmp/foto_bex.jpg'];
     const ordenados = ordenarImagensCanonicamente(caminhos, [], ['foto_bex.jpg', 'foto_fig.jpg']);
     expect(ordenados).toEqual(['/tmp/foto_bex.jpg', '/tmp/foto_fig.jpg']);
+  });
+
+  test('GLANDULA ADRENAL sem foto não alucina morfologia normal quando o perfil tem frase de adrenal visualizada', () => {
+    const fraseAdrenalVisualizada = 'Apresenta dimensões e formato anatômicos preservados, contornos regulares, parênquima homogêneo e normoecogenico.';
+    expect(ehFraseExclusaoOuNaoVisualizacao(fraseAdrenalVisualizada)).toBe(false);
+    expect(ehFraseExclusaoOuNaoVisualizacao('Não visualizadas.')).toBe(true);
+    expect(ehFraseExclusaoOuNaoVisualizacao('Ausência de líquido livre, sem alterações evidentes em linfonodos abdominais.')).toBe(true);
+
+    const classificacao = classificarOrgaosParaRedacao({
+      classificacaoImagens: [],
+      paciente: { nome: 'Tom Tom', sexo: 'Macho', especie: 'Felina' },
+      ordemOrgaos: ['GLANDULA ADRENAL', 'CAVIDADE ABDOMINAL'],
+      frasesNormalidade: {
+        'GLANDULA ADRENAL': fraseAdrenalVisualizada,
+        'CAVIDADE ABDOMINAL': 'Ausência de liquido livre, sem alterações evidentes em linfonodos abdominais.'
+      }
+    });
+
+    const adrenal = classificacao.orgaosResolvidosBackend.find((o) => o.orgao === 'GLANDULA ADRENAL');
+    expect(adrenal).toBeDefined();
+    expect(adrenal.texto).toBe('Não visualizadas.');
+    expect(adrenal.origem).toBe('backend_nao_visualizado');
+  });
+
+  test('sanitizarTextoRedacaoLaudo corrige início minúsculo, repetição de órgão e vazamento de valores de referência', () => {
+    expect(
+      sanitizarTextoRedacaoLaudo('urinária com moderado grau de repleção, paredes íntegras.', 'BEXIGA')
+    ).toBe('Em topografia habitual, com moderado grau de repleção, paredes íntegras.');
+
+    expect(
+      sanitizarTextoRedacaoLaudo(
+        'Estômago apresentando discreto espessamento difuso da parede, aferida em 0,38 cm (valor de referência para felinos de até 0,36 cm).',
+        'ESTOMAGO'
+      )
+    ).toBe('Apresentando discreto espessamento difuso da parede, aferida em 0,38 cm.');
+
+    expect(
+      sanitizarTextoRedacaoLaudo(
+        'apresentando estratificação parietal preservada, aferido em até 0,31 cm (limite fisiológico de até 0,26 cm), sem obstrução.',
+        'ALÇAS INTESTINAIS'
+      )
+    ).toBe('Apresentando estratificação parietal preservada, aferido em até 0,31 cm, sem obstrução.');
+  });
+
+  test('sanitizarDadosPaciente converte nomes em CAIXA ALTA do Mindray para Title Case preservando preposições', () => {
+    const p1 = sanitizarDadosPaciente({ nome: 'TOM TOM', tutor: 'MARIA APARECIDA DE SOUZA', especie: 'Felina', sexo: 'Macho' });
+    expect(p1.nome).toBe('Tom Tom');
+    expect(p1.tutor).toBe('Maria Aparecida de Souza');
+
+    // Nomes já formatados não são alterados
+    const p2 = sanitizarDadosPaciente({ nome: 'Thor (Teste Local)', tutor: 'Dra. Maria', especie: 'Canina', sexo: 'Macho' });
+    expect(p2.nome).toBe('Thor (Teste Local)');
+    expect(p2.tutor).toBe('Dra. Maria');
+  });
+
+  test('obterGuiaSemiologiaUltrassom contém cortes felinos calibrados, referência de pâncreas e inspeção visual de parede vesical e diferenciação renal', () => {
+    const guia = obterGuiaSemiologiaUltrassom();
+    expect(guia).toContain('ATENÇÃO VISUAL SEM CALIPER');
+    expect(guia).toContain('DIFERENCIAÇÃO CÓRTICOMEDULAR E ASSIMETRIA');
+    expect(guia).toContain('> 0,40 cm (gato');
+    expect(guia).toContain('> 0,30 cm (gato');
+    expect(guia).toContain('CALIBRAÇÃO ANTI-FALSO-POSITIVO NO TGI');
+    expect(guia).toContain('NÃO invente esteatite ou pancreatite');
   });
 
   test('somarResumosTokens consolida entrada, saída, total e custo das duas etapas', () => {
