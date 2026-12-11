@@ -318,7 +318,7 @@ function obterGuiaSemiologiaUltrassom() {
 
 2. RINS (RE e RD):
    - Extrair todas as medidas dos calipers. Atenção a siglas repetidas pelo operador (duas fotos "RE" com medidas diferentes = rim esquerdo e contralateral; nunca invente medidas).
-   - DIFERENCIAÇÃO CÓRTICOMEDULAR E ASSIMETRIA (INSPEÇÃO VISUAL PRIORITÁRIA): em cães e gatos saudáveis, o limite entre córtex e medular (nitidamente mais hipoecoica) é bem demarcado. Se a junção córticomedular estiver borrada, apagada ou com transição difusa entre córtex e medular (ou se o córtex apresentar hiperecogenicidade difusa), marque "ALTERADO" ou "SUSPEITO" relatando perda/redução da diferenciação córticomedular. Observe também assimetria relevante entre RE e RD (ex.: diferença >= 0,5 cm em felinos ou >= 1,0 cm em caninos; referência habitual felina ~3,0–4,3 cm).
+   - DIFERENCIAÇÃO CÓRTICOMEDULAR E ASSIMETRIA (INSPEÇÃO VISUAL PRIORITÁRIA): em cães e gatos saudáveis, o limite entre córtex e medular (nitidamente mais hipoecoica) é bem demarcado. Se a junção córticomedular estiver borrada, apagada ou com transição difusa entre córtex e medular (ou se o córtex apresentar hiperecogenicidade difusa), marque "ALTERADO" ou "SUSPEITO" relatando perda/redução da diferenciação córticomedular. Observe também assimetria relevante entre RE e RD (ex.: diferença >= 0,5 cm em felinos ou >= 1,0 cm em caninos; referência habitual felina ~3,0–4,3 cm; em cães de porte mini/toy, rins normais podem medir ~2,8–3,8 cm — avalie redução dimensional comparando com o rim contralateral e a arquitetura renal, não por corte fixo de cão médio).
    - Outros gatilhos: contornos irregulares ou depressões corticais (infarto/fibrose), sinal da medular (anel medular hiperecogênico), cistos corticais, mineralização de divertículos, pielectasia/hidronefrose ou cálculos com sombra acústica.
    - diagDif conforme achado: "NEFROPATIA, PROCESSO INFLAMATÓRIO, ALTERAÇÕES DEGENERATIVAS" / "NEFROPATIA CRÔNICA, NEFROTOXICIDADE, PROCESSO INFLAMATÓRIO / INFECCIOSO OU INFILTRATIVO" (perda de diferenciação/contornos irregulares); "NEFROPATIA AGUDA, PROCESSOS TÓXICOS, GLOMERULONEFRITE" (córtex hiperecogênico com diferenciação mantida); "NEFROLITÍASE, UROLÍTIASE"; "PIELECTASIA / HIDRONEFROSE, OBSTRUÇÃO URETERAL".
 
@@ -330,7 +330,7 @@ function obterGuiaSemiologiaUltrassom() {
 4. FÍGADO:
    - Dimensões: bordos arredondados ou ultrapassando gradil costal/estômago = hepatomegalia (atenção redobrada quando houver 3+ fotos de "FIG"); dimensões reduzidas = micro-hepatia.
    - Ecogenicidade (COMPARAÇÃO OBRIGATÓRIA COM O BAÇO DO MESMO EXAME): ajuste mentalmente pelo ganho (G) da tela e compare o brilho do parênquima nas fotos "FIG" com o "BAÇO". Em cães e gatos saudáveis, o fígado é menos ecogênico (mais escuro) que o baço. Se o parênquima hepático parecer isoecogênico ou mais brilhante/hiperecogênico que o baço — especialmente em animais idosos (> 7 anos) ou com perda de nitidez das paredes portais / atenuação posterior — marque "ALTERADO" ou "SUSPEITO" para aumento difuso de ecogenicidade hepática (evite usar o córtex renal como referência se o rim estiver nefropata/hiperecogênico).
-   - Hiperecogênico difuso -> diagDif: "HEPATOPATIA REACIONAL, LIPIDOSE HEPÁTICA, HEPATITE, FIBROSE, INFILTRADO GORDUROSO". Hipoecogênico difuso ou congestão de veias hepáticas -> "HEPATITE AGUDA, CONGESTÃO HEPÁTICA". Heterogêneo, nódulos, lesões em alvo (target) ou cistos -> descrever medidas e "HEPATOPATIA CRÔNICA, HIPERPLASIA NODULAR, PROCESSO NEOPLÁSICO".
+   - Hiperecogênico difuso -> diagDif: "HEPATOPATIA REACIONAL, LIPIDOSE HEPÁTICA, HEPATITE, FIBROSE, INFILTRADO GORDUROSO". Hipoecogênico difuso (parênquima marcadamente escuro com paredes portais anormalmente brilhantes/evidentes em aspecto de "céu estrelado", ou congestão de veias hepáticas) -> "HEPATITE AGUDA, CONGESTÃO HEPÁTICA". Heterogêneo, nódulos, lesões em alvo (target) ou cistos -> descrever medidas e "HEPATOPATIA CRÔNICA, HIPERPLASIA NODULAR, PROCESSO NEOPLÁSICO".
    - Ducto colédoco/vias biliares: estrutura tubular anecogênica dilatada/tortuosa (> 0,30 cm cão / > 0,40 cm gato) ou paredes espessadas -> reportar medida exata e diagDif: "OBSTRUÇÃO BILIAR EXTRA-HEPÁTICA, COLANGITE / COLANGIOHEPATITE, COLECISTITE".
 
 5. VESÍCULA BILIAR:
@@ -344,7 +344,7 @@ function obterGuiaSemiologiaUltrassom() {
    - Estômago inequivocamente espessado ou com alteração de camadas -> diagDif: "GASTRITE (AGUDA / CRÔNICA), ENTEROPATIA INFLAMATÓRIA, ULCERAÇÃO GÁSTRICA, PROCESSO NEOPLÁSICO INFILTRATIVO". Duodeno/alças inequivocamente espessadas ou alteradas -> "DUODENITE / ENTEROPATIA INFLAMATÓRIA".
 
 7. GLÂNDULAS ADRENAIS (AE e AD):
-   - Extrair medidas (polo cranial, caudal e comprimento). Espessura > 0,74 cm (cão) / > 0,48 cm (gato) ou aumento nodular/assimétrico -> diagDif: "HIPERADRENOCORTICISMO, NEOPLASIA ADRENAL".
+   - Extrair medidas (polo cranial, caudal e comprimento). Se apenas uma adrenal (AE ou AD) tiver foto, informe as medidas dela e registre que a contralateral não foi visualizada. Espessura > 0,74 cm (cão) / > 0,48 cm (gato) ou aumento nodular/assimétrico -> diagDif: "HIPERADRENOCORTICISMO, NEOPLASIA ADRENAL".
 
 8. PÂNCREAS:
    - Se houver imagem "PANC" com caliper, SEMPRE informar visualização parcial e a medida aferida.
@@ -1387,7 +1387,7 @@ function construirPromptRedacaoLaudo({
    - Mantenha FIELMENTE a frase e o vocabulário em "textoReferenciaNormalMedico" (sem parafrasear nem inventar expressões como "em seu maior eixo longitudinal").
    - Se "textoReferenciaNormalMedico" tiver placeholder (X,XX cm, [repleção]) ou medida antiga, substitua-o pelas "medidasLidas" reais deste exame.
    - OBRIGATÓRIO INCLUIR MEDIDAS: se "textoReferenciaNormalMedico" NÃO tiver placeholder nem medida antiga, mas "medidasLidas" trouxer medidas reais dos calipers, INSIRA OBRIGATORIAMENTE todas as medidas reais de forma natural na frase do médico (ex.: "dimensões preservadas, medindo aproximadamente 4,34 cm"; "paredes normoespessas, medindo aproximadamente 0,08 cm"; "medindo aproximadamente 0,22 cm em duodeno e 0,09 cm em cólon descendente"). NUNCA omita uma medida presente em "medidasLidas".
-   - Nunca invente medidas que não estejam em "medidasLidas". Se "medidasLidas" estiver vazio, remova o trecho "medindo X,XX cm" sem inventar valores.
+   - Nunca invente medidas que não estejam em "medidasLidas". Se "medidasLidas" estiver vazio, remova o trecho "medindo X,XX cm" sem inventar valores. Para GLÂNDULA ADRENAL, se houver foto de apenas um lado (AE ou AD), informe também que a contralateral não foi visualizada.
 3. OBSERVAÇÃO DO VETERINÁRIO EM ÓRGÃO NORMAL (motivo "observacao_veterinario"):
    - Integre fielmente "observacoesVeterinario" ao texto do órgão. Só preencha "diagDif" se a observação ou a imagem indicar alteração clínica real.
 4. ÓRGÃOS NÃO VISUALIZADOS / HISTÓRICO DE CASTRAÇÃO:
