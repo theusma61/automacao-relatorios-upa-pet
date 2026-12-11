@@ -7,10 +7,17 @@
  *   incluindo Open Graph, Twitter Card e JSON-LD (Organization + SoftwareApplication + FAQPage).
  */
 
-const SEO_BASE_URL = 'https://vetaro.com.br';
-const SEO_TITLE = 'Vetaro — Sistema de Laudos de Ultrassom e Cirurgia Veterinária com IA';
+const {
+  SEO_BASE_URL,
+  ROTAS_PUBLICAS_SEO,
+  MAPA_PAGINAS_SSR,
+  gerarSitemapXml,
+  renderizarPagina404Seo
+} = require('./paginas_seo');
+
+const SEO_TITLE = 'Vetaro — Sistema de Laudo de Ultrassom Veterinário com IA';
 const SEO_DESCRIPTION =
-  'Gere laudos de ultrassom e relatórios cirúrgicos veterinários em segundos com IA no seu padrão visual. Revise no Vetaro Studio (Modo Análise), envie no WhatsApp com resumo ao tutor e controle o financeiro das clínicas parceiras.';
+  'Sistema de laudo de ultrassom veterinário e relatório cirúrgico com IA no seu padrão visual. Revise no Vetaro Studio (Modo Análise), envie no WhatsApp com resumo ao tutor e controle clínicas parceiras no Modo Volante.';
 
 function isCrawlerSemJs(userAgent = '') {
   const ua = String(userAgent || '').trim();
@@ -31,6 +38,14 @@ function obterJsonLdVetaro() {
         email: 'contato@vetaro.com.br',
         description:
           'Plataforma brasileira de inteligência artificial para médicos veterinários emitirem laudos de ultrassom e relatórios cirúrgicos com agilidade e controle financeiro volante.'
+      },
+      {
+        '@type': 'WebSite',
+        '@id': `${SEO_BASE_URL}/#website`,
+        url: `${SEO_BASE_URL}/`,
+        name: 'Vetaro',
+        inLanguage: 'pt-BR',
+        publisher: { '@id': `${SEO_BASE_URL}/#organization` }
       },
       {
         '@type': 'SoftwareApplication',
@@ -126,6 +141,22 @@ function obterJsonLdVetaro() {
               '@type': 'Answer',
               text: 'Não. O resumo parte do laudo já revisado pelo veterinário em linguagem acolhedora e simples, é editável antes do envio e reforça que a conduta pertence ao médico veterinário responsável.'
             }
+          },
+          {
+            '@type': 'Question',
+            name: 'Funciona com qualquer aparelho de ultrassom veterinário?',
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: 'Sim. A Vetaro lê capturas exportadas de aparelhos Mindray, GE, Esaote, Samsung, Sonosite, Chison, Vinno e outras marcas em JPG ou PNG.'
+            }
+          },
+          {
+            '@type': 'Question',
+            name: 'Posso cancelar a assinatura a qualquer momento?',
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: 'Sim, sem fidelidade nem multas contratuais, com cancelamento direto no painel de configurações.'
+            }
           }
         ]
       }
@@ -162,8 +193,8 @@ function renderizarLandingSemanticaParaCrawler() {
 <body>
   <main>
     <header>
-      <h1>Vetaro — Mais tempo cuidando. Menos burocracia.</h1>
-      <p>Da captura do ultrassom ao WhatsApp do tutor — com o seu padrão visual e o financeiro das clínicas parceiras já organizado. Teste 5 laudos gratuitos sem cartão de crédito.</p>
+      <h1>Vetaro — Laudos de Ultrassom Veterinário com IA no seu padrão</h1>
+      <p>Mais tempo cuidando. Menos burocracia. Da captura do ultrassom ao WhatsApp do tutor — com o seu padrão visual e o financeiro das clínicas parceiras já organizado. Teste 5 laudos gratuitos sem cartão de crédito.</p>
     </header>
 
     <section id="recursos">
@@ -195,6 +226,18 @@ function renderizarLandingSemanticaParaCrawler() {
       <p><strong>O tutor precisa baixar aplicativo para abrir o laudo?</strong> Não, o link privado abre direto no celular com visualização e download do PDF.</p>
       <p><strong>Documentação estruturada para IAs:</strong> <a href="${SEO_BASE_URL}/llms.txt">${SEO_BASE_URL}/llms.txt</a></p>
     </section>
+
+    <section id="guias">
+      <h2>Guias e Soluções Especializadas</h2>
+      <ul>
+        <li><a href="${SEO_BASE_URL}/sistema-laudo-ultrassom-veterinario">Sistema de Laudo de Ultrassom Veterinário com IA</a></li>
+        <li><a href="${SEO_BASE_URL}/modelo-laudo-ultrassom-veterinario">Modelo de Laudo de Ultrassom Veterinário (Cães e Gatos)</a></li>
+        <li><a href="${SEO_BASE_URL}/software-ultrassonografista-volante">Software para Ultrassonografista Veterinário Volante</a></li>
+        <li><a href="${SEO_BASE_URL}/relatorio-cirurgico-veterinario">Relatório Cirúrgico Veterinário: Modelo e Geração por Áudio</a></li>
+        <li><a href="${SEO_BASE_URL}/valores-referencia-ultrassom-veterinario">Valores de Referência Ultrassonografia Abdominal em Cães e Gatos</a></li>
+        <li><a href="${SEO_BASE_URL}/sobre">Sobre a Vetaro</a> · <a href="${SEO_BASE_URL}/privacidade">Privacidade</a> · <a href="${SEO_BASE_URL}/termos">Termos de Uso</a></li>
+      </ul>
+    </section>
   </main>
 </body>
 </html>`;
@@ -204,7 +247,11 @@ module.exports = {
   SEO_BASE_URL,
   SEO_TITLE,
   SEO_DESCRIPTION,
+  ROTAS_PUBLICAS_SEO,
+  MAPA_PAGINAS_SSR,
   isCrawlerSemJs,
   obterJsonLdVetaro,
-  renderizarLandingSemanticaParaCrawler
+  gerarSitemapXml,
+  renderizarLandingSemanticaParaCrawler,
+  renderizarPagina404Seo
 };

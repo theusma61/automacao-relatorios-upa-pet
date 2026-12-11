@@ -112,8 +112,11 @@ const {
   renderizarPaginaIndisponivel
 } = require('./services/servico_compartilhamento');
 const {
+  MAPA_PAGINAS_SSR,
   isCrawlerSemJs,
-  renderizarLandingSemanticaParaCrawler
+  gerarSitemapXml,
+  renderizarLandingSemanticaParaCrawler,
+  renderizarPagina404Seo
 } = require('./services/servico_seo');
 const {
   normalizarNumeroDecimal,
@@ -4731,9 +4734,21 @@ function enviarArquivoPublicoSeo(res, nomeArquivo, contentType) {
 }
 
 app.get('/robots.txt', (req, res) => enviarArquivoPublicoSeo(res, 'robots.txt', 'text/plain; charset=utf-8'));
-app.get('/sitemap.xml', (req, res) => enviarArquivoPublicoSeo(res, 'sitemap.xml', 'application/xml; charset=utf-8'));
+app.get('/sitemap.xml', (req, res) => {
+  res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=3600');
+  return res.status(200).send(gerarSitemapXml());
+});
 app.get('/llms.txt', (req, res) => enviarArquivoPublicoSeo(res, 'llms.txt', 'text/markdown; charset=utf-8'));
 app.get('/og-image.png', (req, res) => enviarArquivoPublicoSeo(res, 'og-image.png', 'image/png'));
+
+// Páginas públicas de SEO e institucionais (HTML semântico SSR para humanos, Googlebot e IAs)
+Object.entries(MAPA_PAGINAS_SSR).forEach(([rotaSeo, renderizador]) => {
+  app.get(rotaSeo, (req, res) => {
+    res.setHeader('Cache-Control', 'public, max-age=1800');
+    return res.status(200).type('html').send(renderizador());
+  });
+});
 
 // Entrega HTML semântico enxuto em GET / para crawlers de IA/redes sociais que não executam JS
 app.get('/', (req, res, next) => {
@@ -4759,6 +4774,8 @@ if (fs.existsSync(frontendDistPath)) {
   }));
 }
 
+const ROTAS_SPA_VALIDAS = new Set(['/', '/login', '/entrar', '/app']);
+
 app.use((req, res, next) => {
   if (
     req.method !== 'GET' ||
@@ -4771,6 +4788,20 @@ app.use((req, res, next) => {
   ) {
     return next();
   }
+
+  const normalizedPath = req.path.length > 1 ? req.path.replace(/\/+$/, '') : '/';
+
+  // Redireciona trailing slash de páginas SEO (ex.: /sobre/ -> /sobre) com 301 canônico
+  if (normalizedPath !== req.path && MAPA_PAGINAS_SSR[normalizedPath]) {
+    return res.redirect(301, normalizedPath);
+  }
+
+  if (!ROTAS_SPA_VALIDAS.has(normalizedPath)) {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(404).type('html').send(renderizarPagina404Seo(req.path));
+  }
+
   const indexHtmlPath = path.join(frontendDistPath, 'index.html');
   if (fs.existsSync(indexHtmlPath)) {
     return res.sendFile(indexHtmlPath);

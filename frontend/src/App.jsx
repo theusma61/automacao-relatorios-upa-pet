@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { Bell, ShieldAlert } from 'lucide-react';
 import { VetaroLogo } from './components/icons/VetaroIcons';
 import { useTheme } from './context/ThemeContext';
-import { useAuth } from './context/AuthContext';
+import { useAuth, hasSessionHint } from './context/AuthContext';
 import { api } from './services/api';
 import Sidebar from './components/layout/Sidebar';
 import MobileTabBar from './components/layout/MobileTabBar';
@@ -10,11 +10,11 @@ import TopHeader from './components/layout/TopHeader';
 import ProfileDropdown from './components/layout/ProfileDropdown';
 import Toast from './components/layout/Toast';
 import DashboardHome from './pages/DashboardHome';
+import LandingPage from './pages/LandingPage';
 
 const ReportPreviewModal = lazy(() => import('./components/modals/ReportPreviewModal'));
 const ShareReportModal = lazy(() => import('./components/modals/ShareReportModal'));
 const AdminUsersModal = lazy(() => import('./components/modals/AdminUsersModal'));
-const LandingPage = lazy(() => import('./pages/LandingPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const UltrasoundGenerator = lazy(() => import('./pages/UltrasoundGenerator'));
 const SurgeryGenerator = lazy(() => import('./pages/SurgeryGenerator'));
@@ -62,7 +62,18 @@ export default function App() {
     logout
   } = useAuth();
 
-  const [showLanding, setShowLanding] = useState(true);
+  const [showLanding, setShowLanding] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const acao = params.get('acao');
+      const path = window.location.pathname || '/';
+      if (acao === 'entrar' || acao === 'cadastro' || path === '/login' || path === '/entrar') {
+        return false;
+      }
+    } catch (_) {}
+    return true;
+  });
   const [activeNav, setActiveNav] = useState('inicio');
   const [settingsTab, setSettingsTab] = useState('perfil');
   const [padroesTab, setPadroesTab] = useState('ultrassom');
@@ -374,7 +385,17 @@ export default function App() {
     showToast('Sessão encerrada com segurança.');
   };
 
-  if (carregandoSessao) {
+  const deveBloquearParaChecarSessao = (() => {
+    if (!carregandoSessao) return false;
+    if (hasSessionHint()) return true;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('stripe_status')) return true;
+    } catch (_) {}
+    return !showLanding;
+  })();
+
+  if (deveBloquearParaChecarSessao) {
     return (
       <div
         style={{ fontFamily: "'Manrope', sans-serif" }}
@@ -396,17 +417,15 @@ export default function App() {
     if (showLanding) {
       return (
         <>
-          <Suspense fallback={<LazyFallback darkMode={darkMode} />}>
-            <LandingPage
-              darkMode={darkMode}
-              setDarkMode={setDarkMode}
-              onStartFree={() => setShowLanding(false)}
-              onLogin={() => setShowLanding(false)}
-              onOpenSupport={() =>
-                showToast('Suporte Vetaro: contato@vetaro.com.br ou WhatsApp Oficial')
-              }
-            />
-          </Suspense>
+          <LandingPage
+            darkMode={darkMode}
+            setDarkMode={setDarkMode}
+            onStartFree={() => setShowLanding(false)}
+            onLogin={() => setShowLanding(false)}
+            onOpenSupport={() =>
+              showToast('Suporte Vetaro: contato@vetaro.com.br ou WhatsApp Oficial')
+            }
+          />
           <Toast message={toastMessage} />
         </>
       );

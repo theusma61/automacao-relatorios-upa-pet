@@ -24,6 +24,26 @@ export function computeGreetingName(name = '') {
   return parts[0];
 }
 
+const SESSION_HINT_KEY = 'vetaro_sessao_ativa';
+
+function setSessionHint(active) {
+  try {
+    if (active) {
+      localStorage.setItem(SESSION_HINT_KEY, '1');
+    } else {
+      localStorage.removeItem(SESSION_HINT_KEY);
+    }
+  } catch (_) {}
+}
+
+export function hasSessionHint() {
+  try {
+    return localStorage.getItem(SESSION_HINT_KEY) === '1';
+  } catch (_) {
+    return false;
+  }
+}
+
 export function AuthProvider({ children }) {
   const { syncThemeFromUser } = useTheme();
   const [usuario, setUsuarioState] = useState(null);
@@ -59,6 +79,7 @@ export function AuthProvider({ children }) {
       if (meRes.status === 'fulfilled' && meRes.value?.usuario) {
         const userObj = enrichUser(meRes.value.usuario);
         setUsuarioState(userObj);
+        setSessionHint(true);
         if (meRes.value.usuario.temaPreferencia) {
           syncThemeFromUser(meRes.value.usuario.temaPreferencia);
         } else {
@@ -71,9 +92,11 @@ export function AuthProvider({ children }) {
         }
       } else {
         setUsuarioState(null);
+        setSessionHint(false);
       }
     } catch (_) {
       setUsuarioState(null);
+      setSessionHint(false);
     } finally {
       setCarregandoSessao(false);
     }
@@ -89,6 +112,7 @@ export function AuthProvider({ children }) {
       if (data?.usuario) {
         const enriched = enrichUser(data.usuario);
         setUsuarioState(enriched);
+        setSessionHint(true);
         if (data.usuario.temaPreferencia) {
           syncThemeFromUser(data.usuario.temaPreferencia);
         }
@@ -113,6 +137,7 @@ export function AuthProvider({ children }) {
     try {
       await api.logout();
     } catch (_) {}
+    setSessionHint(false);
     setUsuarioState(null);
   }, []);
 

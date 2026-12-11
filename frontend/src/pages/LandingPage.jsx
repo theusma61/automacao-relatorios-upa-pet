@@ -11,9 +11,8 @@ import {
   Stethoscope,
   Building2,
   Headphones,
-  Instagram,
-  Youtube,
-  Linkedin,
+  Mail,
+  BookOpen,
   Sun,
   Moon,
   X,
@@ -81,6 +80,10 @@ export default function LandingPage({
       a: 'Nunca. O resumo é gerado a partir do laudo já revisado por você, em linguagem acolhedora e simples, sempre editável antes do envio e reforçando que a conduta pertence exclusivamente ao médico veterinário responsável.'
     },
     {
+      q: 'Funciona com qualquer aparelho de ultrassom veterinário?',
+      a: 'Sim! A Vetaro lê capturas exportadas de aparelhos Mindray, GE, Esaote, Samsung, Sonosite, Chison, Vinno e outras marcas em JPG ou PNG, identificando órgãos, medidas (calipers) e dados do cabeçalho da imagem automaticamente.'
+    },
+    {
       q: 'Posso cancelar a assinatura a qualquer momento?',
       a: 'Sim, com total liberdade! Não há fidelidade nem multas contratuais. O cancelamento pode ser feito com apenas um clique diretamente no seu painel de configurações.'
     }
@@ -125,6 +128,12 @@ export default function LandingPage({
               className="hover:text-[#00D296] transition-colors cursor-pointer"
             >
               Dúvidas
+            </a>
+            <a
+              href="/modelo-laudo-ultrassom-veterinario"
+              className="hover:text-[#00D296] transition-colors cursor-pointer"
+            >
+              Modelos de Laudo
             </a>
           </nav>
 
@@ -177,12 +186,16 @@ export default function LandingPage({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
             {/* Coluna Esquerda: Textos e CTAs */}
             <div className="lg:col-span-6 space-y-6">
-              <h1 className="text-4xl sm:text-5xl lg:text-[54px] font-extrabold tracking-tight leading-[1.12]">
+              <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-extrabold text-[#00D296]">
+                <span className="w-5 h-0.5 bg-[#00D296]" />
+                <span>Mais tempo cuidando. Menos burocracia.</span>
+              </div>
+
+              <h1 className="text-4xl sm:text-5xl lg:text-[52px] font-extrabold tracking-tight leading-[1.12]">
                 <span className={darkMode ? 'text-white' : 'text-[#0A141D]'}>
-                  Mais tempo cuidando.
+                  Laudos de Ultrassom Veterinário{' '}
                 </span>
-                <br />
-                <span className="text-[#00D296]">Menos burocracia.</span>
+                <span className="text-[#00D296]">com IA no seu padrão.</span>
               </h1>
 
               <div className="space-y-3 max-w-xl">
@@ -384,7 +397,7 @@ export default function LandingPage({
               <span className="w-5 h-0.5 bg-[#00D296]" />
             </div>
             <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-              Construído para a rotina real de quem faz exames todos os dias
+              Sistema completo para laudos de ultrassonografia veterinária e rotina volante
             </h2>
           </div>
 
@@ -508,7 +521,7 @@ export default function LandingPage({
               </div>
 
               <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight">
-                Escolha o plano ideal para sua rotina
+                Planos para ultrassonografistas volantes, especialistas e hospitais
               </h2>
 
               <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
@@ -746,7 +759,7 @@ export default function LandingPage({
               </div>
 
               <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight">
-                Respondemos as principais dúvidas
+                Dúvidas frequentes sobre laudo de ultrassom veterinário com IA
               </h2>
 
               <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
@@ -810,53 +823,152 @@ export default function LandingPage({
       </section>
 
       {/* ========================================================= */}
+      {/* 5.5. CONTEÚDOS E SOLUÇÕES PARA MÉDICOS VETERINÁRIOS       */}
+      {/* ========================================================= */}
+      <section
+        id="guias"
+        className="py-16 md:py-20 bg-slate-50/70 dark:bg-[#09141D] border-t border-slate-200/70 dark:border-slate-800"
+      >
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+            <div className="space-y-2 max-w-2xl">
+              <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-[#00D296]">
+                <BookOpen className="w-4 h-4" />
+                <span>Guias práticos e soluções especializadas</span>
+              </div>
+              <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+                Recursos gratuitos para ultrassonografistas e cirurgiões veterinários
+              </h2>
+            </div>
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md">
+              Consulte modelos prontos, valores de referência abdominais e conheça como a Vetaro se adapta à sua rotina clínica ou volante.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {[
+              {
+                href: '/modelo-laudo-ultrassom-veterinario',
+                badge: 'Modelo Gratuito',
+                title: 'Modelo de Laudo de Ultrassom Veterinário (Cães e Gatos)',
+                desc: 'Estrutura órgão por órgão, frases de normalidade, exemplos de achados comuns e checklist técnico completo.'
+              },
+              {
+                href: '/sistema-laudo-ultrassom-veterinario',
+                badge: 'Sistema com IA',
+                title: 'Sistema de Laudo de Ultrassom Veterinário',
+                desc: 'Entenda como gerar laudos em segundos a partir das capturas do Mindray e multimarcas no seu padrão visual.'
+              },
+              {
+                href: '/software-ultrassonografista-volante',
+                badge: 'Modo Volante',
+                title: 'Software para Ultrassonografista Veterinário Volante',
+                desc: 'Múltiplas clínicas parceiras, logo própria por clínica no laudo, repasses e Extrato de Cobrança em PDF com Pix.'
+              },
+              {
+                href: '/relatorio-cirurgico-veterinario',
+                badge: 'Cirurgia',
+                title: 'Relatório Cirúrgico Veterinário: Modelo + IA por Áudio',
+                desc: 'Estrutura oficial em página única e como ditar sua cirurgia no pós-operatório para emitir PDF e Word.'
+              },
+              {
+                href: '/valores-referencia-ultrassom-veterinario',
+                badge: 'Consulta Rápida',
+                title: 'Valores de Referência Ultrassonografia Abdominal',
+                desc: 'Tabela prática de medidas ultrassonográficas para cães e gatos (rins, adrenais, parede gástrica, intestinos e bexiga).'
+              }
+            ].map((guide) => (
+              <a
+                key={guide.href}
+                href={guide.href}
+                className={`group rounded-2xl border p-6 flex flex-col justify-between transition-all duration-200 hover:shadow-lg ${
+                  darkMode
+                    ? 'bg-[#0F1C26] border-slate-800 hover:border-[#00D296]/50'
+                    : 'bg-white border-slate-200/90 hover:border-[#00D296]/60'
+                }`}
+              >
+                <div>
+                  <span className="inline-block px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-[#00D296]/15 text-[#00D296] mb-3">
+                    {guide.badge}
+                  </span>
+                  <h3 className="text-base font-extrabold leading-snug mb-2 group-hover:text-[#00D296] transition-colors">
+                    {guide.title}
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                    {guide.desc}
+                  </p>
+                </div>
+                <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-extrabold text-[#00D296]">
+                  Acessar guia <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                </span>
+              </a>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ========================================================= */}
       {/* 6. FOOTER INSTITUCIONAL (RODAPÉ ESCURO FIEL À IMAGEM)     */}
       {/* ========================================================= */}
       <footer className="bg-[#08131C] text-slate-400 pt-16 pb-10 border-t border-slate-800">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-12 border-b border-slate-800/80">
-            {/* Coluna 1: Logo, Slogan e Redes Sociais */}
-            <div className="md:col-span-4 space-y-4">
+            {/* Coluna 1: Logo, Slogan e Contato */}
+            <div className="md:col-span-3 space-y-4">
               <VetaroLogo size={32} dark={true} textSize="text-xl" />
               <p className="text-xs text-slate-400 max-w-xs leading-relaxed">
-                Inteligência para a medicina veterinária.
+                Plataforma brasileira de inteligência artificial para laudos de ultrassom e relatórios cirúrgicos veterinários.
               </p>
 
-              <div className="flex items-center gap-3 pt-2">
+              <div className="pt-1">
                 <a
-                  href="https://instagram.com"
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label="Instagram"
-                  className="w-8 h-8 rounded-lg bg-white/5 border border-slate-800 flex items-center justify-center text-slate-400 hover:text-white hover:border-[#00D296] transition"
+                  href="mailto:contato@vetaro.com.br"
+                  className="inline-flex items-center gap-2 text-xs font-semibold text-slate-300 hover:text-[#00D296] transition"
                 >
-                  <Instagram className="w-4 h-4" />
-                </a>
-                <a
-                  href="https://youtube.com"
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label="YouTube"
-                  className="w-8 h-8 rounded-lg bg-white/5 border border-slate-800 flex items-center justify-center text-slate-400 hover:text-white hover:border-[#00D296] transition"
-                >
-                  <Youtube className="w-4 h-4" />
-                </a>
-                <a
-                  href="https://linkedin.com"
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label="LinkedIn"
-                  className="w-8 h-8 rounded-lg bg-white/5 border border-slate-800 flex items-center justify-center text-slate-400 hover:text-white hover:border-[#00D296] transition"
-                >
-                  <Linkedin className="w-4 h-4" />
+                  <Mail className="w-4 h-4 text-[#00D296]" />
+                  <span>contato@vetaro.com.br</span>
                 </a>
               </div>
             </div>
 
-            {/* Coluna 2: Produto */}
+            {/* Coluna 2: Soluções & Guias */}
+            <div className="md:col-span-3 space-y-3">
+              <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-200">
+                Soluções e Guias
+              </h4>
+              <ul className="space-y-2 text-xs">
+                <li>
+                  <a href="/sistema-laudo-ultrassom-veterinario" className="hover:text-white transition">
+                    Sistema de Laudo de Ultrassom
+                  </a>
+                </li>
+                <li>
+                  <a href="/modelo-laudo-ultrassom-veterinario" className="hover:text-white transition">
+                    Modelo de Laudo Veterinário
+                  </a>
+                </li>
+                <li>
+                  <a href="/software-ultrassonografista-volante" className="hover:text-white transition">
+                    Software para Volantes
+                  </a>
+                </li>
+                <li>
+                  <a href="/relatorio-cirurgico-veterinario" className="hover:text-white transition">
+                    Relatório Cirúrgico Veterinário
+                  </a>
+                </li>
+                <li>
+                  <a href="/valores-referencia-ultrassom-veterinario" className="hover:text-white transition">
+                    Valores de Referência Ultrassom
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            {/* Coluna 3: Produto & Institucional */}
             <div className="md:col-span-2 space-y-3">
               <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-200">
-                Produto
+                Institucional
               </h4>
               <ul className="space-y-2 text-xs">
                 <li>
@@ -866,37 +978,23 @@ export default function LandingPage({
                 </li>
                 <li>
                   <a href="#planos" className="hover:text-white transition">
-                    Planos
+                    Planos e Preços
                   </a>
                 </li>
                 <li>
-                  <a href="#duvidas" className="hover:text-white transition">
-                    Dúvidas
-                  </a>
-                </li>
-              </ul>
-            </div>
-
-            {/* Coluna 3: Institucional */}
-            <div className="md:col-span-2 space-y-3">
-              <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-200">
-                Institucional
-              </h4>
-              <ul className="space-y-2 text-xs">
-                <li>
-                  <span className="hover:text-white transition cursor-pointer">
+                  <a href="/sobre" className="hover:text-white transition">
                     Sobre a Vetaro
-                  </span>
+                  </a>
                 </li>
                 <li>
-                  <span className="hover:text-white transition cursor-pointer">
-                    Termos de uso
-                  </span>
+                  <a href="/termos" className="hover:text-white transition">
+                    Termos de Uso
+                  </a>
                 </li>
                 <li>
-                  <span className="hover:text-white transition cursor-pointer">
-                    Política de privacidade
-                  </span>
+                  <a href="/privacidade" className="hover:text-white transition">
+                    Política de Privacidade
+                  </a>
                 </li>
               </ul>
             </div>

@@ -30,3 +30,16 @@
 - **O tutor precisa baixar aplicativo para abrir o laudo?** Não. O link público privado abre direto no navegador do celular para visualizar e baixar o PDF.
 - **Funciona para ultrassonografista volante que atende várias clínicas?** Sim. O Modo Volante permite cadastrar múltiplas clínicas parceiras, usar a logo de cada clínica nos laudos dela quando desejado e controlar exatamente quanto cada parceiro deve ou tem de repasse no mês.
 - **O resumo ao tutor feito por IA dá diagnóstico ou prescreve tratamento?** Não. Ele traduz o laudo já revisado pelo veterinário em linguagem acessível e sempre orienta que a interpretação e conduta pertencem ao médico veterinário responsável.
+- **Funciona com qualquer aparelho de ultrassom veterinário?** Sim. Compatível com capturas exportadas de Mindray, GE, Esaote, Samsung, Sonosite, Chison, Vinno e outras marcas em JPG ou PNG.
+
+## Páginas e Guias Públicos
+
+- [Página Inicial — Vetaro](https://vetaro.com.br/)
+- [Sistema de Laudo de Ultrassom Veterinário com IA](https://vetaro.com.br/sistema-laudo-ultrassom-veterinario)
+- [Modelo de Laudo de Ultrassom Veterinário (Cães e Gatos)](https://vetaro.com.br/modelo-laudo-ultrassom-veterinario)
+- [Software para Ultrassonografista Veterinário Volante](https://vetaro.com.br/software-ultrassonografista-volante)
+- [Relatório Cirúrgico Veterinário: Modelo + Emissão por Áudio com IA](https://vetaro.com.br/relatorio-cirurgico-veterinario)
+- [Valores de Referência Ultrassonografia Abdominal em Cães e Gatos](https://vetaro.com.br/valores-referencia-ultrassom-veterinario)
+- [Sobre a Vetaro](https://vetaro.com.br/sobre)
+- [Política de Privacidade (LGPD)](https://vetaro.com.br/privacidade)
+- [Termos de Uso](https://vetaro.com.br/termos)
