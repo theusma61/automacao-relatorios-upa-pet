@@ -725,32 +725,40 @@ function imagemPertenceAoOrgao(cls, nomeOrgao, opcoesMatch = {}) {
       (normImgOrg && normLista.includes(normImgOrg));
   };
 
-  // Proteção explícita: VESÍCULA URINÁRIA (bexiga) vs VESÍCULA BILIAR
+  // Proteção explícita: VESÍCULA URINÁRIA (bexiga) vs VESÍCULA BILIAR e cálculos renais/biliares (UROLITO RD/RE, CALC VB)
   const alvoEhBexiga = /BEXIGA|VESICA|VESICULA\s+URIN/.test(normAlvo);
   const alvoEhVesiculaBiliar = !alvoEhBexiga && (/VESICULA\s+BILIAR|^VESICULA$|^VB$|BILIAR|COLEDOCO/.test(normAlvo));
   const imgEhVesiculaUrinaria = /VESICULA\s+URIN/.test(normImgOrg) || /BEXIGA/.test(normImgOrg);
-  const imgEhVesiculaBiliar = /VESICULA\s+BILIAR|COLEDOCO|VIAS\s+BILIARES/.test(normImgOrg) || tokensSigla.includes('VB');
+  const imgEhVesiculaBiliar = /VESICULA\s+BILIAR|COLEDOCO|VIAS\s+BILIARES/.test(normImgOrg) ||
+    tokensSigla.includes('VB') || /\bVB\b/.test(normImgSig);
+  const imgEhRim = /\b(RE|RD|RIME|RIMD)\b|RIM\s+(ESQUERD|DIREIT)|\bRINS\b/.test(normImgOrg) ||
+    tokensSigla.some((t) => ['RE', 'RD', 'RIME', 'RIMD'].includes(t)) ||
+    /\b(RE|RD)\b/.test(normImgSig);
 
   if (alvoEhBexiga) {
-    if (imgEhVesiculaBiliar && !imgEhVesiculaUrinaria && !tokensSigla.includes('BEX')) return false;
+    if ((imgEhVesiculaBiliar || imgEhRim) && !imgEhVesiculaUrinaria && !tokensSigla.includes('BEX') && !/\bBEX\b/.test(normImgSig)) {
+      return false;
+    }
     return casaChaves(['BEX', 'BEXIGA', 'VESICULA URINARIA', 'SED', 'SEDIMENTO', 'UROLITO', 'CALC', 'CALCULO', 'URETER']) ||
       /BEXIGA|VESICULA\s+URIN/.test(normImgOrg);
   }
   if (alvoEhVesiculaBiliar) {
     if (imgEhVesiculaUrinaria && !imgEhVesiculaBiliar) return false;
     return casaChaves(['VB', 'VESICULA BILIAR', 'VESICULA', 'COLEDOCO', 'DUCTO COLEDOCO', 'VIAS BILIARES']) ||
+      /\bVB\b/.test(normImgSig) ||
       /VESICULA\s+BILIAR|COLEDOCO|VIAS\s+BILIARES/.test(normImgOrg);
   }
 
   // Tratamento específico para RINS vs RIM ESQUERDO / RIM DIREITO
   if (/^RIM\s+ESQUERDO$/.test(normAlvo)) {
-    return casaChaves(['RE', 'RIM ESQUERDO', 'RIME', 'RIM E', 'R.E']);
+    return casaChaves(['RE', 'RIM ESQUERDO', 'RIME', 'RIM E', 'R.E']) || /\bRE\b/.test(normImgSig);
   }
   if (/^RIM\s+DIREITO$/.test(normAlvo)) {
-    return casaChaves(['RD', 'RIM DIREITO', 'RIMD', 'RIM D', 'R.D']);
+    return casaChaves(['RD', 'RIM DIREITO', 'RIMD', 'RIM D', 'R.D']) || /\bRD\b/.test(normImgSig);
   }
   if (/^RINS$/.test(normAlvo)) {
-    return casaChaves(['RE', 'RIM ESQUERDO', 'RIME', 'RIM E', 'R.E', 'RD', 'RIM DIREITO', 'RIMD', 'RIM D', 'R.D', 'RINS']);
+    return casaChaves(['RE', 'RIM ESQUERDO', 'RIME', 'RIM E', 'R.E', 'RD', 'RIM DIREITO', 'RIMD', 'RIM D', 'R.D', 'RINS']) ||
+      /\b(RE|RD)\b/.test(normImgSig);
   }
 
   // Tratamento específico para órgãos pareados quando separados no perfil do médico
@@ -2237,19 +2245,43 @@ function construirMapaPrioridades(ordemOrgaos = []) {
   return novoMapa;
 }
 
+const SIGLAS_PATOLOGIA_GENERICAS = new Set(['UROLITO', 'CALC', 'CALCULO', 'SED', 'SEDIMENTO', 'NODULO', 'MASSA', 'CISTO']);
+
 function calcularPrioridadeOrgao(item, mapa = MAPA_ORDEM_CANONICA) {
   if (item && typeof item.prioridade === 'number' && item.prioridade >= 1 && item.prioridade <= 20) {
     return item.prioridade;
   }
   const sigla = normalizarTexto(item ? item.sigla : '');
   const orgao = normalizarTexto(item ? item.orgao : '');
+  const tokensSigla = sigla ? sigla.split(/[\s/,+-]+/).filter(Boolean) : [];
+  const siglaEhPatologiaGenerica = Boolean(
+    sigla && (SIGLAS_PATOLOGIA_GENERICAS.has(sigla) || SIGLAS_PATOLOGIA_GENERICAS.has(tokensSigla[0]))
+  );
+
+  // Para siglas de patologia associadas a um órgão específico (ex.: "UROLITO RD", "CALC VB"),
+  // prioriza o órgão anatômico antes da patologia genérica (que tem fallback na bexiga)
+  if (siglaEhPatologiaGenerica) {
+    for (const tok of tokensSigla) {
+      if (!SIGLAS_PATOLOGIA_GENERICAS.has(tok) && mapa[tok] !== undefined) {
+        return mapa[tok];
+      }
+    }
+    if (orgao && mapa[orgao] !== undefined) return mapa[orgao];
+    for (const grupo of GRUPOS_SIGLAS_CANONICOS) {
+      if (orgao && grupo.match.test(orgao)) {
+        for (const ch of grupo.chaves) {
+          const chNorm = normalizarTexto(ch);
+          if (mapa[chNorm] !== undefined) return mapa[chNorm];
+        }
+      }
+    }
+  }
 
   // 1. Correspondência exata por sigla (ex: "RE", "EST", "B", "DUO", "AD")
   if (sigla && mapa[sigla] !== undefined) return mapa[sigla];
   // Sigla composta (ex: "B / R" ou "BACO / BEX") -> pega o primeiro token
-  if (sigla) {
-    const primeiroToken = sigla.split(/[\s/,+-]+/).filter(Boolean)[0];
-    if (primeiroToken && mapa[primeiroToken] !== undefined) return mapa[primeiroToken];
+  if (tokensSigla.length > 0 && mapa[tokensSigla[0]] !== undefined) {
+    return mapa[tokensSigla[0]];
   }
   // 2. Correspondência exata por nome do órgão
   if (orgao && mapa[orgao] !== undefined) return mapa[orgao];

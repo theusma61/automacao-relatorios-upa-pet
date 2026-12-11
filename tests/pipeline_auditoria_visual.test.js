@@ -715,6 +715,50 @@ describe('Pipeline em 2 Etapas (Auditoria Visual Pura -> Backend -> Redação)',
     expect(guia).toContain('NÃO invente esteatite ou pancreatite');
   });
 
+  test('cálculos renais (UROLITO RD / UROLITO RE) e biliares (CALC VB) nunca vazam para BEXIGA e ordenam junto ao órgão anatômico', () => {
+    const imgUrolitoRD = { indice: 1, sigla: 'UROLITO RD', orgao: 'RIM DIREITO', medidasLidas: ['0,31 cm'], achadosVisuais: 'Cálculo em pelve renal direita', statusVisual: 'ALTERADO' };
+    const imgUrolitoSomenteSigla = { indice: 2, sigla: 'UROLITO', orgao: 'RIM DIREITO', medidasLidas: ['0,31 cm'], achadosVisuais: 'Nefrolitíase direita', statusVisual: 'ALTERADO' };
+    const imgCalcVB = { indice: 3, sigla: 'CALC VB', orgao: 'VESICULA BILIAR', medidasLidas: ['0,25 cm'], achadosVisuais: 'Colelitíase', statusVisual: 'ALTERADO' };
+    const imgUrolitoBex = { indice: 4, sigla: 'UROLITO', orgao: 'BEXIGA', medidasLidas: ['0,40 cm'], achadosVisuais: 'Urólito vesical', statusVisual: 'ALTERADO' };
+
+    expect(imagemPertenceAoOrgao(imgUrolitoRD, 'BEXIGA')).toBe(false);
+    expect(imagemPertenceAoOrgao(imgUrolitoRD, 'RIM DIREITO')).toBe(true);
+    expect(imagemPertenceAoOrgao(imgUrolitoSomenteSigla, 'BEXIGA')).toBe(false);
+    expect(imagemPertenceAoOrgao(imgUrolitoSomenteSigla, 'RIM DIREITO')).toBe(true);
+    expect(imagemPertenceAoOrgao(imgCalcVB, 'BEXIGA')).toBe(false);
+    expect(imagemPertenceAoOrgao(imgCalcVB, 'VESICULA BILIAR')).toBe(true);
+    expect(imagemPertenceAoOrgao(imgUrolitoBex, 'BEXIGA')).toBe(true);
+
+    // No fluxo completo, BEXIGA normal não recebe o cálculo de UROLITO RD
+    const classificacao = classificarOrgaosParaRedacao({
+      classificacaoImagens: [
+        { indice: 0, sigla: 'BEX', orgao: 'BEXIGA', medidasLidas: ['0,05 cm'], achadosVisuais: 'Bexiga normal', statusVisual: 'NORMAL' },
+        imgUrolitoRD,
+        { indice: 2, sigla: 'RE', orgao: 'RIM ESQUERDO', medidasLidas: ['2,31 cm'], achadosVisuais: 'Atrofia renal', statusVisual: 'ALTERADO' },
+        { indice: 3, sigla: 'RD', orgao: 'RIM DIREITO', medidasLidas: ['3,97 cm'], achadosVisuais: 'Rim direito 3,97 cm', statusVisual: 'NORMAL' }
+      ],
+      paciente: { nome: 'Tom', sexo: 'Macho', especie: 'Felina' },
+      ordemOrgaos: ['BEXIGA', 'RIM ESQUERDO', 'RIM DIREITO']
+    });
+
+    const itemBex = classificacao.orgaosParaRedigir.find((o) => o.orgao === 'BEXIGA');
+    const itemRD = classificacao.orgaosParaRedigir.find((o) => o.orgao === 'RIM DIREITO');
+    expect(itemBex.statusConsolidado).toBe('NORMAL');
+    expect(itemBex.imagensDoOrgao).toHaveLength(1);
+    expect(itemRD.statusConsolidado).toBe('ALTERADO');
+    expect(itemRD.imagensDoOrgao).toHaveLength(2);
+
+    // Ordenação canônica coloca UROLITO RD junto a RD (depois de RE), não ao lado de BEX
+    const caminhos = ['/tmp/bex.jpg', '/tmp/urolito_rd.jpg', '/tmp/re.jpg', '/tmp/rd.jpg'];
+    const ordenados = ordenarImagensCanonicamente(caminhos, [
+      { indice: 0, sigla: 'BEX', orgao: 'BEXIGA' },
+      { indice: 1, sigla: 'UROLITO RD', orgao: 'RIM DIREITO' },
+      { indice: 2, sigla: 'RE', orgao: 'RIM ESQUERDO' },
+      { indice: 3, sigla: 'RD', orgao: 'RIM DIREITO' }
+    ]);
+    expect(ordenados).toEqual(['/tmp/bex.jpg', '/tmp/re.jpg', '/tmp/urolito_rd.jpg', '/tmp/rd.jpg']);
+  });
+
   test('somarResumosTokens consolida entrada, saída, total e custo das duas etapas', () => {
     const visao = {
       modelo: 'gemini-3.8-flash',
