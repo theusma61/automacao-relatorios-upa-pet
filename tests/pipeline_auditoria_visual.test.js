@@ -710,6 +710,8 @@ describe('Pipeline em 2 Etapas (Auditoria Visual Pura -> Backend -> Redação)',
     expect(guia).toContain('COMPARAÇÃO OBRIGATÓRIA COM O BAÇO DO MESMO EXAME');
     expect(guia).toContain('céu estrelado');
     expect(guia).toContain('porte mini/toy');
+    expect(guia).toContain('HIDRONEFROSE / DILATAÇÃO PIÉLICA');
+    expect(guia).toContain('INSPEÇÃO DO LÚMEN (LAMA BILIAR)');
     expect(guia).toContain('1,0–2,0 cm de comprimento');
     expect(guia).toContain('> 0,40 cm (gato');
     expect(guia).toContain('> 0,30 cm (gato');
