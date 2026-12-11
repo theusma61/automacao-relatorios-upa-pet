@@ -9,6 +9,7 @@ const {
   detectarRegressaoParaNormalidade,
   ehFraseExclusaoOuNaoVisualizacao,
   sanitizarTextoRedacaoLaudo,
+  garantirMedidasNoTextoNormal,
   sanitizarDadosPaciente,
   obterGuiaSemiologiaUltrassom,
   reconciliarLaudoComOrdemOrgaos,
@@ -617,10 +618,97 @@ describe('Pipeline em 2 Etapas (Auditoria Visual Pura -> Backend -> Redação)',
     expect(p2.tutor).toBe('Dra. Maria');
   });
 
+  test('tópico combinado ÚTERO / OVÁRIOS agrupa OE, OD, CUE e ÚTERO sem duplicar tópico ÚTERO', () => {
+    expect(imagemPertenceAoOrgao({ sigla: 'OE', orgao: 'OVARIO ESQUERDO' }, 'ÚTERO / OVÁRIOS')).toBe(true);
+    expect(imagemPertenceAoOrgao({ sigla: 'OD', orgao: 'OVARIO DIREITO' }, 'ÚTERO / OVÁRIOS')).toBe(true);
+    expect(imagemPertenceAoOrgao({ sigla: 'CUE', orgao: 'UTERO' }, 'ÚTERO / OVÁRIOS')).toBe(true);
+    expect(imagemPertenceAoOrgao({ sigla: 'UTERO', orgao: 'ÚTERO' }, 'ÚTERO / OVÁRIOS')).toBe(true);
+
+    const classificacao = classificarOrgaosParaRedacao({
+      classificacaoImagens: [
+        { indice: 0, sigla: 'OE', orgao: 'OVARIO ESQUERDO', medidasLidas: ['0,61 cm', '1,10 cm'], achadosVisuais: 'Ovário esquerdo normal', statusVisual: 'NORMAL' },
+        { indice: 1, sigla: 'OD', orgao: 'OVARIO DIREITO', medidasLidas: ['0,64 cm', '0,91 cm'], achadosVisuais: 'Ovário direito normal', statusVisual: 'NORMAL' },
+        { indice: 2, sigla: 'CUE', orgao: 'ÚTERO', medidasLidas: ['0,99 cm'], achadosVisuais: 'Corno uterino dilatado com conteúdo anecogênico', statusVisual: 'ALTERADO' }
+      ],
+      paciente: { nome: 'Minnie', sexo: 'Fêmea', especie: 'Canina' },
+      ordemOrgaos: ['BEXIGA', 'ÚTERO / OVÁRIOS', 'CAVIDADE ABDOMINAL']
+    });
+
+    // Não deve criar segundo tópico "ÚTERO"
+    expect(classificacao.ordemEfetiva).toEqual(['BEXIGA', 'ÚTERO / OVÁRIOS', 'CAVIDADE ABDOMINAL']);
+    const topicoRepro = classificacao.orgaosParaRedigir.find((o) => o.orgao === 'ÚTERO / OVÁRIOS');
+    expect(topicoRepro).toBeDefined();
+    expect(topicoRepro.imagensDoOrgao).toHaveLength(3);
+    expect(topicoRepro.motivo).toBe('alterado_ou_suspeito');
+  });
+
+  test('garantirMedidasNoTextoNormal e mesclarLaudoComNormalidadeBackend impedem sumiço de medidas em órgãos normais sem placeholder', () => {
+    const infoRim = {
+      orgao: 'RIM ESQUERDO',
+      motivo: 'normal_com_medidas',
+      imagensDoOrgao: [{ sigla: 'RE', medidasLidas: ['1 Dist 4.34 cm'], statusVisual: 'NORMAL' }]
+    };
+    expect(
+      garantirMedidasNoTextoNormal(
+        'Localizado em topografia habitual, com contornos regulares, superficie lisa e dimensões preservadas. Parênquima homogêneo.',
+        infoRim
+      )
+    ).toBe(
+      'Localizado em topografia habitual, com contornos regulares, superficie lisa e dimensões preservadas, medindo aproximadamente 4,34 cm. Parênquima homogêneo.'
+    );
+
+    // Não duplica se a Etapa 2 já incluiu a medida
+    expect(
+      garantirMedidasNoTextoNormal(
+        'Localizado em topografia habitual, dimensões preservadas, medindo aproximadamente 4,34 cm.',
+        infoRim
+      )
+    ).toBe('Localizado em topografia habitual, dimensões preservadas, medindo aproximadamente 4,34 cm.');
+
+    // Múltiplos segmentos intestinais (DUO e CD) sem placeholder
+    const infoAlcas = {
+      orgao: 'ALÇAS INTESTINAIS',
+      motivo: 'normal_com_medidas',
+      imagensDoOrgao: [
+        { sigla: 'DUO', medidasLidas: ['1 Dist 0.22 cm'], statusVisual: 'NORMAL' },
+        { sigla: 'CD', medidasLidas: ['1 Dist 0.09 cm'], statusVisual: 'NORMAL' }
+      ]
+    };
+    const textoAlcas = garantirMedidasNoTextoNormal(
+      'Segmentos parcialmente visibilizados, paredes normoespessas. Estratificação parietal preservada.',
+      infoAlcas
+    );
+    expect(textoAlcas).toContain('0,22 cm em duodeno');
+    expect(textoAlcas).toContain('0,09 cm em cólon descendente');
+
+    // Integração completa via mesclarLaudoComNormalidadeBackend
+    const final = mesclarLaudoComNormalidadeBackend(
+      {
+        ordemEfetiva: ['BEXIGA'],
+        orgaosResolvidosBackend: [],
+        orgaosParaRedigir: [
+          {
+            orgao: 'BEXIGA',
+            motivo: 'normal_com_medidas',
+            statusConsolidado: 'NORMAL',
+            imagensDoOrgao: [{ sigla: 'BEX', medidasLidas: ['1 Dist 0.08 cm'], statusVisual: 'NORMAL' }],
+            obsDoOrgao: [],
+            textoPadraoNormal: 'Em topografia habitual. Paredes normoespessas, com margens internas regulares.'
+          }
+        ]
+      },
+      [{ orgao: 'BEXIGA', texto: 'Em topografia habitual. Paredes normoespessas, com margens internas regulares.', diagDif: '' }]
+    );
+    expect(final[0].texto).toContain('0,08 cm');
+  });
+
   test('obterGuiaSemiologiaUltrassom contém cortes felinos calibrados, referência de pâncreas e inspeção visual de parede vesical e diferenciação renal', () => {
     const guia = obterGuiaSemiologiaUltrassom();
     expect(guia).toContain('ATENÇÃO VISUAL SEM CALIPER');
     expect(guia).toContain('DIFERENCIAÇÃO CÓRTICOMEDULAR E ASSIMETRIA');
+    expect(guia).toContain('ATENÇÃO A ANOTAÇÕES INTERNAS/AMARELAS NA TELA');
+    expect(guia).toContain('COMPARAÇÃO OBRIGATÓRIA COM O BAÇO DO MESMO EXAME');
+    expect(guia).toContain('1,0–2,0 cm de comprimento');
     expect(guia).toContain('> 0,40 cm (gato');
     expect(guia).toContain('> 0,30 cm (gato');
     expect(guia).toContain('CALIBRAÇÃO ANTI-FALSO-POSITIVO NO TGI');

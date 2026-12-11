@@ -324,11 +324,12 @@ function obterGuiaSemiologiaUltrassom() {
 
 3. BAÇO:
    - Esplenomegalia é visual/topográfica (não depende de caliper): se ultrapassar o polo cranial do rim esquerdo ("B"/"R"), alcançar a bexiga ("BACO"/"BEX") ou apresentar bordos abaulados/arredondados -> laudar dimensões aumentadas (diagDif: "PROCESSO INFLAMATÓRIO / INFECCIOSO / HEMOPARASITOSES" se homogêneo; ou "ESPLENOMEGALIA DIFUSA, HEMATOPOIESE EXTRAMEDULAR, HIPERPLASIA LINFOIDE, INFILTRAÇÃO NEOPLÁSICA (LINFOMA)" se heterogêneo/rendilhado).
+   - ATENÇÃO A ANOTAÇÕES INTERNAS/AMARELAS NA TELA: se houver uma captura mostrando o BAÇO junto ao RIM ESQUERDO marcada com as letras "B" e "R" dentro do setor ultrassonográfico (frequentemente em amarelo, mesmo sem sigla no canto superior esquerdo) ou junto à bexiga ("BACO"/"BEX"), essa é a manobra padrão do ultrassonografista para DOCUMENTAR ESPLENOMEGALIA (baço estendendo-se caudalmente e ultrapassando o polo cranial do rim esquerdo) — marque "ALTERADO" e descreva dimensões aumentadas!
    - Lesões focais ou difusas: checar nódulos/massas (hipo, hiper, mistos ou cavitados — reportar localização, contornos e TODAS as medidas), mielolipomas e padrão mosqueado/rendilhado ("em queijo suíço") ou hipoecogênico difuso (diagDif: "HIPERPLASIA NODULAR, HEMATOMA, NEOPLASIA ESPLÊNICA (HEMANGIOSSARCOMA / LINFOMA / MASTOCITOMA)").
 
 4. FÍGADO:
    - Dimensões: bordos arredondados ou ultrapassando gradil costal/estômago = hepatomegalia (atenção redobrada quando houver 3+ fotos de "FIG"); dimensões reduzidas = micro-hepatia.
-   - Ecogenicidade: compare com o BAÇO (fígado normalmente menos ecogênico que o baço) e observe atenuação posterior e nitidez das paredes portais (evite usar o córtex renal como referência se o rim estiver nefropata/hiperecogênico).
+   - Ecogenicidade (COMPARAÇÃO OBRIGATÓRIA COM O BAÇO DO MESMO EXAME): ajuste mentalmente pelo ganho (G) da tela e compare o brilho do parênquima nas fotos "FIG" com o "BAÇO". Em cães e gatos saudáveis, o fígado é menos ecogênico (mais escuro) que o baço. Se o parênquima hepático parecer isoecogênico ou mais brilhante/hiperecogênico que o baço — especialmente em animais idosos (> 7 anos) ou com perda de nitidez das paredes portais / atenuação posterior — marque "ALTERADO" ou "SUSPEITO" para aumento difuso de ecogenicidade hepática (evite usar o córtex renal como referência se o rim estiver nefropata/hiperecogênico).
    - Hiperecogênico difuso -> diagDif: "HEPATOPATIA REACIONAL, LIPIDOSE HEPÁTICA, HEPATITE, FIBROSE, INFILTRADO GORDUROSO". Hipoecogênico difuso ou congestão de veias hepáticas -> "HEPATITE AGUDA, CONGESTÃO HEPÁTICA". Heterogêneo, nódulos, lesões em alvo (target) ou cistos -> descrever medidas e "HEPATOPATIA CRÔNICA, HIPERPLASIA NODULAR, PROCESSO NEOPLÁSICO".
    - Ducto colédoco/vias biliares: estrutura tubular anecogênica dilatada/tortuosa (> 0,30 cm cão / > 0,40 cm gato) ou paredes espessadas -> reportar medida exata e diagDif: "OBSTRUÇÃO BILIAR EXTRA-HEPÁTICA, COLANGITE / COLANGIOHEPATITE, COLECISTITE".
 
@@ -356,7 +357,9 @@ function obterGuiaSemiologiaUltrassom() {
    - Gordura mesentérica hiperecogênica focal ou difusa -> "REATIVIDADE MESENTÉRICA, PERITONITE / ESTEATITE / PANCREATITE".
 
 10. REPRODUTIVO (conforme sexo e histórico de castração no cabeçalho):
-   - Fêmea: OVÁRIOS (cistos/massas em OE/OD -> "CISTO OVARIANO / NEOPLASIA OVARIANA") e ÚTERO (CUE, CUD e corpo juntos; distensão com conteúdo luminal visível ou cistos endometriais -> "PIOMETRA / MUCOMETRA / HEMOMETRA / HIPERPLASIA ENDOMETRIAL CÍSTICA"; não sugerir piometra só pelo diâmetro sem conteúdo; reportar gestação se visível). JAMAIS incluir PRÓSTATA.
+   - Fêmea:
+     * OVÁRIOS: em cadelas normais medem ~1,0–2,0 cm de comprimento × 0,5–1,2 cm de largura (em gatas ~0,8–1,1 × 0,4–0,6 cm), com formato ovalado, contornos regulares e parênquima homogêneo/discretamente hipoecogênico habitual. NÃO marque como aumentado nem sugira cisto/neoplasia ovariana apenas porque OE/OD foram visualizados e mensurados dentro dessa faixa normal sem formação cística anecoica definida ou massa nodular. Só marque alteração quando houver cistos evidentes, aumento real fora da referência ou nódulos/massas (diagDif: "CISTO OVARIANO / NEOPLASIA OVARIANA").
+     * ÚTERO: CUE, CUD e corpo juntos; distensão com conteúdo luminal visível ou cistos endometriais -> "PIOMETRA / MUCOMETRA / HEMOMETRA / HIPERPLASIA ENDOMETRIAL CÍSTICA"; não sugerir piometra só pelo diâmetro sem conteúdo; reportar gestação se visível. JAMAIS incluir PRÓSTATA.
    - Macho: TESTICULO ESQUERDO, TESTICULO DIREITO (nódulos, heterogeneidade, assimetria, criptorquidismo -> "NEOPLASIA TESTICULAR, ORQUITE, CRIPTORQUIDISMO") e PROSTATA (aumento, assimetria, heterogeneidade, cistos intra/paraprostáticos -> "HIPERPLASIA PROSTÁTICA BENIGNA (HPB), CISTOS PROSTÁTICOS, PROSTATITE, NEOPLASIA PROSTÁTICA").
    - Se o cabeçalho indicar castração ("CASTRAD", "CASTRADA", "OSH", "ORQ"), registrar no campo historicoCastracao e considerar ao avaliar órgãos reprodutivos.
 
@@ -679,15 +682,16 @@ ${obterGuiaSemiologiaUltrassom()}${blocoObservacoesVet}
 
 const ORGAOS_EXCLUSAO_SEM_FOTO_REGEX = /ADRENAL|PANCREAS|CAVIDADE/;
 
-function obterGrupoCanonicaPorNome(nomeOrgao) {
+function obterGruposCanonicosPorNome(nomeOrgao) {
   const norm = normalizarChaveOrgao(nomeOrgao);
-  if (!norm) return null;
+  if (!norm) return [];
+  const encontrados = [];
   for (const grp of GRUPOS_SIGLAS_CANONICOS) {
     if (grp.match.test(norm) || grp.chaves.some((c) => normalizarChaveOrgao(c) === norm)) {
-      return grp;
+      encontrados.push(grp);
     }
   }
-  return null;
+  return encontrados;
 }
 
 function extrairTokensSigla(siglaNorm) {
@@ -800,11 +804,14 @@ function imagemPertenceAoOrgao(cls, nomeOrgao, opcoesMatch = {}) {
     }
   }
 
-  const grpAlvo = obterGrupoCanonicaPorNome(normAlvo);
-  if (!grpAlvo) return false;
-  const chavesNorm = grpAlvo.chaves.map(normalizarChaveOrgao);
-  return tokensSigla.some((t) => chavesNorm.includes(t)) ||
-    (normImgOrg && (chavesNorm.includes(normImgOrg) || grpAlvo.match.test(normImgOrg)));
+  // Suporta tópicos compostos (ex.: "ÚTERO / OVÁRIOS" casa tanto com OVARIO quanto com UTERO)
+  const gruposAlvo = obterGruposCanonicosPorNome(normAlvo);
+  if (gruposAlvo.length === 0) return false;
+  return gruposAlvo.some((grpAlvo) => {
+    const chavesNorm = grpAlvo.chaves.map(normalizarChaveOrgao);
+    return tokensSigla.some((t) => chavesNorm.includes(t)) ||
+      (normImgOrg && (chavesNorm.includes(normImgOrg) || grpAlvo.match.test(normImgOrg)));
+  });
 }
 
 function obterTextoNormalidadeUsuario(nomeOrgao, frasesNormalidade = {}, sequenciaOriginal = []) {
@@ -1369,7 +1376,9 @@ function construirPromptRedacaoLaudo({
    - Redija uma descrição técnica fiel a TODOS os achados de "achadosImagens", "medidasLidas" e "observacoesVeterinario", mantendo o vocabulário e o tom do médico.
    - Para status "SUSPEITO", use formulação clínica cautelosa (ex.: "discreta alteração...", "sugerindo...", "a correlacionar clinicamente").
 2. ÓRGÃOS NORMAIS COM MEDIDAS (motivo "normal_com_medidas"):
-   - Copie PALAVRA POR PALAVRA a frase em "textoReferenciaNormalMedico", substituindo EXCLUSIVAMENTE os placeholders (X,XX cm, [repleção]) ou medidas antigas pelas "medidasLidas" reais deste exame (sem parafrasear nem acrescentar expressões como "em seu maior eixo longitudinal").
+   - Mantenha FIELMENTE a frase e o vocabulário em "textoReferenciaNormalMedico" (sem parafrasear nem inventar expressões como "em seu maior eixo longitudinal").
+   - Se "textoReferenciaNormalMedico" tiver placeholder (X,XX cm, [repleção]) ou medida antiga, substitua-o pelas "medidasLidas" reais deste exame.
+   - OBRIGATÓRIO INCLUIR MEDIDAS: se "textoReferenciaNormalMedico" NÃO tiver placeholder nem medida antiga, mas "medidasLidas" trouxer medidas reais dos calipers, INSIRA OBRIGATORIAMENTE todas as medidas reais de forma natural na frase do médico (ex.: "dimensões preservadas, medindo aproximadamente 4,34 cm"; "paredes normoespessas, medindo aproximadamente 0,08 cm"; "medindo aproximadamente 0,22 cm em duodeno e 0,09 cm em cólon descendente"). NUNCA omita uma medida presente em "medidasLidas".
    - Nunca invente medidas que não estejam em "medidasLidas". Se "medidasLidas" estiver vazio, remova o trecho "medindo X,XX cm" sem inventar valores.
 3. OBSERVAÇÃO DO VETERINÁRIO EM ÓRGÃO NORMAL (motivo "observacao_veterinario"):
    - Integre fielmente "observacoesVeterinario" ao texto do órgão. Só preencha "diagDif" se a observação ou a imagem indicar alteração clínica real.
@@ -1563,6 +1572,80 @@ function sanitizarTextoRedacaoLaudo(texto = '', nomeOrgao = '') {
   return out.replace(/\s+([.,;:])/g, '$1').replace(/ {2,}/g, ' ').trim();
 }
 
+const ROTULO_SIGLA_MEDIDA = {
+  DUO: 'duodeno',
+  JJ: 'jejuno',
+  CD: 'cólon descendente',
+  ILEO: 'íleo',
+  RE: 'RE',
+  RD: 'RD',
+  OE: 'OE',
+  OD: 'OD',
+  AE: 'AE',
+  AD: 'AD',
+  CUE: 'CUE',
+  CUD: 'CUD'
+};
+
+function garantirMedidasNoTextoNormal(texto, infoOrgao) {
+  let out = String(texto || '').trim();
+  if (!out || !infoOrgao || infoOrgao.motivo !== 'normal_com_medidas') return out;
+
+  const itensMedidas = [];
+  for (const img of (infoOrgao.imagensDoOrgao || [])) {
+    const siglaNorm = normalizarChaveOrgao(img?.sigla || '');
+    for (const m of extrairMedidasReais([img])) {
+      const match = m.match(/(\d+[,.]\d+)\s*(cm|mm)/i);
+      if (!match) continue;
+      const numBr = match[1].replace('.', ',');
+      const unid = match[2].toLowerCase();
+      const valorFmt = `${numBr} ${unid}`;
+      const numPonto = numBr.replace(',', '.');
+      if (!out.includes(numBr) && !out.includes(numPonto)) {
+        const chaveDedup = `${siglaNorm}:${valorFmt}`;
+        if (!itensMedidas.some((x) => x.chave === chaveDedup)) {
+          itensMedidas.push({
+            chave: chaveDedup,
+            valorFmt,
+            rotulo: ROTULO_SIGLA_MEDIDA[siglaNorm] || ''
+          });
+        }
+      }
+    }
+  }
+
+  if (itensMedidas.length === 0) return out;
+
+  let trechoMedida = '';
+  if (itensMedidas.length === 1) {
+    const unico = itensMedidas[0];
+    trechoMedida = unico.rotulo && /duodeno|jejuno|c[óo]lon|íleo/i.test(unico.rotulo)
+      ? `medindo aproximadamente ${unico.valorFmt} em ${unico.rotulo}`
+      : `medindo aproximadamente ${unico.valorFmt}`;
+  } else {
+    const temSegmentoTgi = itensMedidas.some((x) => /duodeno|jejuno|c[óo]lon|íleo/i.test(x.rotulo));
+    if (temSegmentoTgi) {
+      const partes = itensMedidas.map((x) => (x.rotulo ? `${x.valorFmt} em ${x.rotulo}` : x.valorFmt));
+      trechoMedida = `medindo aproximadamente ${partes.slice(0, -1).join(', ')} e ${partes[partes.length - 1]}`;
+    } else {
+      const partes = itensMedidas.map((x) => (x.rotulo ? `${x.rotulo}: ${x.valorFmt}` : x.valorFmt));
+      trechoMedida = `medindo aproximadamente ${partes.join('; ')}`;
+    }
+  }
+
+  // Insere naturalmente no ponto anatômico adequado da frase do médico
+  if (/(dimens[õo]es\s+preservadas)(?!\s*,?\s*medindo)/i.test(out)) {
+    return out.replace(/(dimens[õo]es\s+preservadas)/i, `$1, ${trechoMedida}`);
+  }
+  if (/(paredes\s+normoespess(?:as|adas))(?!\s*,?\s*medindo)/i.test(out)) {
+    return out.replace(/(paredes\s+normoespess(?:as|adas))/i, `$1, ${trechoMedida}`);
+  }
+  if (out.endsWith('.')) {
+    return `${out.slice(0, -1)} (${trechoMedida}).`;
+  }
+  return `${out} (${trechoMedida})`;
+}
+
 /**
  * Mescla os órgãos resolvidos deterministicamente no Backend com os redigidos na Etapa 2,
  * aplicando guarda anti-regressão para impedir que qualquer alteração da Etapa 1 seja
@@ -1636,9 +1719,13 @@ function mesclarLaudoComNormalidadeBackend(classificacaoOrgaos, laudoEtapa2 = []
     }
 
     if (redigido && String(redigido.texto || '').trim()) {
+      let textoFinalItem = sanitizarTextoRedacaoLaudo(redigido.texto, nomeOrgao);
+      if (info && info.motivo === 'normal_com_medidas') {
+        textoFinalItem = garantirMedidasNoTextoNormal(textoFinalItem, info);
+      }
       laudoFinal.push({
         orgao: nomeOrgao,
-        texto: sanitizarTextoRedacaoLaudo(redigido.texto, nomeOrgao),
+        texto: textoFinalItem,
         diagDif: String(redigido.diagDif || '').trim()
       });
     } else if (info) {
@@ -2703,6 +2790,7 @@ module.exports = {
   detectarRegressaoParaNormalidade,
   ehFraseExclusaoOuNaoVisualizacao,
   sanitizarTextoRedacaoLaudo,
+  garantirMedidasNoTextoNormal,
   formatarNomeProprioSeCaixaAlta,
   somarResumosTokens,
   ORDEM_ORGAOS_PADRAO_VETARO,
