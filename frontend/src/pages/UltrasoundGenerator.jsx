@@ -14,7 +14,9 @@ import {
   Clock,
   Loader2,
   AlertCircle,
-  RotateCcw
+  RotateCcw,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 import {
   VetaroLogo,
@@ -224,6 +226,14 @@ export default function UltrasoundGenerator({
   const [previewModalTabId, setPreviewModalTabId] = useState(null);
   const [lightboxImageId, setLightboxImageId] = useState(null);
   const [volanteInfo, setVolanteInfo] = useState({ clinicaParceiraId: '', valorExame: '', quemPagou: 'CLINICA' });
+  const [showPreSelectionAfterDone, setShowPreSelectionAfterDone] = useState(false);
+
+  const activeTabIdRef = useRef(activeTabId);
+  const resultCardRef = useRef(null);
+  useEffect(() => {
+    activeTabIdRef.current = activeTabId;
+    setShowPreSelectionAfterDone(false);
+  }, [activeTabId]);
 
   const tabsRef = useRef(tabs);
   useEffect(() => {
@@ -429,6 +439,7 @@ export default function UltrasoundGenerator({
   const handleResetActiveTab = () => {
     if (!activeTab || activeTab.status === 'generating') return;
     revokeTabFiles(activeTab);
+    setShowPreSelectionAfterDone(false);
     updateTabById(activeTab.id, (t) => ({
       ...createEmptyTab(t.seq),
       id: t.id
@@ -811,6 +822,14 @@ export default function UltrasoundGenerator({
         reportParaEdicao: novoRelatorio
       });
 
+      if (activeTabIdRef.current === tabId) {
+        setShowPreSelectionAfterDone(false);
+        setPreviewModalTabId(tabId);
+        setTimeout(() => {
+          resultCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 120);
+      }
+
       if (onAddActivity) onAddActivity(novoRelatorio);
       if (onToast) {
         onToast(`Laudo de ${pac.nome || getTabLabel(currentTab)} concluído com sucesso!`);
@@ -841,7 +860,7 @@ export default function UltrasoundGenerator({
         }
       }
     }
-  }, [updateTabById, userProfile, onAddActivity, onToast, carregarStatusCota]);
+  }, [updateTabById, userProfile, onAddActivity, onToast, carregarStatusCota, preSelectionEnabled, volanteInfo]);
 
   const handleGenerate = async () => {
     if (!activeTab) return;
@@ -1011,6 +1030,185 @@ export default function UltrasoundGenerator({
         </div>
       </div>
 
+      {/* Input Oculto para Fotos Reais (sempre montado para permitir reset/adição) */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        multiple
+        accept="image/jpeg,image/png,image/webp,image/*"
+        className="hidden"
+        onChange={(e) => handleFilesSelected(e.target.files, { append: preSelectionEnabled && activeTab.mindrayFiles.length > 0 })}
+      />
+
+      {/* Resultado Real Gerado pela IA (em destaque no topo assim que concluir) */}
+      {activeTab.status === 'done' && activeTab.generatedOutput && (
+        <div
+          ref={resultCardRef}
+          className={`p-5 sm:p-6 rounded-2xl border space-y-4 transition shadow-lg ${
+            darkMode ? 'bg-[#0F1C26] border-[#00D296]/50' : 'bg-white border-[#00D296]/50'
+          }`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-700/40">
+            <div className="flex items-center gap-2">
+              <VetaroLogo size={22} dark={darkMode} textSize="text-base" />
+              <span className="text-xs font-extrabold text-[#00D296]">
+                • Laudo Gerado com Sucesso ({getTabLabel(activeTab)})!
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => updateTabById(activeTab.id, { reportPageTab: 'p1' })}
+                className={`px-3 py-1 rounded-lg text-xs font-extrabold ${
+                  activeTab.reportPageTab === 'p1'
+                    ? 'bg-[#00D296] text-[#062E2B]'
+                    : 'bg-slate-500/10 text-slate-400'
+                }`}
+              >
+                Página 1: Resumo do Exame
+              </button>
+              <button
+                type="button"
+                onClick={() => updateTabById(activeTab.id, { reportPageTab: 'p2' })}
+                className={`px-3 py-1 rounded-lg text-xs font-extrabold ${
+                  activeTab.reportPageTab === 'p2'
+                    ? 'bg-[#00D296] text-[#062E2B]'
+                    : 'bg-slate-500/10 text-slate-400'
+                }`}
+              >
+                Página 2: Imagens Enviadas ({activeTab.mindrayFiles.length})
+              </button>
+              <button
+                type="button"
+                onClick={handleResetActiveTab}
+                className={`px-3 py-1 rounded-lg text-xs font-extrabold flex items-center gap-1 border transition ${
+                  darkMode
+                    ? 'bg-slate-800/80 text-slate-200 border-slate-700 hover:border-[#00D296]'
+                    : 'bg-slate-100 text-slate-700 border-slate-300 hover:border-[#0D5C56]'
+                }`}
+                title="Limpar esta aba para iniciar outro exame"
+              >
+                <RotateCcw className="w-3 h-3" />
+                <span>Novo exame</span>
+              </button>
+            </div>
+          </div>
+
+          {activeTab.reportPageTab === 'p1' ? (
+            <pre
+              className={`text-xs leading-relaxed whitespace-pre-wrap font-sans p-4 rounded-xl border ${
+                darkMode
+                  ? 'bg-[#0A141D] border-slate-800 text-slate-200'
+                  : 'bg-slate-50 border-slate-200 text-slate-700'
+              }`}
+            >
+              {activeTab.generatedOutput}
+            </pre>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              {activeTab.mindrayFiles.map((img, i) => (
+                <div
+                  key={i}
+                  className={`p-3 rounded-xl border text-center ${
+                    darkMode
+                      ? 'bg-[#0A141D] border-slate-800'
+                      : 'bg-slate-50 border-slate-200'
+                  }`}
+                >
+                  <div className="h-24 rounded-lg bg-gradient-to-br from-[#0D3131] to-[#08151E] flex flex-col items-center justify-center text-[#00D296] mb-2 border border-teal-500/20 overflow-hidden">
+                    {img.previewUrl ? (
+                      <img
+                        src={img.previewUrl}
+                        alt={img.name}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <>
+                        <UltrasoundIcon className="w-6 h-6 mb-1" />
+                        <span className="text-[10px] font-bold">{img.measure}</span>
+                      </>
+                    )}
+                  </div>
+                  <p className="text-[11px] font-bold truncate">{img.name}</p>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={onNavigateHome}
+                className="text-xs font-bold text-slate-400 hover:text-white"
+              >
+                ← Voltar ao Início
+              </button>
+
+              {activeTab.mindrayFiles.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowPreSelectionAfterDone((v) => !v)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border inline-flex items-center gap-1.5 transition ${
+                    darkMode
+                      ? 'bg-slate-800/70 border-slate-700 text-slate-200 hover:border-[#00D296]/60'
+                      : 'bg-slate-100 border-slate-300 text-slate-700 hover:border-[#0D5C56]/60'
+                  }`}
+                >
+                  {showPreSelectionAfterDone ? (
+                    <ChevronUp className="w-3.5 h-3.5" />
+                  ) : (
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  )}
+                  <span>
+                    {showPreSelectionAfterDone
+                      ? 'Ocultar pré-seleção'
+                      : `Revisar fotos / Regerar (${activeTab.mindrayFiles.length})`}
+                  </span>
+                </button>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {activeTab.reportParaEdicao && (
+                <button
+                  type="button"
+                  onClick={() => setPreviewModalTabId(activeTab.id)}
+                  className="px-4 py-2 rounded-xl text-xs font-extrabold bg-gradient-to-r from-[#00D296] to-[#00B884] text-[#052925] flex items-center gap-1.5 shadow-md hover:brightness-110"
+                >
+                  <Eye className="w-4 h-4" />
+                  <span>Pré-Visualizar & Editar Laudo</span>
+                </button>
+              )}
+
+              {activeTab.downloadLinks.docxUrl && (
+                <a
+                  href={activeTab.downloadLinks.docxUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-4 py-2 rounded-xl text-xs font-extrabold border border-[#00D296]/40 text-[#00D296] flex items-center gap-1.5"
+                >
+                  <FileCheck className="w-4 h-4" /> Baixar Laudo em Word (.docx)
+                </a>
+              )}
+
+              {activeTab.downloadLinks.pdfUrl && (
+                <a
+                  href={activeTab.downloadLinks.pdfUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-4 py-2 rounded-xl text-xs font-extrabold bg-[#00D296] text-[#062E2B] flex items-center gap-1.5 shadow-sm"
+                >
+                  <Download className="w-4 h-4" /> Baixar Laudo em PDF
+                </a>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {(activeTab.status !== 'done' || !activeTab.generatedOutput || showPreSelectionAfterDone) && (
       <div
         className={`relative rounded-2xl p-5 sm:p-7 border overflow-hidden transition shadow-lg ${
           darkMode
@@ -1188,16 +1386,6 @@ export default function UltrasoundGenerator({
             </button>
           </div>
         )}
-
-        {/* Input Oculto para Fotos Reais */}
-        <input
-          ref={fileInputRef}
-          type="file"
-          multiple
-          accept="image/jpeg,image/png,image/webp,image/*"
-          className="hidden"
-          onChange={(e) => handleFilesSelected(e.target.files, { append: preSelectionEnabled && activeTab.mindrayFiles.length > 0 })}
-        />
 
         {/* Pré-Seleção Inteligente de Imagens (quando habilitada nas Configurações e houver capturas) */}
         {preSelectionEnabled && (activeTab.mindrayFiles.length > 0 || activeTab.isTriaging) ? (
@@ -1431,144 +1619,19 @@ export default function UltrasoundGenerator({
                   ? (() => {
                       const sel = activeTab.mindrayFiles.filter((f) => f.selected !== false);
                       const obsQtd = sel.filter((f) => String(f.observacao || '').trim().length > 0).length;
-                      return `Gerar Laudo Oficial com IA (${sel.length} ${sel.length === 1 ? 'foto' : 'fotos'}${
+                      const prefixo = activeTab.status === 'done' ? 'Regerar Laudo Oficial com IA' : 'Gerar Laudo Oficial com IA';
+                      return `${prefixo} (${sel.length} ${sel.length === 1 ? 'foto' : 'fotos'}${
                         obsQtd > 0 ? ` • ${obsQtd} obs.` : ''
                       })`;
                     })()
+                  : activeTab.status === 'done'
+                  ? 'Regerar Laudo Oficial com IA'
                   : 'Gerar Laudo Oficial com IA'}
               </span>
             </>
           )}
         </button>
       </div>
-
-      {/* Resultado Real Gerado pela IA (da aba ativa) */}
-      {activeTab.generatedOutput && (
-        <div
-          className={`p-5 sm:p-6 rounded-2xl border space-y-4 transition ${
-            darkMode ? 'bg-[#0F1C26] border-[#00D296]/40' : 'bg-white border-slate-200'
-          }`}
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-700/40">
-            <div className="flex items-center gap-2">
-              <VetaroLogo size={22} dark={darkMode} textSize="text-base" />
-              <span className="text-xs font-bold text-[#00D296]">
-                • Laudo Gerado com Sucesso ({getTabLabel(activeTab)})!
-              </span>
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => updateTabById(activeTab.id, { reportPageTab: 'p1' })}
-                className={`px-3 py-1 rounded-lg text-xs font-extrabold ${
-                  activeTab.reportPageTab === 'p1'
-                    ? 'bg-[#00D296] text-[#062E2B]'
-                    : 'bg-slate-500/10 text-slate-400'
-                }`}
-              >
-                Página 1: Resumo do Exame
-              </button>
-              <button
-                type="button"
-                onClick={() => updateTabById(activeTab.id, { reportPageTab: 'p2' })}
-                className={`px-3 py-1 rounded-lg text-xs font-extrabold ${
-                  activeTab.reportPageTab === 'p2'
-                    ? 'bg-[#00D296] text-[#062E2B]'
-                    : 'bg-slate-500/10 text-slate-400'
-                }`}
-              >
-                Página 2: Imagens Enviadas ({activeTab.mindrayFiles.length})
-              </button>
-            </div>
-          </div>
-
-          {activeTab.reportPageTab === 'p1' ? (
-            <pre
-              className={`text-xs leading-relaxed whitespace-pre-wrap font-sans p-4 rounded-xl border ${
-                darkMode
-                  ? 'bg-[#0A141D] border-slate-800 text-slate-200'
-                  : 'bg-slate-50 border-slate-200 text-slate-700'
-              }`}
-            >
-              {activeTab.generatedOutput}
-            </pre>
-          ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-              {activeTab.mindrayFiles.map((img, i) => (
-                <div
-                  key={i}
-                  className={`p-3 rounded-xl border text-center ${
-                    darkMode
-                      ? 'bg-[#0A141D] border-slate-800'
-                      : 'bg-slate-50 border-slate-200'
-                  }`}
-                >
-                  <div className="h-24 rounded-lg bg-gradient-to-br from-[#0D3131] to-[#08151E] flex flex-col items-center justify-center text-[#00D296] mb-2 border border-teal-500/20 overflow-hidden">
-                    {img.previewUrl ? (
-                      <img
-                        src={img.previewUrl}
-                        alt={img.name}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <>
-                        <UltrasoundIcon className="w-6 h-6 mb-1" />
-                        <span className="text-[10px] font-bold">{img.measure}</span>
-                      </>
-                    )}
-                  </div>
-                  <p className="text-[11px] font-bold truncate">{img.name}</p>
-                </div>
-              ))}
-            </div>
-          )}
-
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-            <button
-              type="button"
-              onClick={onNavigateHome}
-              className="text-xs font-bold text-slate-400 hover:text-white"
-            >
-              ← Voltar ao Início
-            </button>
-
-            <div className="flex flex-wrap items-center gap-2">
-              {activeTab.reportParaEdicao && (
-                <button
-                  type="button"
-                  onClick={() => setPreviewModalTabId(activeTab.id)}
-                  className="px-4 py-2 rounded-xl text-xs font-extrabold bg-gradient-to-r from-[#00D296] to-[#00B884] text-[#052925] flex items-center gap-1.5 shadow-md hover:brightness-110"
-                >
-                  <Eye className="w-4 h-4" />
-                  <span>Pré-Visualizar & Editar Laudo</span>
-                </button>
-              )}
-
-              {activeTab.downloadLinks.docxUrl && (
-                <a
-                  href={activeTab.downloadLinks.docxUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="px-4 py-2 rounded-xl text-xs font-extrabold border border-[#00D296]/40 text-[#00D296] flex items-center gap-1.5"
-                >
-                  <FileCheck className="w-4 h-4" /> Baixar Laudo em Word (.docx)
-                </a>
-              )}
-
-              {activeTab.downloadLinks.pdfUrl && (
-                <a
-                  href={activeTab.downloadLinks.pdfUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="px-4 py-2 rounded-xl text-xs font-extrabold bg-[#00D296] text-[#062E2B] flex items-center gap-1.5 shadow-sm"
-                >
-                  <Download className="w-4 h-4" /> Baixar Laudo em PDF
-                </a>
-              )}
-            </div>
-          </div>
-        </div>
       )}
 
       {/* Visualizador Ampliado com Arraste Fluido (Pré-Seleção) */}
