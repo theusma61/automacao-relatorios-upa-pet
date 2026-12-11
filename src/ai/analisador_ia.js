@@ -284,120 +284,60 @@ function sanitizarDadosPaciente(paciente, nomeClinica = '') {
  */
 function obterGuiaSemiologiaUltrassom() {
   return `
----
+### CRITÉRIOS SEMIOLÓGICOS OBRIGATÓRIOS (GATILHOS DE ALTERAÇÃO):
 
-### GUIA CLÍNICO DE SEMIOLOGIA ULTRASSONOGRÁFICA E DIAGNÓSTICOS DIFERENCIAIS (CRITÉRIOS OBRIGATÓRIOS):
+1. BEXIGA:
+   - Avalie a parede SEMPRE junto com o grau de repleção (bexiga pouco repleta tem parede fisiologicamente mais espessa/pregueada). Em repleção adequada: parede > 0,25 cm (cão) ou > 0,15 cm (gato) = paredes espessadas (informar se focal ou difusa; diagDif: "CISTITE").
+   - Pontilhado/material ecogênico suspenso SEM sombra acústica (ou sigla "SED") -> descrever quantidade (discreta/moderada/acentuada); diagDif: "SEDIMENTÚRIA, CISTITE, PROCESSO INFLAMATÓRIO URINÁRIO".
+   - Focos hiperecogênicos definidos COM sombra acústica distal ("UROLITOS"/"CALC") -> reportar TODAS as medidas dos calipers; diagDif: "UROLÍTIASE, CISTITE" (ou "SEDIMENTOS ASSOCIADOS A URÓLITOS URINÁRIOS").
+   - Checar também pólipos/massas (trígono/ápice) e coágulos (ecogênicos sem sombra).
 
-1. BAÇO E ESPLENOMEGALIA (AVALIAÇÃO QUALITATIVA E TOPOGRÁFICA):
-   - ATENÇÃO: Na rotina ultrassonográfica veterinária, o baço NÃO possui mensuração métrica padrão única (calipers na tela). A esplenomegalia é diagnosticada VISUALMENTE por relações topográficas e bordos.
-   - Janelas topográficas de esplenomegalia (imagens com anotação "B" e "R", "BACO" e "BEX", ou "BACO"):
-     * Se houver imagem mostrando "BACO" adjacente/alcançando a "BEX" (extremidade caudal do baço chegando até a bexiga), OU se na janela "B" e "R" o baço se estender caudalmente ultrapassando o polo cranial do rim esquerdo, OU se apresentar bordos abaulados/arredondados:
-       -> Laudar OBRIGATORIAMENTE: "Localizado em topografia habitual, com contornos regulares e bem definidos, com dimensões aumentadas, estendendo-se caudalmente e ultrapassando o polo cranial do rim esquerdo, parênquima com ecogenicidade usual e ecotextura homogênea."
-       -> Inserir na propriedade "diagDif": "PROCESSO INFLAMATÓRIO / INFECCIOSO / HEMOPARASITOSES" (se ecotextura homogênea usual); ou "ESPLENOMEGALIA DIFUSA, HEMATOPOIESE EXTRAMEDULAR, HIPERPLASIA LINFOIDE DIFUSA, INFILTRAÇÃO NEOPLÁSICA (LINFOMA)" (se ecotextura heterogênea/rendilhada).
-     * Somente laudar "dimensões preservadas" (diagDif: "") se o baço nitidamente não ultrapassar o polo cranial do rim esquerdo e mantiver bordos afilados.
+2. RINS (RE e RD):
+   - Extrair todas as medidas dos calipers. Atenção a siglas repetidas pelo operador (duas fotos "RE" com medidas diferentes = rim esquerdo e contralateral; nunca invente medidas).
+   - Gatilhos de alteração: contornos irregulares ou depressões corticais (infarto/fibrose), hiperecogenicidade cortical, perda da relação ou diferenciação córtico-medular, sinal da medular (anel medular hiperecogênico), cistos corticais, mineralização de divertículos, pielectasia/hidronefrose ou cálculos com sombra acústica.
+   - diagDif conforme achado: "NEFROPATIA CRÔNICA, NEFROTOXICIDADE, PROCESSO INFLAMATÓRIO / INFECCIOSO OU INFILTRATIVO" (perda de diferenciação/contornos irregulares); "NEFROPATIA AGUDA, PROCESSOS TÓXICOS, GLOMERULONEFRITE" (córtex hiperecogênico com diferenciação mantida); "NEFROLITÍASE, UROLÍTIASE"; "PIELECTASIA / HIDRONEFROSE, OBSTRUÇÃO URETERAL".
 
-2. RINS (RIM ESQUERDO E RIM DIREITO) - DIFERENCIAÇÃO CÓRTICO-MEDULAR E PATOLOGIAS:
-   - Extraia as medidas nos calipers ("RE" e "RD").
-   - ATENÇÃO A SIGLAS REPETIDAS NO APARELHO: é comum o operador esquecer de trocar "RE" para "RD" (ou vice-versa) no teclado do aparelho e salvar 2 imagens renais com a mesma sigla e medidas diferentes. Nesse caso, NUNCA invente uma medida fictícia — atribua as medidas reais das duas imagens (a segunda corresponde ao rim contralateral). Se realmente só houver 1 rim fotografado, informe que o contralateral não foi mensurado/visualizado, sem inventar números.
-   - Inspecione a diferenciação córtico-medular e a ecogenicidade cortical:
-     * Se houver perda da nitidez ou contraste entre o córtex e as pirâmides medulares (ou hiperecogenicidade difusa do córtex):
-       -> Descrever: "Observa-se perda da diferenciação córticomedular."
-       -> diagDif: "NEFROPATIA CRÔNICA, NEFROTOXICIDADE, PROCESSO INFLAMATÓRIO/ INFECCIOSO OU INFILTRATIVO".
-     * Se ecogenicidade cortical aumentada com diferenciação mantida:
-       -> diagDif: "NEFROPATIA AGUDA, PROCESSOS TÓXICOS, GLOMERULONEFRITE".
-     * Se cálculo com sombra acústica posterior limpa:
-       -> diagDif: "NEFROLITÍASE, UROLÍTIASE".
-     * Se dilatação anecogênica da pelve/divertículos:
-       -> diagDif: "HIDRONEFROSE, OBSTRUÇÃO URETERAL".
+3. BAÇO:
+   - Esplenomegalia é visual/topográfica (não depende de caliper): se ultrapassar o polo cranial do rim esquerdo ("B"/"R"), alcançar a bexiga ("BACO"/"BEX") ou apresentar bordos abaulados/arredondados -> laudar dimensões aumentadas (diagDif: "PROCESSO INFLAMATÓRIO / INFECCIOSO / HEMOPARASITOSES" se homogêneo; ou "ESPLENOMEGALIA DIFUSA, HEMATOPOIESE EXTRAMEDULAR, HIPERPLASIA LINFOIDE, INFILTRAÇÃO NEOPLÁSICA (LINFOMA)" se heterogêneo/rendilhado).
+   - Lesões focais ou difusas: checar nódulos/massas (hipo, hiper, mistos ou cavitados — reportar localização, contornos e TODAS as medidas), mielolipomas e padrão mosqueado/rendilhado ("em queijo suíço") ou hipoecogênico difuso (diagDif: "HIPERPLASIA NODULAR, HEMATOMA, NEOPLASIA ESPLÊNICA (HEMANGIOSSARCOMA / LINFOMA / MASTOCITOMA)").
 
-3. FÍGADO E HEPATOMEGALIA (COMPARAÇÃO CRUZADA ENTRE IMAGENS):
-   - Avaliar dimensões pela projeção dos bordos hepáticos em relação ao gradil costal e estômago:
-     * Dê atenção redobrada quando houver múltiplas capturas de "FIG" (3 ou mais imagens): inspecione se os lobos hepáticos apresentam bordos arredondados/proeminentes ou se estendem além do gradil costal/estômago.
-     * Se o bordo hepático ultrapassar o gradil costal ou apresentar margens arredondadas/proeminentes:
-       -> Descrever: "dimensões aumentadas, ultrapassando o bordo costal e contornos regulares [ou arredondados]".
-     * Ecogenicidade do parênquima (COMPARAÇÃO DIRETA):
-       - Compare diretamente o brilho/ecogenicidade das fotos "FIG" com o córtex renal ("RE"/"RD") e com o baço ("BACO") do mesmo exame.
-       - Se o parênquima hepático estiver difusamente mais brilhante/hiperecogênico que o córtex renal (ou com atenuação posterior do feixe sonoro):
-         -> Descrever ecogenicidade aumentada e atribuir diagDif: "HEPATOPATIA REACIONAL, LIPIDOSE HEPÁTICA, HEPATITE, FIBROSE, INFILTRADO GORDUROSO".
-       - Se diminuída/hipoecogênica difusa:
-         -> diagDif: "HEPATITE AGUDA, CONGESTÃO HEPÁTICA".
-       - Se heterogênea ou com nódulos:
-         -> Descrever dimensões e diagDif: "HEPATOPATIA CRÔNICA, HIPERPLASIA NODULAR, PROCESSO NEOPLÁSICO".
-     * Ducto colédoco e vias biliares (ATENÇÃO ESPECIAL a imagens de fígado/vesícula ou imagens extras sem sigla com caliper medindo estrutura tubular anecogênica):
-       - Se houver estrutura tubular anecogênica dilatada e/ou tortuosa com paredes ecogênicas espessadas (ducto colédoco > 0,30 cm em cães ou > 0,40 cm em gatos):
-         -> Descrever obrigatoriamente dilatação/tortuosidade do ducto colédoco, características da parede/conteúdo e a medida exata do caliper (ex.: "Observa-se acentuada dilatação e tortuosidade do ducto colédoco, preenchido por conteúdo anecogênico e apresentando paredes ecogênicas espessadas, medindo cerca de X,XX cm") e associar diagDif compatível ("OBSTRUÇÃO BILIAR EXTRA-HEPÁTICA, COLANGITE / COLANGIOHEPATITE, COLECISTITE").
+4. FÍGADO:
+   - Dimensões: bordos arredondados ou ultrapassando gradil costal/estômago = hepatomegalia (atenção redobrada quando houver 3+ fotos de "FIG"); dimensões reduzidas = micro-hepatia.
+   - Ecogenicidade: compare com o BAÇO (fígado normalmente menos ecogênico que o baço) e observe atenuação posterior e nitidez das paredes portais (evite usar o córtex renal como referência se o rim estiver nefropata/hiperecogênico).
+   - Hiperecogênico difuso -> diagDif: "HEPATOPATIA REACIONAL, LIPIDOSE HEPÁTICA, HEPATITE, FIBROSE, INFILTRADO GORDUROSO". Hipoecogênico difuso ou congestão de veias hepáticas -> "HEPATITE AGUDA, CONGESTÃO HEPÁTICA". Heterogêneo, nódulos, lesões em alvo (target) ou cistos -> descrever medidas e "HEPATOPATIA CRÔNICA, HIPERPLASIA NODULAR, PROCESSO NEOPLÁSICO".
+   - Ducto colédoco/vias biliares: estrutura tubular anecogênica dilatada/tortuosa (> 0,30 cm cão / > 0,40 cm gato) ou paredes espessadas -> reportar medida exata e diagDif: "OBSTRUÇÃO BILIAR EXTRA-HEPÁTICA, COLANGITE / COLANGIOHEPATITE, COLECISTITE".
 
-4. BEXIGA - ESPESSURA PARIETAL, SEDIMENTOS E URÓLITOS:
-   - Critérios métricos de espessura de parede:
-     * Cães: normal até 0,25 cm. Acima de 0,25 cm -> "paredes espessadas, com margens internas irregulares".
-     * Gatos: normal 0,13 a 0,15 cm. Acima de 0,15 cm -> "paredes espessadas, com margens internas irregulares".
-   - Conteúdo luminal (DIFERENCIAR SEDIMENTÚRIA DE URÓLITOS):
-     * Imagens marcadas como "SED" ou visualização de material/pontilhado ecogênico de aspecto celular em suspensão no lúmen anecogênico SEM sombra acústica posterior:
-       -> Descrever: "Conteúdo anecogênico apresentando quantidade discreta/moderada/acentuada de material ecogênico de aspecto celular suspenso."
-       -> diagDif: "SEDIMENTÚRIA, CISTITE, PROCESSO INFLAMATÓRIO URINÁRIO".
-     * Imagens marcadas como "UROLITOS", "CALC" ou focos hiperecogênicos definidos COM forte sombra acústica posterior:
-       -> Extrair as medidas de TODOS os calipers na bexiga (ex: "medindo cerca de 0,59 cm, 0,69 cm e 0,74 cm, acompanhados de sombra acústica distal").
-       -> diagDif: "SEDIMENTOS ASSOCIADOS A URÓLITOS URINÁRIOS" ou "UROLÍTIASE, CISTITE".
-     * Se apenas espessamento de parede sem cálculos/sedimentos: diagDif: "CISTITE".
+5. VESÍCULA BILIAR:
+   - Parede > 0,15 cm (cão) ou > 0,10 cm (gato), ou duplo contorno/halo hipoecoico -> diagDif: "COLECISTITE, EDEMA DA PAREDE VESICULAR".
+   - Sedimento ecogênico móvel dependente -> "LAMA BILIAR, ESTASE BILIAR, COLANGITE". Padrão estrelado/septado imóvel -> "MUCOCELE BILIAR". Cálculos com sombra -> "COLELITÍASE, COLECISTITE".
 
-5. ESTÔMAGO:
-   - Parede: normal até 0,50 cm em cães e 0,36 cm em gatos. Se superior -> "paredes espessadas, medindo X,XX cm" com diagDif: "GASTRITE (AGUDA / CRÔNICA), ENTEROPATIA INFLAMATÓRIA, ULCERAÇÃO GÁSTRICA, PROCESSO NEOPLÁSICO INFILTRATIVO".
-   - Descrever pregueamento mucoso e presença de gás/conteúdo fluido.
+6. ESTÔMAGO E ALÇAS INTESTINAIS (DUO, JJ, CD):
+   - Cortes de espessura: estômago > 0,50 cm (cão) / > 0,36 cm (gato); duodeno > 0,50 cm (cão peq/méd) ou > 0,60 cm (grande) / > 0,26 cm (gato); jejuno > 0,40 cm (cão) / > 0,26 cm (gato); cólon > 0,25 cm (cão) / > 0,17 cm (gato).
+   - ALÉM DA ESPESSURA (mesmo com medidas normais/limítrofes): checar perda ou alteração da estratificação de camadas, espessamento da camada muscular (comum em gatos -> "ENTEROPATIA INFLAMATÓRIA, LINFOMA"), estriações/pontos hiperecogênicos em mucosa ("LINFANGIECTASIA, ENTEROPATIA INFLAMATÓRIA"), corrugamento de alças, conteúdo fluido excessivo, corpo estranho ou intussuscepção.
+   - Estômago espessado -> diagDif: "GASTRITE (AGUDA / CRÔNICA), ENTEROPATIA INFLAMATÓRIA, ULCERAÇÃO GÁSTRICA, PROCESSO NEOPLÁSICO INFILTRATIVO". Duodeno/alças espessadas -> "DUODENITE / ENTEROPATIA INFLAMATÓRIA".
 
-6. VESÍCULA BILIAR:
-   - Parede: normal até 0,15 cm em cães e 0,10 cm em gatos. Se > 0,15 cm em cães (ou > 0,10 cm em gatos, ou com aspecto de duplo contorno/halo hipoecoico) -> "Paredes espessas, medindo X,XX cm" com diagDif: "COLECISTITE, EDEMA DA PAREDE VESICULAR".
-   - Conteúdo:
-     * Se sedimento ecogênico móvel em região dependente -> diagDif: "LAMA BILIAR, ESTASE BILIAR, COLANGITE".
-     * Se padrão estrelado/septado em roda de carroça imóvel -> diagDif: "MUCOCELE BILIAR".
-     * Se cálculos com sombra acústica -> diagDif: "COLELITÍASE, COLECISTITE".
+7. GLÂNDULAS ADRENAIS (AE e AD):
+   - Extrair medidas (polo cranial, caudal e comprimento). Espessura > 0,74 cm (cão) / > 0,48 cm (gato) ou aumento nodular/assimétrico -> diagDif: "HIPERADRENOCORTICISMO, NEOPLASIA ADRENAL".
 
-7. ALÇAS INTESTINAIS:
-   - Extrair medidas dos calipers nas imagens DUO (duodeno), JJ (jejuno) e CD (cólon descendente) respeitando o porte e a espécie:
-     * Cães: duodeno normal até 0,50 cm (pequeno/médio porte) ou 0,60 cm (grande porte); jejuno normal até 0,40 cm; cólon normal até 0,25 cm. Acima de 0,50 cm em cães de pequeno/médio porte (ex.: 0,52 cm) -> descrever discreto espessamento parietal em duodeno com diagDif: "DUODENITE / ENTEROPATIA INFLAMATÓRIA".
-     * Gatos: duodeno normal até 0,26 cm; jejuno normal até 0,26 cm; cólon normal até 0,17 cm.
-   - Somente laudar espessamento parietal se ultrapassar a referência da espécie/porte OU se houver perda/alteração da estratificação parietal em camadas.
+8. PÂNCREAS:
+   - Se houver imagem "PANC" com caliper, SEMPRE informar visualização parcial e medida aferida.
+   - Mesmo sem caliper: parênquima hipoecogênico/heterogêneo, aumento de espessura ou hiperecogenicidade da gordura peripancreática -> diagDif: "PANCREATITE AGUDA / CRÔNICA, EDEMA PANCREÁTICO, NEOPLASIA PANCREÁTICA".
 
-8. GLÂNDULAS ADRENAIS:
-   - Extrair as 3 medidas de AE e AD quando visíveis (polo cranial, polo caudal e comprimento). Se formato preservado -> dimensões preservadas. Se aumento nodular assimétrico -> diagDif: "HIPERADRENOCORTICISMO, NEOPLASIA ADRENAL".
+9. CAVIDADE ABDOMINAL E LINFONODOS:
+   - Líquido livre (volume e aspecto anecogênico/celular) -> "EFUSÃO PERITONEAL / ASCITE / HEMOABDOME / PERITONITE".
+   - Linfonodos aumentados, arredondados, hipoecogênicos ou heterogêneos -> reportar medidas e "LINFADENOPATIA REACIONAL, PROCESSO INFLAMATÓRIO / INFECCIOSO, NEOPLASIA (LINFOMA / METÁSTASE)".
+   - Gordura mesentérica hiperecogênica focal ou difusa -> "REATIVIDADE MESENTÉRICA, PERITONITE / ESTEATITE / PANCREATITE".
 
-9. CAVIDADE ABDOMINAL E LINFONODOS ABDOMINAIS:
-   - Líquido livre: se houver qualquer acúmulo de líquido anecogênico ou ecogênico/celular interalças ou próximo à bexiga/fígado/baço -> descrever volume (discreto/moderado/acentuado) e características, atribuindo diagDif: "EFUSÃO PERITONEAL / ASCITE / HEMOABDOME / PERITONITE".
-   - Linfonodos (mesentéricos, ilíacos, hepáticos, etc.): se houver imagem focada em linfonodo ou aumento de volume/arredondamento/hipoecogenicidade/heterogeneidade -> descrever dimensões dos calipers e atribuir diagDif: "LINFADENOPATIA REACIONAL, PROCESSO INFLAMATÓRIO/INFECCIOSO, NEOPLASIA (LINFOMA / METÁSTASE)".
-   - Mesentério / peritônio: se houver hiperecogenicidade focal ou difusa da gordura abdominal -> descrever reatividade mesentérica ("PERITONITE / ESTEATITE / PANCREATITE").
+10. REPRODUTIVO (conforme sexo e histórico de castração no cabeçalho):
+   - Fêmea: OVÁRIOS (cistos/massas em OE/OD -> "CISTO OVARIANO / NEOPLASIA OVARIANA") e ÚTERO (CUE, CUD e corpo juntos; distensão com conteúdo luminal visível ou cistos endometriais -> "PIOMETRA / MUCOMETRA / HEMOMETRA / HIPERPLASIA ENDOMETRIAL CÍSTICA"; não sugerir piometra só pelo diâmetro sem conteúdo; reportar gestação se visível). JAMAIS incluir PRÓSTATA.
+   - Macho: TESTICULO ESQUERDO, TESTICULO DIREITO (nódulos, heterogeneidade, assimetria, criptorquidismo -> "NEOPLASIA TESTICULAR, ORQUITE, CRIPTORQUIDISMO") e PROSTATA (aumento, assimetria, heterogeneidade, cistos intra/paraprostáticos -> "HIPERPLASIA PROSTÁTICA BENIGNA (HPB), CISTOS PROSTÁTICOS, PROSTATITE, NEOPLASIA PROSTÁTICA").
+   - Se o cabeçalho indicar castração ("CASTRAD", "CASTRADA", "OSH", "ORQ"), registrar no campo historicoCastracao e considerar ao avaliar órgãos reprodutivos.
 
-10. BAÇO — LESÕES FOCAIS, NÓDULOS E MASSAS (ALÉM DE ESPLENOMEGALIA):
-   - Inspecione cuidadosamente TODO o parênquima esplênico quanto a nódulos/massas (hipoecogênicos, hiperecogênicos, mistos ou cavitados), aspecto heterogêneo "rendilhado / em queijo suíço" ou focos hiperecogênicos (mielolipomas).
-   - Se houver qualquer nódulo/massa -> descrever localização, ecogenicidade, contornos e TODAS as medidas dos calipers, atribuindo diagDif: "HIPERPLASIA NODULAR, HEMATOMA, NEOPLASIA ESPLÊNICA (HEMANGIOSSARCOMA / LINFOMA / MASTOCITOMA)".
-
-11. ÚTERO E OVÁRIOS (FÊMEAS):
-   - Se houver distensão luminal dos cornos uterinos (CUE/CUD) ou corpo uterino COM acúmulo claramente visível de conteúdo anecogênico, hipoecogênico ou ecogênico/flocular em seu interior, ou cistos endometriais evidentes -> descrever diâmetros dos calipers e conteúdo, atribuindo diagDif: "PIOMETRA / MUCOMETRA / HEMOMETRA / HIPERPLASIA ENDOMETRIAL CÍSTICA". Se o útero tiver paredes finas/homogêneas e ausência de conteúdo intraluminal visível, não sugerir piometra apenas pelo diâmetro isolado.
-   - Se houver estruturas císticas anecogênicas ou massas em topografia ovariana (OE/OD) -> descrever dimensões e atribuir diagDif: "CISTO OVARIANO / NEOPLASIA OVARIANA".
-   - Se houver vesículas gestacionais ou fetos -> descrever viabilidade/achados compatíveis com gestação.
-
-12. PRÓSTATA E TESTÍCULOS (MACHOS):
-   - Próstata (PTT/PROST): se aumentada de volume, assimétrica, heterogênea ou com cavitações/cistos anecogênicos intraparenquimatosos ou paraprostáticos -> descrever dimensões e achados, atribuindo diagDif: "HIPERPLASIA PROSTÁTICA BENIGNA (HPB), CISTOS PROSTÁTICOS, PROSTATITE, NEOPLASIA PROSTÁTICA".
-   - Testículos (TE/TD): se houver nódulos, heterogeneidade, assimetria ou localização intra-abdominal/inguinal -> descrever achados e atribuir diagDif: "NEOPLASIA TESTICULAR (SERTOLIOMA / SEMINOMA / LEYDIGOMA), ORQUITE, CRIPTORQUIDISMO".
-
-13. PÂNCREAS:
-   - Se houver imagem marcada "PANC" com caliper (ex.: 0,50 cm), SEMPRE informe que o pâncreas foi parcialmente visibilizado com a medida aferida do ramo pancreático (ex.: "Medindo ramo direito X,XX cm") — nunca ignore a imagem devolvendo apenas "Sem alteração em topografia de pâncreas".
-   - Se houver aumento de espessura/volume, parênquima hipoecogênico ou heterogêneo e/ou hiperecogenicidade da gordura peripancreática -> descrever achados e atribuir diagDif: "PANCREATITE AGUDA / CRÔNICA, EDEMA PANCREÁTICO, NEOPLASIA PANCREÁTICA".
-
-14. PROTOCOLO RIGOROSO ANTI-VIÉS DE NORMALIDADE (REGRA DE OURO):
-   - NUNCA entre em piloto automático de normalidade! Para CADA imagem enviada, você DEVE primeiro inspecionar visualmente o parênquima, contornos, paredes, conteúdo luminal, sombra acústica, estruturas adjacentes e TODOS os calipers antes de redigir o laudo.
-   - IMAGENS SEM SIGLA OU EXTRAS COM CALIPER: se houver qualquer imagem sem sigla no canto (ou fora da rotina) contendo um caliper medindo uma estrutura (ex.: ducto colédoco dilatado, nódulo, linfonodo, massa, cálculo), NUNCA ignore essa imagem! Identifique a estrutura pelo contexto anatômico e reporte a alteração e a medida exata no órgão correspondente.
-   - HISTÓRICO NO CABEÇALHO DO APARELHO: se o cabeçalho do aparelho trouxer indicação de castração (ex.: "CASTRAD", "CASTRADA", "OSH", "ORQ"), utilize essa informação ao laudar útero/ovários ou testículos.
-   - Se QUALQUER imagem de um órgão mostrar alteração visual (ecogenicidade alterada, heterogeneidade, nódulo/massa, cisto, cálculo/sedimento celular suspenso, lama biliar, espessamento parietal, perda de estratificação ou diferenciação córtico-medular, dilatação ductal/pielocalicial, líquido livre, linfonodomegalia, baço adjacente à bexiga ou ultrapassando rim esquerdo) OU se qualquer medida nos calipers ultrapassar a faixa normal para a espécie/porte (parede vesical > 0,25 cm cão / > 0,15 cm gato; parede gástrica > 0,50 cm cão / > 0,36 cm gato; parede vesícula biliar > 0,15 cm cão / > 0,10 cm gato; adrenal > 0,74 cm cão / > 0,48 cm gato):
-     -> É TERMINANTEMENTE PROIBIDO copiar a frase de normalidade daquele órgão!
-     -> Reescreva a descrição daquele órgão reportando objetivamente CADA alteração visual e métrica observada e inclua os diagnósticos diferenciais compatíveis.
-   - As frases padrão de normalidade só podem ser usadas quando a inspeção visual daquele órgão confirmar ausência de alterações.
+11. IMAGENS EXTRAS OU SEM SIGLA COM CALIPER:
+   - Nunca ignore imagem sem sigla (ou fora da rotina) contendo caliper medindo estrutura (ducto colédoco, nódulo, linfonodo, massa, cálculo). Identifique a estrutura pelo contexto anatômico e reporte a alteração e a medida exata no órgão correspondente.
 `;
 }
 
-/**
- * Constrói o prompt customizado de forma 100% agnóstica quando o médico veterinário
- * possui um estilo clonado de PDFs, garantindo que a ordem, a capitalização,
- * as listas com traços ("- "), observações ("Obs.:") e frases padrão sigam fielmente o médico.
- */
 function construirPromptClonado(estiloClinico, nomeClinica, identificacaoProfissional, opcoesOrgaos = {}) {
   const ordemDesejada = (Array.isArray(opcoesOrgaos.ordemOrgaos) && opcoesOrgaos.ordemOrgaos.length > 0)
     ? opcoesOrgaos.ordemOrgaos
@@ -558,6 +498,1060 @@ ${obterGuiaSemiologiaUltrassom()}
 `;
 }
 
+const ORDEM_ORGAOS_PADRAO_VETARO = [
+  'BEXIGA',
+  'RIM ESQUERDO',
+  'RIM DIREITO',
+  'BAÇO',
+  'ESTOMAGO',
+  'FÍGADO',
+  'VESICULA BILIAR',
+  'ALÇAS INTESTINAIS',
+  'GLÂNDULA ADRENAL',
+  'PANCREAS',
+  'CAVIDADE ABDOMINAL',
+  'CONSIDERAÇÕES'
+];
+
+const FRASES_NORMALIDADE_PADRAO_VETARO = {
+  'BEXIGA': 'Em topografia habitual com formato preservado e repleção líquida adequada, paredes normoespessas e regulares, conteúdo anecogênico homogêneo, sem evidências de sedimentos ou cálculos.',
+  'RIM ESQUERDO': 'Localizado em topografia habitual, com contornos regulares, superficie lisa e dimensões preservadas, medindo aproximadamente X,XX cm. Parênquima com ecogenicidade cortical e ecotextura homogênea. Observa-se diferenciação córticomedular. Não há evidências de litiase ou hidronefrose.',
+  'RIM DIREITO': 'Localizado em topografia habitual, com contornos regulares, superficie lisa e dimensões preservadas, medindo aproximadamente X,XX cm. Parênquima com ecogenicidade cortical e ecotextura homogênea. Observa-se diferenciação córticomedular. Não há evidências de litiase ou hidronefrose.',
+  'RINS': 'Localizados em topografia habitual, com contornos regulares, superfície lisa e dimensões preservadas (RE: X,XX cm; RD: X,XX cm). Parênquima com ecogenicidade cortical e ecotextura homogênea. Observa-se diferenciação córticomedular. Não há evidências de litíase ou hidronefrose.',
+  'BACO': 'Localizado em topografia habitual, com contornos regulares, bem definidos, com dimensões preservadas, parênquima com ecogenicidade usual e ecotextura homogênea.',
+  'ESTOMAGO': 'Localizado em topografia habitual, paredes normoespessas, medindo X,XX cm, mucosas com pregueamento usual e estratificação parietal preservada.',
+  'FIGADO': 'Localizado em topografia habitual, apresenta-se, na porção visível, com dimensões aparentemente preservadas e contornos regulares, parênquima com ecogenicidade usual e ecotextura homogênea.',
+  'VESICULA BILIAR': 'Paredes normoespessas, margem interna regular, conteúdo homogêneo e anecogênico límpido.',
+  'ALCAS INTESTINAIS': 'Segmentos parcialmente visibilizados, paredes normoespessas em duodeno (X,XX cm), jejuno (X,XX cm) e colon descendente (X,XX cm). Preenchidas por conteúdo gasoso/mucoide e conteúdo fecal em colon. Estratificação parietal preservada e peristaltismo evolutivo, sem evidências de processo obstrutivo parcial ou total.',
+  'GLANDULA ADRENAL': 'Não visualizadas.',
+  'ADRENAIS': 'Não visualizadas.',
+  'PANCREAS': 'Sem alteração em topografia de pâncreas.',
+  'CAVIDADE ABDOMINAL': 'Ausência de líquido livre, sem alterações evidentes em linfonodos abdominais.',
+  'CONSIDERACOES': 'Sugere-se acompanhamento ultrassonográfico conforme indicação clínica. Associar a exames complementares.'
+};
+
+/**
+ * Define o modo do pipeline de análise de ultrassom.
+ * Default: 'duas_etapas' (Etapa 1 Auditoria Visual Pura -> Backend Determinístico -> Etapa 2 Redação).
+ * Rollback seguro: definir US_PIPELINE_MODO=legado no ambiente (ou opcoes.modoPipeline='legado').
+ */
+function obterModoPipelineUltrassom(opcoes = {}) {
+  const bruto = String(opcoes?.modoPipeline || process.env.US_PIPELINE_MODO || 'duas_etapas').trim().toLowerCase();
+  if (bruto === 'legado' || bruto === 'single_pass' || bruto === '1_etapa') {
+    return 'legado';
+  }
+  return 'duas_etapas';
+}
+
+function normalizarChaveOrgao(texto) {
+  return String(texto || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function somarResumosTokens(resumoVisao, resumoRedacao) {
+  if (!resumoVisao && !resumoRedacao) return null;
+  if (!resumoRedacao) {
+    return {
+      ...resumoVisao,
+      etapas: { visao: resumoVisao, redacao: null }
+    };
+  }
+  if (!resumoVisao) {
+    return {
+      ...resumoRedacao,
+      etapas: { visao: null, redacao: resumoRedacao }
+    };
+  }
+  const promptTokens = Number(resumoVisao.promptTokens || 0) + Number(resumoRedacao.promptTokens || 0);
+  const candidatesTokens = Number(resumoVisao.candidatesTokens || 0) + Number(resumoRedacao.candidatesTokens || 0);
+  const thoughtsTokens = Number(resumoVisao.thoughtsTokens || 0) + Number(resumoRedacao.thoughtsTokens || 0);
+  const outputTokens = Number(resumoVisao.outputTokens || 0) + Number(resumoRedacao.outputTokens || 0);
+  const totalTokens = Number(resumoVisao.totalTokens || 0) + Number(resumoRedacao.totalTokens || 0);
+  const custoEstimadoUsd = Number(
+    (Number(resumoVisao.custoEstimadoUsd || 0) + Number(resumoRedacao.custoEstimadoUsd || 0)).toFixed(5)
+  );
+  return {
+    modelo: resumoVisao.modelo,
+    chave: resumoVisao.chave,
+    imagensQtd: resumoVisao.imagensQtd,
+    promptTokens,
+    candidatesTokens,
+    thoughtsTokens,
+    outputTokens,
+    totalTokens,
+    custoEstimadoUsd,
+    ...(resumoVisao.thinkingLevel ? { thinkingLevel: resumoVisao.thinkingLevel } : {}),
+    etapas: {
+      visao: resumoVisao,
+      redacao: resumoRedacao
+    }
+  };
+}
+
+/**
+ * ETAPA 1 (AUDITORIA VISUAL PURA):
+ * Prompt focado exclusivamente em inspeção visual de alta sensibilidade.
+ * NÃO contém frases prontas de normalidade do médico ou do padrão Vetaro,
+ * eliminando o viés de ancoragem em normalidade.
+ */
+function construirPromptAuditoriaVisual(blocoObservacoesVet = '', totalImagens = 0) {
+  const instrucaoTotal = Number.isInteger(totalImagens) && totalImagens > 0
+    ? `Você recebeu exatamente ${totalImagens} imagem(ns), numeradas de 0 a ${totalImagens - 1}. Retorne OBRIGATORIAMENTE um objeto em "classificacaoImagens" para CADA imagem de 0 a ${totalImagens - 1}, usando o índice exato de [IMAGEM X].`
+    : 'Retorne OBRIGATORIAMENTE um objeto em "classificacaoImagens" para CADA imagem enviada (de 0 a N-1), usando o índice exato de [IMAGEM X].';
+
+  return `Você é um médico veterinário especialista em diagnóstico por imagem (ultrassonografia abdominal de cães e gatos).
+Sua única tarefa nesta etapa é realizar uma AUDITORIA VISUAL MINUCIOSA de cada imagem de ultrassom enviada, extrair os dados do paciente e registrar objetivamente todos os achados visuais e medidas de calipers.
+
+### 1. REGRA DE OURO (ALTA SENSIBILIDADE CLÍNICA)
+- Um falso negativo (deixar passar uma alteração real) é o pior erro possível. Na dúvida entre normal e alterado discreto/limítrofe, marque "statusVisual": "SUSPEITO" e descreva exatamente o que chamou atenção na imagem.
+- NUNCA assuma normalidade por padrão. Para cada imagem, inspecione do zero: parênquima, ecogenicidade, ecotextura, contornos, paredes/estratificação, conteúdo luminal, sombra/reforço acústico, relações topográficas e TODOS os calipers.
+- Preencha os campos objetivos ("ecogenicidadeEcotextura", "contornosParedes", "conteudoLesoes", "achadosVisuais") ANTES de decidir "statusVisual".
+- ${instrucaoTotal}
+- Use siglas canônicas quando aplicável (ex: BEX, SED, RE, RD, BACO, EST, FIG, VB, DUO, JJ, CD, OE, OD, UTERO, CUE, CUD, TE, TD, PTT, AE, AD, PANC, LL, LN). Se o operador repetir a sigla "RE" ou "RD" em duas imagens de rins distintos (medidas diferentes), já desambigue em "classificacaoImagens" atribuindo uma a "RIM ESQUERDO" ("RE") e a contralateral a "RIM DIREITO" ("RD").
+
+### 2. DADOS DO PACIENTE, ESPÉCIE E PORTE
+- Extraia Nome, Tutor, Sexo, Data, Idade, Raça e indicações de castração ("CASTRAD", "CASTRADA", "OSH", "ORQ") do cabeçalho na tela do aparelho.
+- Defina Espécie e Porte prioritariamente pelo cabeçalho/raça. Só use medidas renais como apoio secundário se o cabeçalho não informar — lembrando que nefropatia ou nefromegalia alteram o tamanho renal.
+${obterGuiaSemiologiaUltrassom()}${blocoObservacoesVet}
+
+### FORMATO DE SAÍDA (EXCLUSIVAMENTE JSON VÁLIDO, SEM MARKDOWN):
+{
+  "paciente": {
+    "nome": "string",
+    "especie": "Canina ou Felina",
+    "raca": "string ou 'SRD'",
+    "idade": "string ou 'Não informada'",
+    "tutor": "string",
+    "requisitante": "string",
+    "sexo": "Macho ou Fêmea",
+    "data": "DD/MM/AAAA",
+    "historicoCastracao": "string vazia ou descrição do cabeçalho (ex: 'Castrada / OSH')"
+  },
+  "classificacaoImagens": [
+    {
+      "indice": 0,
+      "sigla": "BEX",
+      "orgao": "BEXIGA",
+      "medidasLidas": ["1 D 0,34 cm"],
+      "ecogenicidadeEcotextura": "descrição objetiva observada na imagem",
+      "contornosParedes": "contornos, espessura/estratificação ou grau de repleção",
+      "conteudoLesoes": "conteúdo luminal, sedimentos, cálculos, nódulos, líquido livre ou 'nenhum'",
+      "achadosVisuais": "síntese clínica objetiva dos achados desta imagem",
+      "suspeitasDiagnosticas": "diagnósticos diferenciais em CAIXA ALTA se ALTERADO/SUSPEITO, ou string vazia se NORMAL",
+      "statusVisual": "NORMAL | SUSPEITO | ALTERADO | NAO_VISUALIZADO"
+    }
+  ]
+}
+`;
+}
+
+const ORGAOS_EXCLUSAO_SEM_FOTO_REGEX = /ADRENAL|PANCREAS|CAVIDADE/;
+
+function obterGrupoCanonicaPorNome(nomeOrgao) {
+  const norm = normalizarChaveOrgao(nomeOrgao);
+  if (!norm) return null;
+  for (const grp of GRUPOS_SIGLAS_CANONICOS) {
+    if (grp.match.test(norm) || grp.chaves.some((c) => normalizarChaveOrgao(c) === norm)) {
+      return grp;
+    }
+  }
+  return null;
+}
+
+function extrairTokensSigla(siglaNorm) {
+  if (!siglaNorm) return [];
+  const tokens = [siglaNorm];
+  if (/[\/,+]/.test(siglaNorm)) {
+    siglaNorm
+      .split(/[\s/,+]+/)
+      .map((t) => t.trim())
+      .filter(Boolean)
+      .forEach((t) => {
+        if (!tokens.includes(t)) tokens.push(t);
+      });
+  }
+  return tokens;
+}
+
+function imagemPertenceAoOrgao(cls, nomeOrgao, opcoesMatch = {}) {
+  const normAlvo = normalizarChaveOrgao(nomeOrgao);
+  const normImgOrg = normalizarChaveOrgao(cls?.orgao || '');
+  const normImgSig = normalizarChaveOrgao(cls?.sigla || '');
+  const tokensSigla = extrairTokensSigla(normImgSig);
+
+  if (!normAlvo) return false;
+  if (normImgOrg && normImgOrg === normAlvo) return true;
+  if (tokensSigla.includes(normAlvo)) return true;
+
+  const casaChaves = (listaChaves) => {
+    const normLista = listaChaves.map(normalizarChaveOrgao);
+    return tokensSigla.some((t) => normLista.includes(t)) ||
+      (normImgOrg && normLista.includes(normImgOrg));
+  };
+
+  // Proteção explícita: VESÍCULA URINÁRIA (bexiga) vs VESÍCULA BILIAR
+  const alvoEhBexiga = /BEXIGA|VESICA|VESICULA\s+URIN/.test(normAlvo);
+  const alvoEhVesiculaBiliar = !alvoEhBexiga && (/VESICULA\s+BILIAR|^VESICULA$|^VB$|BILIAR|COLEDOCO/.test(normAlvo));
+  const imgEhVesiculaUrinaria = /VESICULA\s+URIN/.test(normImgOrg) || /BEXIGA/.test(normImgOrg);
+  const imgEhVesiculaBiliar = /VESICULA\s+BILIAR|COLEDOCO|VIAS\s+BILIARES/.test(normImgOrg) || tokensSigla.includes('VB');
+
+  if (alvoEhBexiga) {
+    if (imgEhVesiculaBiliar && !imgEhVesiculaUrinaria && !tokensSigla.includes('BEX')) return false;
+    return casaChaves(['BEX', 'BEXIGA', 'VESICULA URINARIA', 'SED', 'SEDIMENTO', 'UROLITO', 'CALC', 'CALCULO', 'URETER']) ||
+      /BEXIGA|VESICULA\s+URIN/.test(normImgOrg);
+  }
+  if (alvoEhVesiculaBiliar) {
+    if (imgEhVesiculaUrinaria && !imgEhVesiculaBiliar) return false;
+    return casaChaves(['VB', 'VESICULA BILIAR', 'VESICULA', 'COLEDOCO', 'DUCTO COLEDOCO', 'VIAS BILIARES']) ||
+      /VESICULA\s+BILIAR|COLEDOCO|VIAS\s+BILIARES/.test(normImgOrg);
+  }
+
+  // Tratamento específico para RINS vs RIM ESQUERDO / RIM DIREITO
+  if (/^RIM\s+ESQUERDO$/.test(normAlvo)) {
+    return casaChaves(['RE', 'RIM ESQUERDO', 'RIME', 'RIM E', 'R.E']);
+  }
+  if (/^RIM\s+DIREITO$/.test(normAlvo)) {
+    return casaChaves(['RD', 'RIM DIREITO', 'RIMD', 'RIM D', 'R.D']);
+  }
+  if (/^RINS$/.test(normAlvo)) {
+    return casaChaves(['RE', 'RIM ESQUERDO', 'RIME', 'RIM E', 'R.E', 'RD', 'RIM DIREITO', 'RIMD', 'RIM D', 'R.D', 'RINS']);
+  }
+
+  // Tratamento específico para órgãos pareados quando separados no perfil do médico
+  if (/ADRENAL.*ESQUERD|^AE$|^ADRE$/.test(normAlvo)) {
+    return casaChaves(['AE', 'ADRENAL ESQUERDA', 'ADRE', 'ADR E', 'GLANDULA ADRENAL ESQUERDA']) ||
+      (/ADRENAL/.test(normImgOrg) && /ESQ/.test(normImgOrg));
+  }
+  if (/ADRENAL.*DIREIT|^AD$|^ADRD$/.test(normAlvo)) {
+    return casaChaves(['AD', 'ADRENAL DIREITA', 'ADRD', 'ADR D', 'GLANDULA ADRENAL DIREITA']) ||
+      (/ADRENAL/.test(normImgOrg) && /DIR/.test(normImgOrg));
+  }
+  if (/TESTICULO.*ESQUERD|^TE$/.test(normAlvo)) {
+    return casaChaves(['TE', 'TESTICULO ESQUERDO', 'TEST E', 'TESTE']) ||
+      (/TESTICUL/.test(normImgOrg) && /ESQ/.test(normImgOrg));
+  }
+  if (/TESTICULO.*DIREIT|^TD$/.test(normAlvo)) {
+    return casaChaves(['TD', 'TESTICULO DIREITO', 'TEST D', 'TESTD']) ||
+      (/TESTICUL/.test(normImgOrg) && /DIR/.test(normImgOrg));
+  }
+  if (/OVARIO.*ESQUERD|^OE$/.test(normAlvo)) {
+    return casaChaves(['OE', 'OVARIO ESQUERDO', 'TOP OE', 'OV E']) ||
+      (/OVAR/.test(normImgOrg) && /ESQ/.test(normImgOrg));
+  }
+  if (/OVARIO.*DIREIT|^OD$/.test(normAlvo)) {
+    return casaChaves(['OD', 'OVARIO DIREITO', 'TOP OD', 'OV D']) ||
+      (/OVAR/.test(normImgOrg) && /DIR/.test(normImgOrg));
+  }
+
+  // Segmentos intestinais quando separados no perfil do médico
+  if (/^DUODENO$/.test(normAlvo)) {
+    return casaChaves(['DUO', 'DUODENO']) || /DUODEN/.test(normImgOrg);
+  }
+  if (/^JEJUNO$/.test(normAlvo)) {
+    return casaChaves(['JJ', 'JEJUNO']) || /JEJUN/.test(normImgOrg);
+  }
+  if (/^ILEO$/.test(normAlvo)) {
+    return casaChaves(['ILEO', 'IL']) || /ILEO/.test(normImgOrg);
+  }
+  if (/^COLON(\s+DESCENDENTE)?$/.test(normAlvo)) {
+    return casaChaves(['CD', 'COLON', 'COLON DESCENDENTE']) || /COLON/.test(normImgOrg);
+  }
+
+  // Tópico dedicado de LINFONODOS vs CAVIDADE ABDOMINAL
+  if (/^LINFONOD/.test(normAlvo)) {
+    return casaChaves(['LN', 'LINFONODO', 'LINFONODOS', 'LINFONODO MESENTERICO', 'LINFONODO ILIACO']) ||
+      /LINFONOD/.test(normImgOrg);
+  }
+  if (/CAVIDADE/.test(normAlvo) && opcoesMatch.temTopicoLinfonodos) {
+    if ((tokensSigla.includes('LN') || /LINFONOD/.test(normImgOrg)) && !/LIQUIDO|CAVIDADE|LL/.test(normImgOrg)) {
+      return false;
+    }
+  }
+
+  const grpAlvo = obterGrupoCanonicaPorNome(normAlvo);
+  if (!grpAlvo) return false;
+  const chavesNorm = grpAlvo.chaves.map(normalizarChaveOrgao);
+  return tokensSigla.some((t) => chavesNorm.includes(t)) ||
+    (normImgOrg && (chavesNorm.includes(normImgOrg) || grpAlvo.match.test(normImgOrg)));
+}
+
+function obterTextoNormalidadeUsuario(nomeOrgao, frasesNormalidade = {}, sequenciaOriginal = []) {
+  const norm = normalizarChaveOrgao(nomeOrgao);
+  const itemOriginal = Array.isArray(sequenciaOriginal)
+    ? sequenciaOriginal.find((o) => normalizarChaveOrgao(o?.orgao) === norm)
+    : null;
+
+  let textoFraseCustom = '';
+  if (frasesNormalidade && typeof frasesNormalidade === 'object') {
+    if (frasesNormalidade[nomeOrgao]) {
+      textoFraseCustom = frasesNormalidade[nomeOrgao];
+    } else if (frasesNormalidade[norm]) {
+      textoFraseCustom = frasesNormalidade[norm];
+    } else {
+      const chaveMatch = Object.keys(frasesNormalidade).find((k) => normalizarChaveOrgao(k) === norm);
+      if (chaveMatch) textoFraseCustom = frasesNormalidade[chaveMatch];
+    }
+  }
+
+  const textoPadraoNormal = String(
+    textoFraseCustom ||
+    itemOriginal?.textoPadraoNormal ||
+    FRASES_NORMALIDADE_PADRAO_VETARO[norm] ||
+    ''
+  ).trim();
+
+  const textoQuandoNaoVisualizada = String(itemOriginal?.textoQuandoNaoVisualizada || '').trim();
+
+  return { textoPadraoNormal, textoQuandoNaoVisualizada };
+}
+
+function extrairMedidasReais(imagensDoOrgao = []) {
+  if (!Array.isArray(imagensDoOrgao)) return [];
+  const medidas = [];
+  for (const img of imagensDoOrgao) {
+    if (!Array.isArray(img?.medidasLidas)) continue;
+    for (const m of img.medidasLidas) {
+      const s = String(m || '').trim();
+      if (s && /\d/.test(s) && !/^(nenhum[a]?|n\/a|nao\s+aferid[ao]|-)$/i.test(s)) {
+        medidas.push(s);
+      }
+    }
+  }
+  return medidas;
+}
+
+function textoExigeMedidasOuDinamico(textoNormal = '', imagensDoOrgao = [], nomeOrgao = '') {
+  const txt = String(textoNormal || '');
+  // Placeholders de medida ou escolha dinâmica no template (ex: X,XX cm, X,X cm, ___ cm, [pouca / adequada / cheia])
+  if (/X[,.]X+|_+\s*(?:cm|mm)|\[[^\]]+\/[^\]]+\]/i.test(txt)) return true;
+  // Medidas numéricas antigas extraídas de um PDF clonado (ex: 4,12 cm / 0.25 cm / 12 mm)
+  if (/\b\d+[,.]\d+\s*(?:cm|mm)\b/i.test(txt)) return true;
+  // Se o exame atual trouxe calipers reais com dígitos para este órgão, precisa refletir a medida real
+  if (extrairMedidasReais(imagensDoOrgao).length > 0) return true;
+  // Para bexiga normal sem caliper, se a imagem indicar grau de repleção distinto de "adequada", envia à Etapa 2
+  const normOrg = normalizarChaveOrgao(nomeOrgao);
+  if (/BEXIGA|VESICA|VESICULA\s+URIN/.test(normOrg) && Array.isArray(imagensDoOrgao) && imagensDoOrgao.length > 0) {
+    const descBex = imagensDoOrgao
+      .map((i) => `${i?.contornosParedes || ''} ${i?.achadosVisuais || ''}`)
+      .join(' ');
+    if (/(pouca\s+reple|pouco\s+replet|discreta\s+reple|reple[çc][aã]o\s+(pouca|discreta|reduzida|baixa|acentuada|elevada|intensa|cheia)|vazia|muito\s+replet|distendid)/i.test(descBex)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function inserirAntesDeConsideracoes(lista, novosItens = []) {
+  const resultado = [...lista];
+  const jaExistem = new Set(resultado.map((o) => normalizarChaveOrgao(o)));
+  const paraInserir = novosItens.filter((item) => {
+    const k = normalizarChaveOrgao(item);
+    if (!k || jaExistem.has(k)) return false;
+    jaExistem.add(k);
+    return true;
+  });
+  if (paraInserir.length === 0) return resultado;
+
+  const idxCons = resultado.findIndex((o) => /CONSIDERACOES|CONCLUSAO|IMPRESSAO/.test(normalizarChaveOrgao(o)));
+  if (idxCons !== -1) {
+    resultado.splice(idxCons, 0, ...paraInserir);
+  } else {
+    resultado.push(...paraInserir);
+  }
+  return resultado;
+}
+
+function construirOrdemEfetivaComReprodutivo(ordemOrgaos, paciente, estiloClinico, classificacaoImagens = [], observacoesVeterinario = []) {
+  const baseOriginal = (Array.isArray(ordemOrgaos) && ordemOrgaos.length > 0)
+    ? [...ordemOrgaos]
+    : (Array.isArray(estiloClinico?.sequenciaOrgaos) && estiloClinico.sequenciaOrgaos.length > 0)
+      ? estiloClinico.sequenciaOrgaos.map((o) => o.orgao)
+      : [...ORDEM_ORGAOS_PADRAO_VETARO];
+
+  const omitirSexoOposto = estiloClinico?.omitirOrgaosSexoOposto !== false;
+  const sexoNorm = normalizarChaveOrgao(paciente?.sexo || '');
+  const ehFemea = /FEMEA/.test(sexoNorm);
+  const ehMacho = /MACHO/.test(sexoNorm);
+  const historicoCastracao = String(paciente?.historicoCastracao || '').trim();
+
+  let lista = [...baseOriginal];
+  if (omitirSexoOposto && ehFemea) {
+    lista = lista.filter((o) => !/PROSTATA|TESTICULO/.test(normalizarChaveOrgao(o)));
+  } else if (omitirSexoOposto && ehMacho) {
+    lista = lista.filter((o) => !/OVARIO|UTERO/.test(normalizarChaveOrgao(o)));
+  }
+
+  // Garante inclusão automática de órgãos reprodutivos quando há imagens, observações do veterinário ou histórico de castração
+  const fontes = [
+    ...(Array.isArray(classificacaoImagens) ? classificacaoImagens : []),
+    ...(Array.isArray(observacoesVeterinario) ? observacoesVeterinario : [])
+  ];
+
+  const reprodutivosParaAdicionar = [];
+  const temAlgum = (regex) => lista.some((o) => regex.test(normalizarChaveOrgao(o)));
+  const fonteCasa = (alvo) => fontes.some((f) => imagemPertenceAoOrgao(f, alvo));
+
+  if (!ehMacho) {
+    if (!temAlgum(/OVARIO/) && (fonteCasa('OVÁRIOS') || (ehFemea && historicoCastracao))) {
+      reprodutivosParaAdicionar.push('OVÁRIOS');
+    }
+    if (!temAlgum(/UTERO/) && (fonteCasa('ÚTERO') || (ehFemea && historicoCastracao))) {
+      reprodutivosParaAdicionar.push('ÚTERO');
+    }
+  }
+  if (!ehFemea) {
+    const temTE = fonteCasa('TESTICULO ESQUERDO');
+    const temTD = fonteCasa('TESTICULO DIREITO');
+    const temTestGenerico = !temTE && !temTD && fonteCasa('TESTICULOS');
+    if (!temAlgum(/TESTICULO.*ESQUERD|^TESTICULOS$/) && (temTE || temTestGenerico || (ehMacho && historicoCastracao))) {
+      reprodutivosParaAdicionar.push('TESTICULO ESQUERDO');
+    }
+    if (!temAlgum(/TESTICULO.*DIREIT|^TESTICULOS$/) && (temTD || temTestGenerico || (ehMacho && historicoCastracao))) {
+      reprodutivosParaAdicionar.push('TESTICULO DIREITO');
+    }
+    if (!temAlgum(/PROSTATA/) && (fonteCasa('PROSTATA') || (ehMacho && historicoCastracao))) {
+      reprodutivosParaAdicionar.push('PROSTATA');
+    }
+  }
+
+  if (reprodutivosParaAdicionar.length > 0) {
+    lista = inserirAntesDeConsideracoes(lista, reprodutivosParaAdicionar);
+  }
+
+  return lista;
+}
+
+function observacaoVeterinarioIndicaNormalidade(texto = '') {
+  const norm = normalizarChaveOrgao(texto);
+  if (!norm) return false;
+  const temTermoNormal = /\b(NORMAL|NORMOESPESS|PRESERVAD|SEM ALTERAC|SEM SEDIMENT|SEM CALCUL|ARTEFATO|REVERBERAC|HABITUAL)\b/.test(norm);
+  const temTermoPatologico = /\b(NODUL|MASSA|CALCUL|UROLIT|SEDIMENT|ESPESS|ALTERAD|IRREGULAR|CISTO|LIQUIDO LIVRE|LAMA|DILATAC|PIELECTAS|HIDRONEFROS|HIPERECOGEN|HIPOECOGEN|HETEROGEN|AUMENTAD|DIMINUID|LESAO|SUSPEIT|INFLAM|NEOPLAS|PIOMETR|MUCOMETR|HIPERPLAS|COLECIST|PANCREAT|GASTRIT|ENTEROPAT|LINFADEN)\b/.test(norm);
+  return temTermoNormal && !temTermoPatologico;
+}
+
+/**
+ * CAMADA DETERMINÍSTICA NO BACKEND:
+ * Cruza os achados da Etapa 1 com o padrão do usuário e decide quais órgãos já podem ser
+ * preenchidos deterministicamente com a frase exata de normalidade do médico (0 tokens)
+ * e quais precisam seguir para a Etapa 2 (alterados, suspeitos, com medidas ou considerações).
+ */
+function classificarOrgaosParaRedacao({
+  classificacaoImagens = [],
+  paciente = {},
+  ordemOrgaos = [],
+  estiloClinico = null,
+  frasesNormalidade = {},
+  observacoesVeterinario = []
+}) {
+  const sequenciaOriginal = Array.isArray(estiloClinico?.sequenciaOrgaos) ? estiloClinico.sequenciaOrgaos : [];
+  let ordemEfetiva = construirOrdemEfetivaComReprodutivo(
+    ordemOrgaos,
+    paciente,
+    estiloClinico,
+    classificacaoImagens,
+    observacoesVeterinario
+  );
+  const historicoCastracao = String(paciente?.historicoCastracao || '').trim();
+  const temTopicoLinfonodos = ordemEfetiva.some((o) => /^LINFONOD/.test(normalizarChaveOrgao(o)));
+  const opcoesMatch = { temTopicoLinfonodos };
+
+  const orgaosResolvidosBackend = [];
+  const orgaosParaRedigir = [];
+  const resumoAlteracoesExame = [];
+
+  const posicoesImagensAssociadas = new Set();
+  const indicesObsAssociadas = new Set();
+
+  for (const nomeOrgao of ordemEfetiva) {
+    const norm = normalizarChaveOrgao(nomeOrgao);
+    const ehConsideracoes = /CONSIDERACOES|CONCLUSAO|IMPRESSAO/.test(norm);
+    const ehReprodutivo = /OVARIO|UTERO|TESTICULO|PROSTATA/.test(norm);
+
+    const imagensDoOrgao = [];
+    classificacaoImagens.forEach((cls, pos) => {
+      if (imagemPertenceAoOrgao(cls, nomeOrgao, opcoesMatch)) {
+        imagensDoOrgao.push(cls);
+        posicoesImagensAssociadas.add(pos);
+      }
+    });
+
+    const obsDoOrgao = observacoesVeterinario.filter((obs) => {
+      const idxObs = Number(obs?.index);
+      const casou = imagemPertenceAoOrgao({ orgao: obs.orgao, sigla: obs.sigla }, nomeOrgao, opcoesMatch) ||
+        imagensDoOrgao.some((img) => {
+          const idxImg = Number(img?.indice);
+          return Number.isInteger(idxImg) && Number.isInteger(idxObs) && idxImg === idxObs;
+        });
+      if (casou && Number.isInteger(idxObs)) {
+        indicesObsAssociadas.add(idxObs);
+      }
+      return casou;
+    });
+
+    const { textoPadraoNormal, textoQuandoNaoVisualizada } = obterTextoNormalidadeUsuario(
+      nomeOrgao,
+      frasesNormalidade,
+      sequenciaOriginal
+    );
+
+    const statuses = imagensDoOrgao.map((i) => String(i?.statusVisual || 'NORMAL').toUpperCase());
+    const temObsVet = obsDoOrgao.length > 0;
+    const temObsAlteracao = obsDoOrgao.some((o) => !observacaoVeterinarioIndicaNormalidade(o.observacao));
+    const temAlterado = statuses.includes('ALTERADO') || temObsAlteracao;
+    const temSuspeito = !temAlterado && statuses.includes('SUSPEITO');
+    const temNormal = statuses.includes('NORMAL');
+    const temImagemNaoVisualizada = statuses.includes('NAO_VISUALIZADO');
+    const statusConsolidado = temAlterado
+      ? 'ALTERADO'
+      : temSuspeito
+        ? 'SUSPEITO'
+        : temNormal
+          ? 'NORMAL'
+          : 'NAO_VISUALIZADO';
+
+    if (temAlterado || temSuspeito) {
+      const achadosResumo = [
+        ...imagensDoOrgao.map((i) => i.achadosVisuais).filter(Boolean),
+        ...obsDoOrgao.map((o) => o.observacao ? `Obs. veterinário: ${o.observacao}` : '').filter(Boolean)
+      ];
+      resumoAlteracoesExame.push({
+        orgao: nomeOrgao,
+        status: statusConsolidado,
+        achados: achadosResumo
+      });
+    }
+
+    if (ehConsideracoes) {
+      orgaosParaRedigir.push({
+        orgao: nomeOrgao,
+        motivo: 'consideracoes',
+        statusConsolidado,
+        imagensDoOrgao,
+        obsDoOrgao,
+        textoPadraoNormal,
+        textoQuandoNaoVisualizada
+      });
+      continue;
+    }
+
+    if (temAlterado || temSuspeito) {
+      orgaosParaRedigir.push({
+        orgao: nomeOrgao,
+        motivo: 'alterado_ou_suspeito',
+        statusConsolidado,
+        imagensDoOrgao,
+        obsDoOrgao,
+        textoPadraoNormal,
+        textoQuandoNaoVisualizada
+      });
+      continue;
+    }
+
+    if (temObsVet) {
+      orgaosParaRedigir.push({
+        orgao: nomeOrgao,
+        motivo: 'observacao_veterinario',
+        statusConsolidado,
+        imagensDoOrgao,
+        obsDoOrgao,
+        textoPadraoNormal,
+        textoQuandoNaoVisualizada
+      });
+      continue;
+    }
+
+    if (ehReprodutivo && historicoCastracao) {
+      orgaosParaRedigir.push({
+        orgao: nomeOrgao,
+        motivo: 'historico_castracao',
+        statusConsolidado,
+        imagensDoOrgao,
+        obsDoOrgao,
+        textoPadraoNormal,
+        textoQuandoNaoVisualizada
+      });
+      continue;
+    }
+
+    if (statusConsolidado === 'NAO_VISUALIZADO') {
+      if (textoQuandoNaoVisualizada) {
+        orgaosResolvidosBackend.push({
+          orgao: nomeOrgao,
+          texto: textoQuandoNaoVisualizada,
+          diagDif: '',
+          origem: 'backend_nao_visualizado'
+        });
+      } else if (
+        !temImagemNaoVisualizada &&
+        ORGAOS_EXCLUSAO_SEM_FOTO_REGEX.test(norm) &&
+        textoPadraoNormal &&
+        !textoExigeMedidasOuDinamico(textoPadraoNormal, [], nomeOrgao)
+      ) {
+        orgaosResolvidosBackend.push({
+          orgao: nomeOrgao,
+          texto: textoPadraoNormal,
+          diagDif: '',
+          origem: 'backend_normal_sem_foto'
+        });
+      } else {
+        orgaosParaRedigir.push({
+          orgao: nomeOrgao,
+          motivo: 'nao_visualizado',
+          statusConsolidado,
+          imagensDoOrgao,
+          obsDoOrgao,
+          textoPadraoNormal,
+          textoQuandoNaoVisualizada
+        });
+      }
+      continue;
+    }
+
+    // statusConsolidado === 'NORMAL'
+    if (textoPadraoNormal && !textoExigeMedidasOuDinamico(textoPadraoNormal, imagensDoOrgao, nomeOrgao)) {
+      orgaosResolvidosBackend.push({
+        orgao: nomeOrgao,
+        texto: textoPadraoNormal,
+        diagDif: '',
+        origem: 'backend_normal_estatico'
+      });
+    } else {
+      orgaosParaRedigir.push({
+        orgao: nomeOrgao,
+        motivo: 'normal_com_medidas',
+        statusConsolidado,
+        imagensDoOrgao,
+        obsDoOrgao,
+        textoPadraoNormal,
+        textoQuandoNaoVisualizada
+      });
+    }
+  }
+
+  // Captura de segurança para imagens "órfãs" relevantes (ex: linfonodos, massas, estruturas extras com alteração/caliper/obs)
+  const gruposOrfaos = new Map();
+  classificacaoImagens.forEach((cls, pos) => {
+    if (posicoesImagensAssociadas.has(pos)) return;
+    const st = String(cls?.statusVisual || 'NORMAL').toUpperCase();
+    const idxCls = Number(cls?.indice);
+    const obsVinculada = observacoesVeterinario.filter((o) => Number.isInteger(idxCls) && Number(o?.index) === idxCls);
+    const relevante = st === 'ALTERADO' || st === 'SUSPEITO' || extrairMedidasReais([cls]).length > 0 || obsVinculada.length > 0;
+    if (!relevante) return;
+
+    const nomeBruto = String(cls?.orgao || cls?.sigla || 'ACHADOS ADICIONAIS').trim().toUpperCase();
+    const chaveOrfao = normalizarChaveOrgao(nomeBruto) || 'ACHADOS ADICIONAIS';
+    if (!gruposOrfaos.has(chaveOrfao)) {
+      gruposOrfaos.set(chaveOrfao, { nome: nomeBruto || 'ACHADOS ADICIONAIS', imagens: [], obs: [] });
+    }
+    const g = gruposOrfaos.get(chaveOrfao);
+    g.imagens.push(cls);
+    obsVinculada.forEach((o) => {
+      if (!g.obs.includes(o)) g.obs.push(o);
+      if (Number.isInteger(Number(o?.index))) indicesObsAssociadas.add(Number(o.index));
+    });
+  });
+
+  // Observações do veterinário que não casaram com nenhum órgão nem com nenhuma imagem da Etapa 1
+  observacoesVeterinario.forEach((obs) => {
+    const idxObs = Number(obs?.index);
+    if (Number.isInteger(idxObs) && indicesObsAssociadas.has(idxObs)) return;
+    const nomeBruto = (obs?.orgao && !/sem identifica/i.test(obs.orgao))
+      ? String(obs.orgao).trim().toUpperCase()
+      : 'ACHADOS ADICIONAIS';
+    const chaveOrfao = normalizarChaveOrgao(nomeBruto) || 'ACHADOS ADICIONAIS';
+    if (!gruposOrfaos.has(chaveOrfao)) {
+      gruposOrfaos.set(chaveOrfao, { nome: nomeBruto, imagens: [], obs: [] });
+    }
+    gruposOrfaos.get(chaveOrfao).obs.push(obs);
+  });
+
+  if (gruposOrfaos.size > 0) {
+    const nomesOrfaos = [];
+    for (const [, grupo] of gruposOrfaos.entries()) {
+      const sts = grupo.imagens.map((i) => String(i?.statusVisual || 'NORMAL').toUpperCase());
+      const temObsAlt = grupo.obs.some((o) => !observacaoVeterinarioIndicaNormalidade(o.observacao));
+      const ehAlt = sts.includes('ALTERADO') || temObsAlt;
+      const ehSusp = !ehAlt && sts.includes('SUSPEITO');
+      const statusCons = ehAlt ? 'ALTERADO' : ehSusp ? 'SUSPEITO' : 'NORMAL';
+      const motivo = (ehAlt || ehSusp)
+        ? 'alterado_ou_suspeito'
+        : (grupo.obs.length > 0 ? 'observacao_veterinario' : 'normal_com_medidas');
+
+      nomesOrfaos.push(grupo.nome);
+      orgaosParaRedigir.push({
+        orgao: grupo.nome,
+        motivo,
+        statusConsolidado: statusCons,
+        imagensDoOrgao: grupo.imagens,
+        obsDoOrgao: grupo.obs,
+        textoPadraoNormal: '',
+        textoQuandoNaoVisualizada: ''
+      });
+      if (ehAlt || ehSusp) {
+        resumoAlteracoesExame.push({
+          orgao: grupo.nome,
+          status: statusCons,
+          achados: [
+            ...grupo.imagens.map((i) => i.achadosVisuais).filter(Boolean),
+            ...grupo.obs.map((o) => o.observacao ? `Obs. veterinário: ${o.observacao}` : '').filter(Boolean)
+          ]
+        });
+      }
+    }
+    ordemEfetiva = inserirAntesDeConsideracoes(ordemEfetiva, nomesOrfaos);
+  }
+
+  return {
+    ordemEfetiva,
+    orgaosResolvidosBackend,
+    orgaosParaRedigir,
+    resumoAlteracoesExame,
+    historicoCastracao
+  };
+}
+
+/**
+ * ETAPA 2 (REDAÇÃO SOMENTE TEXTO NO ESTILO DO MÉDICO):
+ * Recebe apenas os órgãos que precisam de redação (alterados, suspeitos, normais com medidas
+ * dinâmicas e considerações) — sem imagens — e redige no estilo fiel do usuário.
+ */
+function construirPromptRedacaoLaudo({
+  paciente = {},
+  orgaosParaRedigir = [],
+  resumoAlteracoesExame = [],
+  nomeClinica = 'Vetaro',
+  identificacaoProfissional = 'Médico(a) Veterinário(a)',
+  usarEstiloClonado = false,
+  estiloClinico = null
+}) {
+  const regraSubitens = estiloClinico?.usarSubitensComTraco
+    ? '- PRESERVE AS QUEBRAS DE LINHA E OS TRAÇOS ("\\n- ") nos órgãos cujo modelo padrão utiliza sub-itens.'
+    : '';
+  const regraObsItalico = estiloClinico?.usarObsItalico
+    ? '- Se o texto padrão do órgão terminar com "\\nObs.: ...", mantenha essa linha quando aplicável.'
+    : '';
+  const regraDiagDif = estiloClinico?.usarDiagDifSeparado === false
+    ? '- NÃO utilize o campo "diagDif" (retorne sempre "diagDif": ""). NÃO escreva "DIAG DIF.:" no texto. Incorpore eventuais suspeitas diagnósticas naturalmente no texto ("compatível com...", "sugestivo de...").'
+    : '- Para órgãos com status "ALTERADO" ou "SUSPEITO", preencha "diagDif" com diagnósticos diferenciais em CAIXA ALTA (NUNCA escreva "DIAG DIF.:" dentro de "texto"). Para órgãos "NORMAL" ou "NAO_VISUALIZADO", retorne "diagDif": "".';
+
+  const itensPayload = orgaosParaRedigir.map((item) => {
+    const incluirRefNormal = item.motivo !== 'alterado_ou_suspeito' || Boolean(estiloClinico?.usarSubitensComTraco);
+    return {
+      orgao: item.orgao,
+      motivo: item.motivo,
+      statusConsolidado: item.statusConsolidado,
+      medidasLidas: extrairMedidasReais(item.imagensDoOrgao),
+      achadosImagens: item.imagensDoOrgao.map((i) => ({
+        sigla: i.sigla,
+        medidasLidas: i.medidasLidas || [],
+        ecogenicidadeEcotextura: i.ecogenicidadeEcotextura || '',
+        contornosParedes: i.contornosParedes || '',
+        conteudoLesoes: i.conteudoLesoes || '',
+        achadosVisuais: i.achadosVisuais || '',
+        ...(i.suspeitasDiagnosticas ? { suspeitasDiagnosticas: i.suspeitasDiagnosticas } : {}),
+        statusVisual: i.statusVisual
+      })),
+      observacoesVeterinario: item.obsDoOrgao.map((o) => o.observacao),
+      ...(incluirRefNormal && item.textoPadraoNormal ? { textoReferenciaNormalMedico: item.textoPadraoNormal } : {})
+    };
+  });
+
+  return `Você é um médico veterinário redator de laudos ultrassonográficos para ${nomeClinica} (${identificacaoProfissional})${usarEstiloClonado ? ' reproduzindo FIELMENTE o estilo de escrita do médico' : ' no Padrão Vetaro'}.
+
+### REGRAS OBRIGATÓRIAS DE REDAÇÃO:
+1. PROIBIÇÃO ABSOLUTA DE REGRESSÃO À NORMALIDADE:
+   - Para qualquer órgão com motivo "alterado_ou_suspeito" (status "ALTERADO" ou "SUSPEITO"), é TERMINANTEMENTE PROIBIDO escrever frase de normalidade ou copiar "textoReferenciaNormalMedico".
+   - Redija uma descrição técnica fiel a TODOS os achados de "achadosImagens", "medidasLidas" e "observacoesVeterinario", mantendo o vocabulário e o tom do médico.
+   - Para status "SUSPEITO", use formulação clínica cautelosa (ex.: "discreta alteração...", "sugerindo...", "a correlacionar clinicamente").
+2. ÓRGÃOS NORMAIS COM MEDIDAS (motivo "normal_com_medidas"):
+   - Preserve FIELMENTE a frase em "textoReferenciaNormalMedico", substituindo APENAS os placeholders (X,XX cm, [repleção]) ou medidas antigas pelas "medidasLidas" reais deste exame (e ajustando o grau de repleção vesical quando descrito nas imagens).
+   - Nunca invente medidas que não estejam em "medidasLidas". Se "medidasLidas" estiver vazio, remova o trecho "medindo X,XX cm" sem inventar valores.
+3. OBSERVAÇÃO DO VETERINÁRIO EM ÓRGÃO NORMAL (motivo "observacao_veterinario"):
+   - Integre fielmente "observacoesVeterinario" ao texto do órgão. Só preencha "diagDif" se a observação ou a imagem indicar alteração clínica real.
+4. ÓRGÃOS NÃO VISUALIZADOS / HISTÓRICO DE CASTRAÇÃO:
+   - Se motivo for "historico_castracao", informe de forma objetiva conforme "paciente.historicoCastracao".
+   - Se motivo for "nao_visualizado", informe objetivamente que não foi visualizado/avaliado (mencionando o motivo se constar em "achadosImagens", ex.: interposição gasosa), sem inventar medidas ou declarar normalidade.
+5. CONSIDERAÇÕES (motivo "consideracoes"):
+   - Redija uma conclusão/conduta coerente com "resumoAlteracoesExame". Se não houver alterações, use formulação sucinta de acompanhamento conforme indicação clínica.
+6. FORMATAÇÃO E DIAGNÓSTICOS DIFERENCIAIS:
+   - Use EXATAMENTE o mesmo nome de "orgao" fornecido na entrada (respeitando maiúsculas/minúsculas).
+   ${regraDiagDif}
+   ${regraSubitens}
+   ${regraObsItalico}
+
+### DADOS DO EXAME:
+${JSON.stringify({ paciente, resumoAlteracoesExame, orgaosParaRedigir: itensPayload }, null, 2)}
+
+### RETORNE EXCLUSIVAMENTE JSON VÁLIDO (SEM MARKDOWN):
+{
+  "laudo": [
+    {
+      "orgao": "Nome exato do Órgão",
+      "texto": "Descrição técnica final...",
+      "diagDif": "DIAGNÓSTICOS DIFERENCIAIS EM CAIXA ALTA ou string vazia"
+    }
+  ]
+}
+`;
+}
+
+function normalizarTextoComparacao(texto) {
+  return String(texto || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\b\d+[,.]\d+\s*(?:cm|mm)\b/g, ' ')
+    .replace(/\bx[,.]x+\s*(?:cm|mm)?\b/g, ' ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function contemTermoClinicoAlteracao(texto = '') {
+  const norm = normalizarChaveOrgao(texto);
+  return /(ESPESSAD|SEDIMENT|UROLIT|CALCULO|LITI|HIPERECOGEN|HIPOECOGEN|HETEROGEN|NODUL|MASSA|CISTO|LAMA BILIAR|MUCOCEL|HIDRONEFROS|PIELECTAS|DILATAC|IRREGULAR|PERDA DA DIFERENCIAC|SINAL DA MEDULAR|AUMENTAD|ESPLENOMEGAL|HEPATOMEGAL|NEFROMEGAL|MICRO HEPAT|DIMINUID|LIQUIDO LIVRE|EFUSAO|PIOMETR|MUCOMETR|HIPERPLAS|LINFADEN|REATIVIDAD|EDEMA|ALTERAC|DISCRET[AO]\s+ALTERAC|SUGESTIV|COMPATIVEL|CORRELACIONAR|SUSPEIT|CONGEST|INFARTO|FIBROS|MINERALIZ|CORRUG|CORPO ESTRANHO)/.test(norm);
+}
+
+function detectarRegressaoParaNormalidade(textoRedigido, textoPadraoNormal) {
+  const red = String(textoRedigido || '').trim();
+  if (!red) return true;
+  const normPadrao = normalizarTextoComparacao(textoPadraoNormal);
+  if (normPadrao.length <= 20) return false;
+  const normRedigido = normalizarTextoComparacao(red);
+  if (normRedigido === normPadrao) return true;
+
+  // Se o texto redigido não contém nenhum termo de alteração e tem alta sobreposição lexical com o texto normal padrão
+  if (!contemTermoClinicoAlteracao(red)) {
+    const tokensPadrao = new Set(normPadrao.split(' ').filter((w) => w.length > 2));
+    const tokensRedigido = new Set(normRedigido.split(' ').filter((w) => w.length > 2));
+    if (tokensPadrao.size >= 5 && tokensRedigido.size >= 5) {
+      let intersecao = 0;
+      for (const w of tokensRedigido) {
+        if (tokensPadrao.has(w)) intersecao++;
+      }
+      const uniao = new Set([...tokensPadrao, ...tokensRedigido]).size;
+      const jaccard = uniao > 0 ? intersecao / uniao : 0;
+      if (jaccard >= 0.8) return true;
+    }
+  }
+  return false;
+}
+
+function extrairDiagDifFallbackEtapa1(infoOrgao) {
+  const suspeitas = (infoOrgao?.imagensDoOrgao || [])
+    .map((i) => String(i?.suspeitasDiagnosticas || '').trim())
+    .filter(Boolean);
+  return [...new Set(suspeitas)].join('; ');
+}
+
+function sintetizarFallbackAchadoEtapa1(infoOrgao) {
+  const partes = [];
+  for (const img of (infoOrgao.imagensDoOrgao || [])) {
+    const medidasReais = extrairMedidasReais([img]);
+    const medidas = medidasReais.length > 0
+      ? ` (medidas: ${medidasReais.join(', ')})`
+      : '';
+    const desc = [img.achadosVisuais, img.ecogenicidadeEcotextura, img.contornosParedes, img.conteudoLesoes]
+      .filter((s) => s && !/^nenhum[a]?$/i.test(String(s).trim()))
+      .slice(0, 2)
+      .join('. ');
+    if (desc) partes.push(`${desc}${medidas}`);
+  }
+  for (const obs of (infoOrgao.obsDoOrgao || [])) {
+    if (obs.observacao) partes.push(`Observação do examinador: ${obs.observacao}`);
+  }
+  if (partes.length === 0) {
+    return 'Alteração visual sinalizada na auditoria das imagens; correlacionar clinicamente.';
+  }
+  return partes.join(' ').replace(/\s+/g, ' ').trim();
+}
+
+function sintetizarFallbackNormalComMedidas(infoOrgao) {
+  const base = String(infoOrgao?.textoPadraoNormal || '').trim();
+  const medidasReais = extrairMedidasReais(infoOrgao?.imagensDoOrgao || []);
+  const primeiraMedida = medidasReais.length > 0
+    ? (medidasReais[0].match(/\d+[,.]\d+\s*(?:cm|mm)/i)?.[0] || medidasReais[0]).replace('.', ',')
+    : null;
+
+  if (!base) {
+    return sintetizarFallbackAchadoEtapa1(infoOrgao);
+  }
+
+  let texto = base;
+  // Remove opções entre colchetes do template (ex: [pouca / adequada / cheia] -> adequada)
+  texto = texto.replace(/\[[^\]]+\/[^\]]+\]/g, 'adequada');
+
+  const regexMedidaTemplate = /X[,.]X+\s*(?:cm|mm)|_+\s*(?:cm|mm)|\b\d+[,.]\d+\s*(?:cm|mm)\b/gi;
+  const matchesTemplate = texto.match(regexMedidaTemplate) || [];
+
+  if (matchesTemplate.length === 1 && primeiraMedida) {
+    texto = texto.replace(regexMedidaTemplate, primeiraMedida);
+  } else if (matchesTemplate.length > 0) {
+    // Nunca vaza "X,XX cm" ou medidas antigas de PDF clonado
+    texto = texto
+      .replace(/,?\s*medindo\s+(?:aproximadamente\s+)?(?:X[,.]X+|_+|\d+[,.]\d+)\s*(?:cm|mm)/gi, '')
+      .replace(/\s*\([^)]*(?:X[,.]X+|_+|\d+[,.]\d+\s*(?:cm|mm))[^)]*\)/gi, '')
+      .replace(regexMedidaTemplate, '')
+      .replace(/\s{2,}/g, ' ')
+      .replace(/\s+([.,;])/g, '$1')
+      .trim();
+    if (medidasReais.length > 0) {
+      texto = `${texto} (Medidas aferidas: ${medidasReais.join('; ')}.)`.replace(/\.\s*\(/, ' (');
+    }
+  } else if (medidasReais.length > 0) {
+    texto = `${texto} (Medidas aferidas: ${medidasReais.join('; ')}.)`;
+  }
+
+  return texto.trim();
+}
+
+function sintetizarFallbackNaoVisualizado(infoOrgao) {
+  if (infoOrgao?.textoQuandoNaoVisualizada) {
+    return infoOrgao.textoQuandoNaoVisualizada;
+  }
+  const motivoImg = (infoOrgao?.imagensDoOrgao || [])
+    .map((i) => String(i?.achadosVisuais || '').trim())
+    .filter(Boolean)
+    .join(' ');
+  return motivoImg
+    ? `Estrutura não adequadamente visualizada nesta avaliação (${motivoImg}).`
+    : 'Estrutura não visualizada nesta avaliação.';
+}
+
+/**
+ * Mescla os órgãos resolvidos deterministicamente no Backend com os redigidos na Etapa 2,
+ * aplicando guarda anti-regressão para impedir que qualquer alteração da Etapa 1 seja
+ * sobrescrita por frase de normalidade.
+ */
+function mesclarLaudoComNormalidadeBackend(classificacaoOrgaos, laudoEtapa2 = []) {
+  const {
+    ordemEfetiva,
+    orgaosResolvidosBackend,
+    orgaosParaRedigir,
+    resumoAlteracoesExame = [],
+    historicoCastracao = ''
+  } = classificacaoOrgaos;
+
+  const mapaBackend = new Map();
+  for (const item of orgaosResolvidosBackend) {
+    mapaBackend.set(normalizarChaveOrgao(item.orgao), item);
+  }
+
+  const mapaRedigirInfo = new Map();
+  for (const info of orgaosParaRedigir) {
+    mapaRedigirInfo.set(normalizarChaveOrgao(info.orgao), info);
+  }
+
+  const mapaEtapa2 = new Map();
+  if (Array.isArray(laudoEtapa2)) {
+    for (const item of laudoEtapa2) {
+      if (item && item.orgao) {
+        mapaEtapa2.set(normalizarChaveOrgao(item.orgao), item);
+      }
+    }
+  }
+
+  const laudoFinal = [];
+
+  for (const nomeOrgao of ordemEfetiva) {
+    const chave = normalizarChaveOrgao(nomeOrgao);
+
+    if (mapaBackend.has(chave)) {
+      const resolvido = mapaBackend.get(chave);
+      laudoFinal.push({
+        orgao: nomeOrgao,
+        texto: resolvido.texto,
+        diagDif: resolvido.diagDif || ''
+      });
+      continue;
+    }
+
+    const info = mapaRedigirInfo.get(chave);
+    const redigido = mapaEtapa2.get(chave);
+
+    if (info && info.motivo === 'alterado_ou_suspeito') {
+      const textoRedigido = String(redigido?.texto || '').trim();
+      const regrediuParaNormal = detectarRegressaoParaNormalidade(textoRedigido, info.textoPadraoNormal);
+
+      if (regrediuParaNormal) {
+        console.warn(`🛡️ [ANTI-REGRESSÃO] Órgão "${nomeOrgao}" (${info.statusConsolidado}) regrediu para texto normal na Etapa 2. Preservando achados da Etapa 1.`);
+        laudoFinal.push({
+          orgao: nomeOrgao,
+          texto: sintetizarFallbackAchadoEtapa1(info),
+          diagDif: String(redigido?.diagDif || '').trim() || extrairDiagDifFallbackEtapa1(info)
+        });
+      } else {
+        laudoFinal.push({
+          orgao: nomeOrgao,
+          texto: textoRedigido,
+          diagDif: String(redigido?.diagDif || '').trim()
+        });
+      }
+      continue;
+    }
+
+    if (redigido && String(redigido.texto || '').trim()) {
+      laudoFinal.push({
+        orgao: nomeOrgao,
+        texto: String(redigido.texto).trim(),
+        diagDif: String(redigido.diagDif || '').trim()
+      });
+    } else if (info) {
+      let textoFallback = '';
+      if (info.motivo === 'normal_com_medidas') {
+        textoFallback = sintetizarFallbackNormalComMedidas(info);
+      } else if (info.motivo === 'historico_castracao') {
+        textoFallback = historicoCastracao
+          ? `Estrutura não visualizada; paciente com histórico de castração (${historicoCastracao}).`
+          : 'Estrutura não visualizada (histórico de castração).';
+      } else if (info.motivo === 'nao_visualizado') {
+        textoFallback = sintetizarFallbackNaoVisualizado(info);
+      } else if (info.motivo === 'consideracoes') {
+        textoFallback = resumoAlteracoesExame.length > 0
+          ? 'Sugere-se acompanhamento ultrassonográfico das alterações visibilizadas e correlação com achados clínicos e exames complementares.'
+          : (info.textoPadraoNormal || 'Sugere-se acompanhamento ultrassonográfico conforme indicação clínica.');
+      } else if (info.motivo === 'observacao_veterinario') {
+        textoFallback = sintetizarFallbackAchadoEtapa1(info);
+      } else {
+        textoFallback = info.textoQuandoNaoVisualizada || info.textoPadraoNormal || sintetizarFallbackAchadoEtapa1(info);
+      }
+      laudoFinal.push({
+        orgao: nomeOrgao,
+        texto: textoFallback,
+        diagDif: ''
+      });
+    }
+  }
+
+  // Preserva eventuais órgãos extras retornados pela Etapa 2, inserindo antes de CONSIDERAÇÕES
+  const chavesJaIncluidas = new Set(laudoFinal.map((it) => normalizarChaveOrgao(it.orgao)));
+  if (Array.isArray(laudoEtapa2)) {
+    for (const item of laudoEtapa2) {
+      const ch = normalizarChaveOrgao(item?.orgao);
+      if (ch && !chavesJaIncluidas.has(ch) && String(item?.texto || '').trim()) {
+        const novoItem = {
+          orgao: String(item.orgao).trim(),
+          texto: String(item.texto).trim(),
+          diagDif: String(item.diagDif || '').trim()
+        };
+        const idxCons = laudoFinal.findIndex((it) => /CONSIDERACOES|CONCLUSAO|IMPRESSAO/.test(normalizarChaveOrgao(it.orgao)));
+        if (idxCons !== -1) {
+          laudoFinal.splice(idxCons, 0, novoItem);
+        } else {
+          laudoFinal.push(novoItem);
+        }
+        chavesJaIncluidas.add(ch);
+      }
+    }
+  }
+
+  return laudoFinal;
+}
+
 async function analisarExameComIA(caminhoImagens, apiKey, opcoes = {}) {
   if (opcoes?.usarMockLocal === true && isAmbienteLocalSeguro(opcoes.req || null)) {
     console.log('🧪 [MODO LOCAL - 0 TOKENS] Gerando laudo de ultrassom simulado sem chamar API Gemini.');
@@ -602,21 +1596,158 @@ async function analisarExameComIA(caminhoImagens, apiKey, opcoes = {}) {
     frasesNormalidade: perfilLaudo?.frasesNormalidade || {}
   };
 
-  const blocoRegras = usarEstiloClonado
-    ? construirPromptClonado(layout.writing_style_json, nomeClinica, identificacaoProfissional, opcoesOrgaos)
-    : construirPromptPadraoVetaro(nomeClinica, identificacaoProfissional, opcoesOrgaos);
-
   const observacoesVeterinario = normalizarObservacoesImagens(opcoes.observacoesImagens, caminhoImagens.length);
   const blocoObservacoesVet = construirBlocoObservacoesVeterinario(observacoesVeterinario);
+  const blocoObservacoesVetEtapa1 = construirBlocoObservacoesVeterinario(observacoesVeterinario, { somenteAuditoriaVisual: true });
   const mapaObservacoesPorIndice = new Map(observacoesVeterinario.map((o) => [o.index, o]));
 
-  const promptInstrucoes = `${blocoRegras}${blocoObservacoesVet}
+  const NIVEIS_THINKING_VALIDOS = new Set(['LOW', 'MEDIUM', 'HIGH', 'XHIGH']);
+  const obterGenerationConfig = (nomeModelo, { nivelThinkingOverride = null } = {}) => {
+    if (/hydrogen/i.test(nomeModelo || '')) {
+      const nivelEnv = String(nivelThinkingOverride || process.env.GEMINI_HYDROGEN_THINKING_LEVEL || 'HIGH').trim().toUpperCase();
+      const thinkingLevel = NIVEIS_THINKING_VALIDOS.has(nivelEnv) ? nivelEnv : 'HIGH';
+      return {
+        responseMimeType: 'application/json',
+        thinkingConfig: { thinkingLevel }
+      };
+    }
+    return {
+      temperature: 0.15,
+      topP: 0.9,
+      responseMimeType: 'application/json'
+    };
+  };
+
+  const apiKeyLimpa = String(apiKey || '').trim();
+  const paidApiKey = String(
+    opcoes.paidApiKey ||
+    process.env.GEMINI_API_KEY_PAID ||
+    process.env.GEMINI_PAID_API_KEY ||
+    ''
+  ).trim();
+  let chaveFreeFalhouNestaRequisicao = false;
+
+  const executarComFallbackChaves = async (conteudoEnvio, rotuloEtapa, imagensQtdLog, opcoesEtapa = {}) => {
+    let ultimoErroEtapa = null;
+    const {
+      preferirModeloRapido = false,
+      validarSchema = null
+    } = opcoesEtapa;
+
+    const tentarNoCliente = async (client, nomeModelo, rotuloChave, maxTentativas = 2) => {
+      const generationConfig = obterGenerationConfig(nomeModelo, {
+        nivelThinkingOverride: preferirModeloRapido ? 'LOW' : null
+      });
+      const nivelThinkingAtivo = generationConfig?.thinkingConfig?.thinkingLevel || null;
+      for (let tentativa = 1; tentativa <= maxTentativas; tentativa++) {
+        try {
+          console.log(`🤖 [${rotuloEtapa} | ${rotuloChave}] Chamando modelo ${nomeModelo}${nivelThinkingAtivo ? ` [thinking: ${nivelThinkingAtivo}]` : ''} (tentativa ${tentativa}/${maxTentativas})...`);
+          const model = client.getGenerativeModel({ model: nomeModelo, generationConfig });
+          const result = await model.generateContent(conteudoEnvio);
+          const responseText = result.response.text().trim();
+          const jsonClean = responseText.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+          const jsonParsed = JSON.parse(jsonClean);
+          if (typeof validarSchema === 'function') {
+            const erroSchema = validarSchema(jsonParsed);
+            if (erroSchema) {
+              const errVal = new Error(`Resposta JSON inválida (${erroSchema})`);
+              errVal.ehSchemaInvalido = true;
+              throw errVal;
+            }
+          }
+          const resumoTokens = calcularResumoTokens(
+            result?.response?.usageMetadata,
+            nomeModelo,
+            rotuloChave,
+            imagensQtdLog
+          );
+          if (resumoTokens && nivelThinkingAtivo) {
+            resumoTokens.thinkingLevel = nivelThinkingAtivo;
+          }
+          return { jsonParsed, resumoTokens };
+        } catch (err) {
+          const status = err?.status || err?.response?.status || '';
+          const ehTransitorio = status === 503 || status === 429 || /503|429|high demand|overloaded|temporarily/i.test(String(err?.message || ''));
+          const ehJsonOuSchema = err instanceof SyntaxError || Boolean(err?.ehSchemaInvalido);
+          console.warn(`⚠️ [${rotuloEtapa} | ${rotuloChave}] Tentativa ${tentativa}/${maxTentativas} com ${nomeModelo} falhou: ${err.message}${err.cause ? ' (Detalhe: ' + (err.cause.code || err.cause.message) + ')' : ''}.`);
+          ultimoErroEtapa = err;
+          if (tentativa < maxTentativas && (ehTransitorio || ehJsonOuSchema)) {
+            await new Promise(res => setTimeout(res, ehJsonOuSchema ? 500 : 3000));
+            continue;
+          }
+          break;
+        }
+      }
+      return null;
+    };
+
+    // FASE 1: Chave Principal / Free Tier (pula se já esgotou na Etapa 1 desta mesma requisição)
+    if (!chaveFreeFalhouNestaRequisicao) {
+      for (const nomeModelo of modelosCandidatos) {
+        const resFree = await tentarNoCliente(genAI, nomeModelo, 'CHAVE FREE', 2);
+        if (resFree) return resFree;
+      }
+      chaveFreeFalhouNestaRequisicao = true;
+    } else {
+      console.log(`⏭️ [ANALISADOR IA | ${rotuloEtapa}] Pulando CHAVE FREE (já falhou na etapa anterior) e usando CHAVE PAGA diretamente.`);
+    }
+
+    // FASE 2: Fallback para Chave Paga
+    if (paidApiKey && paidApiKey !== apiKeyLimpa) {
+      const { usarHydrogenPago } = obterConfigIaRuntime();
+      // Na Etapa 2 (redação somente texto), prioriza flash rápido sem thinking pesado
+      const modelosPagos = preferirModeloRapido
+        ? (usarHydrogenPago ? ['gemini-3.8-flash', 'gemini-4-hydrogen'] : ['gemini-3.8-flash'])
+        : (usarHydrogenPago ? ['gemini-4-hydrogen', 'gemini-3.8-flash'] : ['gemini-3.8-flash']);
+      console.log(`💳 [ANALISADOR IA | ${rotuloEtapa}] Acionando fallback para CHAVE PAGA (fila: ${modelosPagos.join(' -> ')})...`);
+      const genAIPaid = new GoogleGenerativeAI(paidApiKey);
+
+      for (const nomeModeloPago of modelosPagos) {
+        const resPago = await tentarNoCliente(genAIPaid, nomeModeloPago, 'CHAVE PAGA', 2);
+        if (resPago) return resPago;
+      }
+    } else if (!paidApiKey) {
+      console.warn(`⚠️ [ANALISADOR IA | ${rotuloEtapa}] Fallback pago NÃO acionado: GEMINI_API_KEY_PAID (ou GEMINI_PAID_API_KEY) não está definida no ambiente.`);
+    } else {
+      console.warn(`⚠️ [ANALISADOR IA | ${rotuloEtapa}] Fallback pago ignorado: GEMINI_API_KEY_PAID é idêntica à GEMINI_API_KEY principal.`);
+    }
+
+    throw ultimoErroEtapa;
+  };
+
+  const montarPartesImagens = (promptInicial) => {
+    const partes = [promptInicial];
+    caminhoImagens.forEach((p, idx) => {
+      const ext = path.extname(p).toLowerCase();
+      const mime = ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg';
+      const obsImg = mapaObservacoesPorIndice.get(idx);
+      const trechoObs = obsImg
+        ? ` | Órgão informado: ${obsImg.orgao}${obsImg.sigla ? ` (${obsImg.sigla})` : ''} | OBSERVAÇÃO DO VETERINÁRIO: "${obsImg.observacao}"`
+        : '';
+      partes.push(`\n--- [IMAGEM ${idx} | Arquivo: ${path.basename(p)}${trechoObs}] ---\n`);
+      partes.push(fileToGenerativePart(p, mime));
+    });
+    return partes;
+  };
+
+  const modoPipeline = obterModoPipelineUltrassom(opcoes);
+
+  // =========================================================================
+  // MODO LEGADO (ROLLBACK SEGURO VIA US_PIPELINE_MODO=legado)
+  // =========================================================================
+  if (modoPipeline === 'legado') {
+    console.log('↩️ [ANALISADOR IA] Executando pipeline LEGADO (chamada única) por configuração US_PIPELINE_MODO=legado.');
+    const blocoRegras = usarEstiloClonado
+      ? construirPromptClonado(layout.writing_style_json, nomeClinica, identificacaoProfissional, opcoesOrgaos)
+      : construirPromptPadraoVetaro(nomeClinica, identificacaoProfissional, opcoesOrgaos);
+
+    const promptLegado = `${blocoRegras}${blocoObservacoesVet}
 
 ---
 
 PASSO OBRIGATÓRIO DE RACIOCÍNIO CLÍNICO (SIGA ESTA ORDEM EXATA NO JSON):
-1) PRIMEIRO preencha "classificacaoImagens" para CADA imagem de 0 a N-1: identifique "sigla" (ex: BEX, SED, RE, RD, BACO, EST, FIG, VB, DUO, JJ, CD, OE, OD, UTERO, TE, TD, PTT, AE, AD, PANC, LL), "orgao", todas as medidas dos calipers ("medidasLidas"), os "achadosVisuais" objetivos e "statusVisual" ("NORMAL", "ALTERADO" ou "NAO_VISUALIZADO").
-2) SOMENTE DEPOIS preencha "laudo", garantindo 100% de coerência: todo órgão com qualquer imagem "ALTERADO" (ou medida fora da referência) DEVE descrever a alteração em "texto" (e preencher "diagDif" se o estilo usar), sendo PROIBIDO copiar frase de normalidade.
+1) PRIMEIRO preencha "classificacaoImagens" para CADA imagem de 0 a N-1: identifique "sigla" (ex: BEX, SED, RE, RD, BACO, EST, FIG, VB, DUO, JJ, CD, OE, OD, UTERO, TE, TD, PTT, AE, AD, PANC, LL), "orgao", todas as medidas dos calipers ("medidasLidas"), os "achadosVisuais" objetivos e "statusVisual" ("NORMAL", "SUSPEITO", "ALTERADO" ou "NAO_VISUALIZADO").
+2) SOMENTE DEPOIS preencha "laudo", garantindo 100% de coerência: todo órgão com qualquer imagem "ALTERADO" ou "SUSPEITO" (ou medida fora da referência) DEVE descrever a alteração em "texto" (e preencher "diagDif" se o estilo usar), sendo PROIBIDO copiar frase de normalidade.
 
 RETORNE EXCLUSIVAMENTE JSON VÁLIDO (sem markdown):
 {
@@ -637,7 +1768,7 @@ RETORNE EXCLUSIVAMENTE JSON VÁLIDO (sem markdown):
       "orgao": "BEXIGA",
       "medidasLidas": ["1 D 0,34 cm"],
       "achadosVisuais": "achados objetivos da imagem (paredes, parênquima, conteúdo, sombra acústica, nódulos, contornos)",
-      "statusVisual": "NORMAL | ALTERADO | NAO_VISUALIZADO"
+      "statusVisual": "NORMAL | SUSPEITO | ALTERADO | NAO_VISUALIZADO"
     }
   ],
   "laudo": [
@@ -650,133 +1781,138 @@ RETORNE EXCLUSIVAMENTE JSON VÁLIDO (sem markdown):
 }
 `;
 
-  const promptFinal = promptInstrucoes;
+    const { jsonParsed, resumoTokens } = await executarComFallbackChaves(
+      montarPartesImagens(promptLegado),
+      'LEGADO',
+      caminhoImagens.length
+    );
 
-  const conteudoMultimodal = [promptFinal];
-  caminhoImagens.forEach((p, idx) => {
-    const ext = path.extname(p).toLowerCase();
-    const mime = ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg';
-    const obsImg = mapaObservacoesPorIndice.get(idx);
-    const trechoObs = obsImg
-      ? ` | Órgão informado: ${obsImg.orgao}${obsImg.sigla ? ` (${obsImg.sigla})` : ''} | OBSERVAÇÃO DO VETERINÁRIO: "${obsImg.observacao}"`
-      : '';
-    conteudoMultimodal.push(`
---- [IMAGEM ${idx} | Arquivo: ${path.basename(p)}${trechoObs}] ---
-`);
-    conteudoMultimodal.push(fileToGenerativePart(p, mime));
-  });
-
-  const NIVEIS_THINKING_VALIDOS = new Set(['LOW', 'MEDIUM', 'HIGH', 'XHIGH']);
-  const obterGenerationConfig = (nomeModelo) => {
-    if (/hydrogen/i.test(nomeModelo || '')) {
-      const nivelEnv = String(process.env.GEMINI_HYDROGEN_THINKING_LEVEL || 'HIGH').trim().toUpperCase();
-      const thinkingLevel = NIVEIS_THINKING_VALIDOS.has(nivelEnv) ? nivelEnv : 'HIGH';
-      return {
-        responseMimeType: 'application/json',
-        thinkingConfig: { thinkingLevel }
-      };
+    if (resumoTokens) {
+      jsonParsed.usoTokens = resumoTokens;
+      console.log(
+        `📊 [TOKENS LAUDO | LEGADO] Modelo: ${resumoTokens.modelo} (${resumoTokens.chave}) | Imagens: ${resumoTokens.imagensQtd} | Entrada: ${resumoTokens.promptTokens} | Saída: ${resumoTokens.outputTokens} | Total: ${resumoTokens.totalTokens} tokens | Custo est.: US$ ${resumoTokens.custoEstimadoUsd}`
+      );
     }
-    return {
-      temperature: 0.15,
-      topP: 0.9,
-      responseMimeType: 'application/json'
-    };
-  };
 
-  let ultimoErro = null;
-  const apiKeyLimpa = String(apiKey || '').trim();
-  const paidApiKey = String(
-    opcoes.paidApiKey ||
-    process.env.GEMINI_API_KEY_PAID ||
-    process.env.GEMINI_PAID_API_KEY ||
-    ''
-  ).trim();
+    jsonParsed.paciente = sanitizarDadosPaciente(jsonParsed.paciente, nomeClinica);
+    jsonParsed.laudo = reconciliarLaudoComOrdemOrgaos(
+      jsonParsed.laudo,
+      ordemOrgaos,
+      opcoes.perfilLaudo?.frasesNormalidade || {}
+    );
+    const mapaPrioridadesEfetivo = construirMapaPrioridades(ordemOrgaos);
+    jsonParsed.caminhosOrdenados = ordenarImagensCanonicamente(
+      caminhoImagens,
+      jsonParsed.classificacaoImagens,
+      jsonParsed.nomesArquivosOrdenados,
+      mapaPrioridadesEfetivo
+    );
+    return jsonParsed;
+  }
 
-  const executarChamadaModelo = async (client, nomeModelo, rotuloChave, maxTentativas = 2) => {
-    const generationConfig = obterGenerationConfig(nomeModelo);
-    const nivelThinkingAtivo = generationConfig?.thinkingConfig?.thinkingLevel || null;
-    for (let tentativa = 1; tentativa <= maxTentativas; tentativa++) {
-      try {
-        console.log(`🤖 [${rotuloChave}] Chamando modelo ${nomeModelo}${nivelThinkingAtivo ? ` [thinking: ${nivelThinkingAtivo}]` : ''} (tentativa ${tentativa}/${maxTentativas})...`);
-        const model = client.getGenerativeModel({ model: nomeModelo, generationConfig });
-        const result = await model.generateContent(conteudoMultimodal);
-        const responseText = result.response.text().trim();
-
-        const jsonClean = responseText.replace(/^```json\s*/, '').replace(/\s*```$/, '');
-        const jsonParsed = JSON.parse(jsonClean);
-
-        const resumoTokens = calcularResumoTokens(
-          result?.response?.usageMetadata,
-          nomeModelo,
-          rotuloChave,
-          caminhoImagens.length
-        );
-        if (resumoTokens) {
-          if (nivelThinkingAtivo) resumoTokens.thinkingLevel = nivelThinkingAtivo;
-          jsonParsed.usoTokens = resumoTokens;
-          console.log(
-            `📊 [TOKENS LAUDO] Modelo: ${resumoTokens.modelo}${nivelThinkingAtivo ? ` [${nivelThinkingAtivo}]` : ''} (${resumoTokens.chave}) | Imagens: ${resumoTokens.imagensQtd} | Entrada: ${resumoTokens.promptTokens} | Saída: ${resumoTokens.outputTokens}${resumoTokens.thoughtsTokens ? ` (thinking: ${resumoTokens.thoughtsTokens})` : ''} | Total: ${resumoTokens.totalTokens} tokens | Custo est.: US$ ${resumoTokens.custoEstimadoUsd}`
-          );
+  // =========================================================================
+  // MODO DEFAULT: PIPELINE EM 2 ETAPAS (VISÃO PURA -> BACKEND -> REDAÇÃO)
+  // =========================================================================
+  const promptVisao = construirPromptAuditoriaVisual(blocoObservacoesVetEtapa1, caminhoImagens.length);
+  const { jsonParsed: resultadoEtapa1, resumoTokens: resumoTokensVisao } = await executarComFallbackChaves(
+    montarPartesImagens(promptVisao),
+    'ETAPA 1 - VISÃO',
+    caminhoImagens.length,
+    {
+      preferirModeloRapido: false,
+      validarSchema: (parsed) => {
+        if (!parsed || typeof parsed !== 'object') return 'payload não é objeto';
+        if (!Array.isArray(parsed.classificacaoImagens)) return 'classificacaoImagens ausente';
+        if (caminhoImagens.length > 0 && parsed.classificacaoImagens.length === 0) {
+          return 'classificacaoImagens vazio para exame com imagens';
         }
-
-        jsonParsed.paciente = sanitizarDadosPaciente(jsonParsed.paciente, nomeClinica);
-        jsonParsed.laudo = reconciliarLaudoComOrdemOrgaos(
-          jsonParsed.laudo,
-          ordemOrgaos,
-          opcoes.perfilLaudo?.frasesNormalidade || {}
-        );
-
-        const mapaPrioridadesEfetivo = construirMapaPrioridades(ordemOrgaos);
-
-        jsonParsed.caminhosOrdenados = ordenarImagensCanonicamente(
-          caminhoImagens,
-          jsonParsed.classificacaoImagens,
-          jsonParsed.nomesArquivosOrdenados,
-          mapaPrioridadesEfetivo
-        );
-
-        return jsonParsed;
-      } catch (err) {
-        const status = err?.status || err?.response?.status || '';
-        const ehTransitorio = status === 503 || status === 429 || /503|429|high demand|overloaded|temporarily/i.test(String(err?.message || ''));
-        console.warn(`⚠️ [${rotuloChave}] Tentativa ${tentativa}/${maxTentativas} com ${nomeModelo} falhou: ${err.message}${err.cause ? ' (Detalhe: ' + (err.cause.code || err.cause.message) + ')' : ''}.`);
-        ultimoErro = err;
-        if (tentativa < maxTentativas && ehTransitorio) {
-          await new Promise(res => setTimeout(res, 3000));
-          continue;
-        }
-        break;
+        return null;
       }
     }
-    return null;
+  );
+
+  const classificacaoImagens = Array.isArray(resultadoEtapa1?.classificacaoImagens)
+    ? resultadoEtapa1.classificacaoImagens
+    : [];
+  const pacienteBruto = resultadoEtapa1?.paciente || {};
+
+  const classificacaoOrgaos = classificarOrgaosParaRedacao({
+    classificacaoImagens,
+    paciente: pacienteBruto,
+    ordemOrgaos,
+    estiloClinico: usarEstiloClonado ? layout.writing_style_json : null,
+    frasesNormalidade: opcoesOrgaos.frasesNormalidade,
+    observacoesVeterinario
+  });
+
+  console.log(
+    `🧩 [BACKEND LAUDO] Normais estáticos resolvidos no Backend: ${classificacaoOrgaos.orgaosResolvidosBackend.length} | Enviados para Etapa 2 (redação): ${classificacaoOrgaos.orgaosParaRedigir.length} | Alterados/Suspeitos: ${classificacaoOrgaos.resumoAlteracoesExame.length}`
+  );
+
+  let laudoEtapa2 = [];
+  let resumoTokensRedacao = null;
+
+  if (classificacaoOrgaos.orgaosParaRedigir.length > 0) {
+    const promptRedacao = construirPromptRedacaoLaudo({
+      paciente: pacienteBruto,
+      orgaosParaRedigir: classificacaoOrgaos.orgaosParaRedigir,
+      resumoAlteracoesExame: classificacaoOrgaos.resumoAlteracoesExame,
+      nomeClinica,
+      identificacaoProfissional,
+      usarEstiloClonado,
+      estiloClinico: usarEstiloClonado ? layout.writing_style_json : null
+    });
+
+    try {
+      const resEtapa2 = await executarComFallbackChaves(
+        [promptRedacao],
+        'ETAPA 2 - REDAÇÃO',
+        0,
+        {
+          preferirModeloRapido: true,
+          validarSchema: (parsed) => {
+            if (!parsed || !Array.isArray(parsed.laudo)) return 'array laudo ausente na Etapa 2';
+            return null;
+          }
+        }
+      );
+      laudoEtapa2 = Array.isArray(resEtapa2?.jsonParsed?.laudo) ? resEtapa2.jsonParsed.laudo : [];
+      resumoTokensRedacao = resEtapa2?.resumoTokens || null;
+    } catch (errEtapa2) {
+      console.warn(`⚠️ [ETAPA 2 - REDAÇÃO] Falhou após retries (${errEtapa2?.message || errEtapa2}). Acionando fallback determinístico com achados da Etapa 1.`);
+      laudoEtapa2 = [];
+    }
+  }
+
+  const laudoMesclado = mesclarLaudoComNormalidadeBackend(classificacaoOrgaos, laudoEtapa2);
+  const resumoTokensTotal = somarResumosTokens(resumoTokensVisao, resumoTokensRedacao);
+
+  const jsonFinal = {
+    paciente: sanitizarDadosPaciente(pacienteBruto, nomeClinica),
+    classificacaoImagens,
+    laudo: reconciliarLaudoComOrdemOrgaos(
+      laudoMesclado,
+      classificacaoOrgaos.ordemEfetiva,
+      opcoes.perfilLaudo?.frasesNormalidade || {}
+    )
   };
 
-  // FASE 1: Chave Principal / Free Tier (gemini-3.8-flash)
-  for (const nomeModelo of modelosCandidatos) {
-    const resFree = await executarChamadaModelo(genAI, nomeModelo, 'CHAVE FREE', 2);
-    if (resFree) return resFree;
+  if (resumoTokensTotal) {
+    jsonFinal.usoTokens = resumoTokensTotal;
+    console.log(
+      `📊 [TOKENS LAUDO | 2 ETAPAS] Modelo: ${resumoTokensTotal.modelo} (${resumoTokensTotal.chave}) | Imagens: ${resumoTokensTotal.imagensQtd} | Visão: ${resumoTokensVisao?.totalTokens || 0} + Redação: ${resumoTokensRedacao?.totalTokens || 0} | Total: ${resumoTokensTotal.totalTokens} tokens | Custo est.: US$ ${resumoTokensTotal.custoEstimadoUsd}`
+    );
   }
 
-  // FASE 2: Fallback para a Chave Paga (se configurada e diferente da principal)
-  if (paidApiKey && paidApiKey !== apiKeyLimpa) {
-    const { usarHydrogenPago } = obterConfigIaRuntime();
-    const modelosPagos = usarHydrogenPago
-      ? ['gemini-4-hydrogen', 'gemini-3.8-flash']
-      : ['gemini-3.8-flash'];
-    console.log(`💳 [ANALISADOR IA] Chave principal/free indisponível ou esgotada. Acionando fallback para CHAVE PAGA (fila: ${modelosPagos.join(' -> ')})...`);
-    const genAIPaid = new GoogleGenerativeAI(paidApiKey);
+  const mapaPrioridadesEfetivo = construirMapaPrioridades(ordemOrgaos);
+  jsonFinal.caminhosOrdenados = ordenarImagensCanonicamente(
+    caminhoImagens,
+    jsonFinal.classificacaoImagens,
+    resultadoEtapa1?.nomesArquivosOrdenados,
+    mapaPrioridadesEfetivo
+  );
 
-    for (const nomeModeloPago of modelosPagos) {
-      const resPago = await executarChamadaModelo(genAIPaid, nomeModeloPago, 'CHAVE PAGA', 2);
-      if (resPago) return resPago;
-    }
-  } else if (!paidApiKey) {
-    console.warn(`⚠️ [ANALISADOR IA] Fallback pago NÃO acionado: GEMINI_API_KEY_PAID (ou GEMINI_PAID_API_KEY) não está definida no ambiente.`);
-  } else {
-    console.warn(`⚠️ [ANALISADOR IA] Fallback pago ignorado: GEMINI_API_KEY_PAID é idêntica à GEMINI_API_KEY principal.`);
-  }
-
-  throw ultimoErro;
+  return jsonFinal;
 }
 
 const MAPA_ORDEM_CANONICA = {
@@ -807,22 +1943,22 @@ function normalizarTexto(texto) {
 }
 
 const GRUPOS_SIGLAS_CANONICOS = [
-  { match: /BEXIGA|VESICA/i, chaves: ['BEX', 'BEXIGA', 'SED', 'SEDIMENTO', 'UROLITO', 'CALC', 'CALCULO', 'URETER'] },
+  { match: /BEXIGA|VESICA|VESICULA\s+URIN/i, chaves: ['BEX', 'BEXIGA', 'VESICULA URINARIA', 'VESÍCULA URINÁRIA', 'SED', 'SEDIMENTO', 'UROLITO', 'CALC', 'CALCULO', 'URETER'] },
   { match: /RIM\s*ESQUERDO|^RE$/i, chaves: ['RE', 'RIM ESQUERDO', 'RIME', 'RIM E', 'R.E'] },
   { match: /RIM\s*DIREITO|^RD$/i, chaves: ['RD', 'RIM DIREITO', 'RIMD', 'RIM D', 'R.D'] },
   { match: /^RINS$/i, chaves: ['RE', 'RIM ESQUERDO', 'RIME', 'RIM E', 'R.E', 'RD', 'RIM DIREITO', 'RIMD', 'RIM D', 'R.D'] },
   { match: /BACO|ESPLEN/i, chaves: ['BACO', 'BAÇO', 'B', 'ESPLEN', 'ESPLENO'] },
   { match: /ESTOMAGO|GASTR/i, chaves: ['EST', 'ESTOMAGO', 'ESTÔMAGO'] },
   { match: /FIGADO|HEPAT/i, chaves: ['FIG', 'FIGADO', 'FÍGADO', 'HEP'] },
-  { match: /VESICULA/i, chaves: ['VB', 'VESICULA BILIAR', 'VESÍCULA BILIAR', 'VESICULA', 'VESÍCULA'] },
-  { match: /ALCAS|INTESTIN|DUODENO|JEJUNO|COLON/i, chaves: ['DUO', 'DUODENO', 'JJ', 'JEJUNO', 'CD', 'COLON', 'CÓLON', 'COLON DESCENDENTE', 'CÓLON DESCENDENTE'] },
+  { match: /VESICULA\s+BILIAR|^VESICULA$|^VB$|BILIAR|COLEDOCO/i, chaves: ['VB', 'VESICULA BILIAR', 'VESÍCULA BILIAR', 'VESICULA', 'VESÍCULA', 'COLEDOCO', 'DUCTO COLEDOCO', 'VIAS BILIARES'] },
+  { match: /ALCAS|INTESTIN|DUODENO|JEJUNO|COLON/i, chaves: ['DUO', 'DUODENO', 'JJ', 'JEJUNO', 'CD', 'COLON', 'CÓLON', 'COLON DESCENDENTE', 'CÓLON DESCENDENTE', 'ILEO', 'ÍLEO'] },
   { match: /OVARIO/i, chaves: ['OE', 'OVARIO ESQUERDO', 'OVÁRIO ESQUERDO', 'TOP OE', 'OD', 'OVARIO DIREITO', 'OVÁRIO DIREITO', 'TOP OD'] },
   { match: /UTERO/i, chaves: ['UTERO', 'ÚTERO', 'CUE', 'CUD', 'CORPO UTERINO'] },
   { match: /TESTICULO/i, chaves: ['TE', 'TESTICULO ESQUERDO', 'TESTÍCULO ESQUERDO', 'TD', 'TESTICULO DIREITO', 'TESTÍCULO DIREITO'] },
   { match: /PROSTATA/i, chaves: ['PTT', 'PROSTATA', 'PRÓSTATA', 'PROST'] },
   { match: /ADRENAL/i, chaves: ['AE', 'ADRENAL ESQUERDA', 'ADRE', 'AD', 'ADRENAL DIREITA', 'ADRD'] },
   { match: /PANCREAS/i, chaves: ['PANC', 'PANCREAS', 'PÂNCREAS'] },
-  { match: /CAVIDADE|LIQUIDO\s*LIVRE/i, chaves: ['LL', 'LIQUIDO LIVRE', 'LÍQUIDO LIVRE', 'CAVIDADE'] }
+  { match: /CAVIDADE|LIQUIDO\s*LIVRE|LINFONOD|MESENTER/i, chaves: ['LL', 'LIQUIDO LIVRE', 'LÍQUIDO LIVRE', 'CAVIDADE', 'CAVIDADE ABDOMINAL', 'LN', 'LINFONODO', 'LINFONODOS', 'MESENTERIO'] }
 ];
 
 function construirMapaPrioridades(ordemOrgaos = []) {
@@ -898,11 +2034,11 @@ function ordenarImagensCanonicamente(caminhoImagens, classificacaoImagens, nomes
 
     let prioridade = calcularPrioridadeOrgao(classif, mapa);
 
-    if (prioridade === 99) {
+    if (prioridade === 999) {
       prioridade = calcularPrioridadeOrgao({ orgao: path.parse(nomeBase).name }, mapa);
     }
 
-    if (prioridade === 99 && Array.isArray(nomesArquivosOrdenados)) {
+    if (prioridade === 999 && Array.isArray(nomesArquivosOrdenados)) {
       const pos = nomesArquivosOrdenados.findIndex(n => typeof n === 'string' && n.toLowerCase() === nomeBase);
       if (pos !== -1) {
         prioridade = 50 + pos;
@@ -957,7 +2093,7 @@ function reconciliarLaudoComOrdemOrgaos(laudoArray = [], ordemDesejada = [], fra
 
     const temAlteracaoRins = Boolean(
       (itemRins.diagDif && String(itemRins.diagDif).trim()) ||
-      /(perda\s+da\s+diferencia|hiperecogen|hipoecogen|heterog[eê]ne|lit[ií]ase|c[aá]lculo|hidronefrose|pielectasia|dilata[çc][aã]o|cisto|n[oó]dulo|massa|irregulares|aumentad|diminu[ií]d|alterad|nefropatia|mineraliza)/i.test(textoRins)
+      /(perda\s+da\s+diferencia|sinal\s+da\s+medular|depress[aã]o\s+cortical|infarto|fibrose|esclerose|atrofia|nefromegalia|hiperecogen|hipoecogen|heterog[eê]ne|lit[ií]ase|c[aá]lculo|hidronefrose|pielectasia|dilata[çc][aã]o|cisto|n[oó]dulo|massa|irregulares|aumentad|diminu[ií]d|alterad|nefropatia|mineraliza)/i.test(textoRins)
     );
 
     function adaptarTextoRim(base, medida, fraseCustom) {
@@ -1014,7 +2150,7 @@ function reconciliarLaudoComOrdemOrgaos(laudoArray = [], ordemDesejada = [], fra
     const rdStr = matchRD ? matchRD[1].replace('.', ',') : 'X,XX';
 
     const diagCombinado = [...new Set([itemRE.diagDif, itemRD.diagDif].filter(Boolean))].join(', ');
-    const regexAltRim = /(perda\s+da\s+diferencia|hiperecogen|hipoecogen|heterog[eê]ne|lit[ií]ase|c[aá]lculo|hidronefrose|pielectasia|dilata[çc][aã]o|cisto|n[oó]dulo|massa|irregulares|aumentad|diminu[ií]d|alterad|nefropatia|mineraliza)/i;
+    const regexAltRim = /(perda\s+da\s+diferencia|sinal\s+da\s+medular|depress[aã]o\s+cortical|infarto|fibrose|esclerose|atrofia|nefromegalia|hiperecogen|hipoecogen|heterog[eê]ne|lit[ií]ase|c[aá]lculo|hidronefrose|pielectasia|dilata[çc][aã]o|cisto|n[oó]dulo|massa|irregulares|aumentad|diminu[ií]d|alterad|nefropatia|mineraliza)/i;
     const houveAlteracao = Boolean(
       diagCombinado ||
       regexAltRim.test(itemRE.texto || '') ||
@@ -1037,19 +2173,17 @@ Rim direito: ${itemRD.texto || ''}`.trim()
     itens.splice(menorIdx, 1, itemRinsUnificado);
   }
 
-  // Ordenação final canônica: Reordena os tópicos estritamente pela sequência de ordemDesejada
+  // Ordenação final canônica: Reordena os tópicos estritamente pela sequência de ordemDesejada (insensível a acentos)
   const mapaOrdem = new Map();
   ordemDesejada.forEach((org, pos) => {
-    mapaOrdem.set(String(org).trim().toUpperCase(), pos);
+    mapaOrdem.set(normalizarChaveOrgao(org), pos);
   });
 
   itens.sort((a, b) => {
-    const posA = mapaOrdem.has(String(a.orgao).trim().toUpperCase())
-      ? mapaOrdem.get(String(a.orgao).trim().toUpperCase())
-      : 999;
-    const posB = mapaOrdem.has(String(b.orgao).trim().toUpperCase())
-      ? mapaOrdem.get(String(b.orgao).trim().toUpperCase())
-      : 999;
+    const chA = normalizarChaveOrgao(a.orgao);
+    const chB = normalizarChaveOrgao(b.orgao);
+    const posA = mapaOrdem.has(chA) ? mapaOrdem.get(chA) : 999;
+    const posB = mapaOrdem.has(chB) ? mapaOrdem.get(chB) : 999;
     return posA - posB;
   });
 
@@ -1352,13 +2486,26 @@ function normalizarObservacoesImagens(observacoesRaw, totalImagens = 25) {
  * Constrói o bloco de prioridade máxima para o prompt quando o veterinário examinador
  * registrou observações clínicas em uma ou mais capturas.
  */
-function construirBlocoObservacoesVeterinario(observacoesNormalizadas = []) {
+function construirBlocoObservacoesVeterinario(observacoesNormalizadas = [], opcoes = {}) {
   if (!Array.isArray(observacoesNormalizadas) || observacoesNormalizadas.length === 0) {
     return '';
   }
+  const somenteAuditoriaVisual = Boolean(opcoes?.somenteAuditoriaVisual);
   const linhas = observacoesNormalizadas.map(
     (o) => `- Imagem #${o.index} (${o.orgao}${o.sigla ? ` / ${o.sigla}` : ''}): "${o.observacao}"`
   );
+  if (somenteAuditoriaVisual) {
+    return `
+
+---
+
+OBSERVAÇÕES CLÍNICAS DO VETERINÁRIO EXAMINADOR (PRIORIDADE MÁXIMA):
+O médico veterinário que realizou o exame dinâmico em tempo real registrou as observações abaixo sobre capturas específicas.
+Regras obrigatórias para estas observações:
+1) Em "classificacaoImagens", incorpore o achado apontado em "achadosVisuais" da imagem correspondente e marque "statusVisual": "ALTERADO" sempre que a observação descrever alteração, irregularidade, espessamento, lesão, sedimento, litíase, dilatação ou suspeita clínica.
+2) É ESTRITAMENTE PROIBIDO ignorar uma observação do veterinário examinador ou descartá-la como normal.
+${linhas.join('\n')}`;
+  }
   return `
 
 ---
@@ -1386,6 +2533,17 @@ module.exports = {
   gerarAnaliseUltrassomMock,
   construirPromptClonado,
   construirPromptPadraoVetaro,
+  obterGuiaSemiologiaUltrassom,
+  obterModoPipelineUltrassom,
+  construirPromptAuditoriaVisual,
+  classificarOrgaosParaRedacao,
+  construirPromptRedacaoLaudo,
+  mesclarLaudoComNormalidadeBackend,
+  imagemPertenceAoOrgao,
+  detectarRegressaoParaNormalidade,
+  somarResumosTokens,
+  ORDEM_ORGAOS_PADRAO_VETARO,
+  FRASES_NORMALIDADE_PADRAO_VETARO,
   ordenarImagensCanonicamente,
   construirMapaPrioridades,
   sanitizarDadosPaciente,

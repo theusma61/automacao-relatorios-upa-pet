@@ -197,7 +197,10 @@ export default function UltrasoundImageAnalyzer({
   }
 
   const labelOrgao = (currentImg.orgao || currentImg.sigla || '').trim();
-  const isAlterado = String(currentImg.statusVisual || '').toUpperCase() === 'ALTERADO';
+  const statusAtualUpper = String(currentImg.statusVisual || '').toUpperCase();
+  const isAlterado = statusAtualUpper === 'ALTERADO';
+  const isSuspeito = statusAtualUpper === 'SUSPEITO';
+  const achadosVisuais = String(currentImg.achadosVisuais || '').trim();
   const medidas = Array.isArray(currentImg.medidasLidas) ? currentImg.medidasLidas.filter(Boolean) : [];
 
   return (
@@ -222,9 +225,15 @@ export default function UltrasoundImageAnalyzer({
             {labelOrgao ? `${labelOrgao} • ` : ''}Foto {safeIndex + 1}/{imagens.length}
           </span>
           {isAlterado && (
-            <span className="px-2 py-1 rounded-lg text-[11px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-400/40 inline-flex items-center gap-1 backdrop-blur-sm">
+            <span className="px-2 py-1 rounded-lg text-[11px] font-extrabold bg-rose-500/20 text-rose-300 border border-rose-400/40 inline-flex items-center gap-1 backdrop-blur-sm">
               <AlertTriangle className="w-3 h-3" />
               <span>Achado alterado</span>
+            </span>
+          )}
+          {isSuspeito && (
+            <span className="px-2 py-1 rounded-lg text-[11px] font-extrabold bg-amber-400/20 text-amber-200 border border-amber-300/40 inline-flex items-center gap-1 backdrop-blur-sm">
+              <AlertTriangle className="w-3 h-3" />
+              <span>Achado suspeito</span>
             </span>
           )}
           {medidas.slice(0, 2).map((m, i) => (
@@ -373,6 +382,21 @@ export default function UltrasoundImageAnalyzer({
           className="w-full h-full object-contain p-3 sm:p-4 transition-transform duration-150"
         />
 
+        {/* Resumo visual da auditoria (quando alterado ou suspeito) */}
+        {(isAlterado || isSuspeito) && achadosVisuais && (
+          <div
+            title={achadosVisuais}
+            className={`absolute bottom-2.5 left-3 z-10 max-w-[70%] md:max-w-[60%] px-2.5 py-1 rounded-lg text-[11px] leading-snug backdrop-blur-md border line-clamp-2 ${
+              isAlterado
+                ? 'bg-rose-950/80 text-rose-100 border-rose-500/40'
+                : 'bg-amber-950/80 text-amber-100 border-amber-400/40'
+            }`}
+          >
+            <span className="font-bold">{isAlterado ? 'Achado IA: ' : 'Suspeita IA: '}</span>
+            <span>{achadosVisuais}</span>
+          </div>
+        )}
+
         {/* Dica sutil de atalho */}
         <div className="hidden md:block absolute bottom-2.5 right-3 z-10 px-2 py-0.5 rounded-md bg-[#0C1720]/80 text-[10px] font-semibold text-slate-400 border border-slate-800">
           Use ← → para navegar
@@ -388,7 +412,9 @@ export default function UltrasoundImageAnalyzer({
         <div className="flex items-center gap-2 overflow-x-auto pb-1">
           {imagens.map((img, idx) => {
             const ativo = idx === safeIndex;
-            const altFlag = String(img.statusVisual || '').toUpperCase() === 'ALTERADO';
+            const thumbStatus = String(img.statusVisual || '').toUpperCase();
+            const altFlag = thumbStatus === 'ALTERADO';
+            const suspFlag = thumbStatus === 'SUSPEITO';
             const tagCurta = (img.sigla || img.orgao || `#${idx + 1}`).slice(0, 10);
             return (
               <button
@@ -415,7 +441,13 @@ export default function UltrasoundImageAnalyzer({
                 {altFlag && (
                   <span
                     title="Achado alterado"
-                    className="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-amber-400 ring-2 ring-[#0C1720]"
+                    className="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-[#0C1720]"
+                  />
+                )}
+                {suspFlag && (
+                  <span
+                    title="Achado suspeito — revisar"
+                    className="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-amber-300 ring-2 ring-[#0C1720]"
                   />
                 )}
                 <span className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-1.5 py-0.5 text-[10px] font-extrabold text-white truncate text-left">

@@ -1013,6 +1013,7 @@ app.get('/api/ultrassom/:jobId/dados', exigirAutenticacao, async (req, res) => {
                 sigla: cls.sigla || '',
                 orgao: cls.orgao || '',
                 statusVisual: cls.statusVisual || 'NORMAL',
+                achadosVisuais: cls.achadosVisuais || '',
                 medidasLidas: Array.isArray(cls.medidasLidas) ? cls.medidasLidas : []
               };
             });
@@ -2897,6 +2898,7 @@ app.post('/api/ultrassom', limiterGeracaoPesada, exigirPermissao('gerar_ultrasso
             sigla: String(cls?.sigla || '').trim(),
             orgao: String(cls?.orgao || '').trim(),
             statusVisual: String(cls?.statusVisual || 'NORMAL').trim(),
+            achadosVisuais: String(cls?.achadosVisuais || '').trim().slice(0, 300),
             medidasLidas: Array.isArray(cls?.medidasLidas) ? cls.medidasLidas.slice(0, 6) : []
           };
         }
