@@ -12,8 +12,8 @@ describe('Sanitização e Separação de Dados do Paciente e Tutor (Mindray)', (
 
     const resultado = sanitizarDadosPaciente(entrada, 'UPA PET');
 
-    expect(resultado.nome).toBe('LUA');
-    expect(resultado.tutor).toBe('NILDA');
+    expect(resultado.nome).toBe('Lua');
+    expect(resultado.tutor).toBe('Nilda');
     expect(resultado.especie).toBe('Canina');
   });
 
@@ -26,8 +26,8 @@ describe('Sanitização e Separação de Dados do Paciente e Tutor (Mindray)', (
 
     const resultado = sanitizarDadosPaciente(entrada);
 
-    expect(resultado.nome).toBe('LUA');
-    expect(resultado.tutor).toBe('NILDA');
+    expect(resultado.nome).toBe('Lua');
+    expect(resultado.tutor).toBe('Nilda');
   });
 
   test('deve manter nome e tutor normais quando já vierem separados corretamente', () => {
