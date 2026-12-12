@@ -32,7 +32,8 @@ import {
   Minimize2,
   ExternalLink,
   Mic,
-  AlertTriangle
+  AlertTriangle,
+  ShieldCheck
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { VetaroLogo } from '../icons/VetaroIcons';
@@ -56,6 +57,57 @@ const FONTES_CIRURGIA = [
   'Times New Roman, serif',
   'Segoe UI, sans-serif'
 ];
+
+const normalizarOrgaoAuditoria = (texto) =>
+  String(texto || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+
+const GRUPOS_ORGAO_AUDITORIA = [
+  { card: /BEXIGA|VESICULA URIN/, alerta: /\b(BEX|BEXIGA|VESICULA URIN|PAREDE VESICAL)\b/, excluirCard: /BILIAR/ },
+  { card: /VESICULA BILIAR|^VESICULA$/, alerta: /\b(VB|VESICULA BILIAR)\b/, excluirCard: /URIN/ },
+  { card: /ALCAS|INTESTIN/, alerta: /\b(DUO|DUODENO|JJ|JEJUNO|CD|COLON|ALCAS|INTESTIN)\b/ },
+  { card: /ADRENAL/, alerta: /\b(AE|AD|ADRE|ADRD|ADRENAL|GLANDULA ADRENAL|GLANDULAS ADRENAIS)\b/ },
+  { card: /^RINS$/, alerta: /\b(RE|RD|RIM ESQUERDO|RIM DIREITO|RINS)\b/ },
+  { card: /RIM ESQUERDO/, alerta: /\b(RE|RIM ESQUERDO)\b/ },
+  { card: /RIM DIREITO/, alerta: /\b(RD|RIM DIREITO)\b/ },
+  { card: /UTERO/, alerta: /\b(UTERO|CUE|CUD)\b/ },
+  { card: /OVARIO/, alerta: /\b(OVARIO|OVARIOS|OE|OD)\b/ },
+  { card: /TESTICULO/, alerta: /\b(TESTICULO|TESTICULOS|TE|TD)\b/ },
+  { card: /CONSIDERACOES|CONCLUSAO|IMPRESSAO/, alerta: /CONSIDERACOES|CONCLUSAO|IMPRESSAO/ }
+];
+
+function alertaPertenceAoOrgao(alerta, normOrgaoCard) {
+  if (!alerta || !normOrgaoCard) return false;
+  const candidatos = [
+    alerta.orgao,
+    alerta.sigla,
+    ...(Array.isArray(alerta.orgaosAfetados) ? alerta.orgaosAfetados : [])
+  ]
+    .map(normalizarOrgaoAuditoria)
+    .filter(Boolean);
+
+  if (candidatos.length === 0) return false;
+
+  for (const nk of candidatos) {
+    if (nk === normOrgaoCard) return true;
+    if (nk.length >= 4 && (normOrgaoCard.includes(nk) || nk.includes(normOrgaoCard))) {
+      // Evita colisão entre VESICULA URINARIA e VESICULA BILIAR
+      const umEhBiliar = /BILIAR/.test(nk) || /BILIAR/.test(normOrgaoCard);
+      const umEhUrinaria = /URIN/.test(nk) || /URIN/.test(normOrgaoCard);
+      if (!(umEhBiliar && umEhUrinaria)) return true;
+    }
+  }
+
+  const textoCandidatos = candidatos.join(' ');
+  return GRUPOS_ORGAO_AUDITORIA.some((g) => {
+    if (g.excluirCard && g.excluirCard.test(normOrgaoCard)) return false;
+    return g.card.test(normOrgaoCard) && g.alerta.test(textoCandidatos);
+  });
+}
 
 const TAMANHOS_FONTE_CORPO = [
   '8pt', '8.5pt', '9pt', '9.5pt', '10pt', '10.5pt', '11pt', '11.5pt',
@@ -332,6 +384,8 @@ export default function ReportPreviewModal({
   const [audioDrawerAberto, setAudioDrawerAberto] = useState(
     () => (report?.metadadosAudio?.orgaosComConflito || []).length > 0
   );
+  const [auditoriaCoerencia, setAuditoriaCoerencia] = useState(report?.auditoriaCoerencia || null);
+  const [auditoriaAberta, setAuditoriaAberta] = useState(true);
   const [exameAnteriorIdx, setExameAnteriorIdx] = useState(0);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [syncedOrgaoIdx, setSyncedOrgaoIdx] = useState(-1);
@@ -563,6 +617,8 @@ export default function ReportPreviewModal({
       setCirurgiaForm(cirForm);
       setOrdemSecoesCirurgia(normalizarOrdemSecoesCirurgia(c.ordemSecoes));
 
+      setMetadadosAudio(null);
+      setAuditoriaCoerencia(null);
       if (Array.isArray(report.fotos) && report.fotos.length > 0) {
         setFotosCirurgia(
           report.fotos.map((f, idx) => ({
@@ -634,6 +690,9 @@ export default function ReportPreviewModal({
       const metaInicial = report?.metadadosAudio || null;
       setMetadadosAudio(metaInicial);
       setAudioDrawerAberto((metaInicial?.orgaosComConflito || []).length > 0);
+      const audInicial = report?.auditoriaCoerencia || null;
+      setAuditoriaCoerencia(audInicial);
+      setAuditoriaAberta(true);
       const orgaosIniciais = extrairOrgaosDeRelatorio(report);
       if (orgaosIniciais.length > 0) {
         setLaudoForm(orgaosIniciais);
@@ -659,6 +718,7 @@ export default function ReportPreviewModal({
               if ((nextMetaAudio?.orgaosComConflito || []).length > 0) {
                 setAudioDrawerAberto(true);
               }
+              setAuditoriaCoerencia(dados.auditoriaCoerencia || null);
             }
             if (dados && dados.paciente) {
               setPacienteForm((prev) => ({
@@ -3177,6 +3237,114 @@ export default function ReportPreviewModal({
                     </div>
                   )}
 
+                  {/* Auditoria Automática de Assertividade (Biometria & Coerência Interna) */}
+                  {auditoriaCoerencia &&
+                    ((auditoriaCoerencia.alertas?.length || 0) > 0 ||
+                      (auditoriaCoerencia.alertasBiometricos?.length || 0) > 0 ||
+                      (auditoriaCoerencia.correcoesAutomaticas?.length || 0) > 0) && (
+                    <div
+                      className={`rounded-2xl border p-3.5 transition ${
+                        (auditoriaCoerencia.totalAlertas || 0) > 0
+                          ? darkMode
+                            ? 'bg-[#171B22] border-amber-500/40'
+                            : 'bg-amber-50/75 border-amber-300'
+                          : darkMode
+                          ? 'bg-[#0B1823] border-[#00D296]/30'
+                          : 'bg-emerald-50/60 border-[#0D5C56]/25'
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setAuditoriaAberta((v) => !v)}
+                          className="flex items-center gap-2 text-left text-xs font-extrabold"
+                        >
+                          <ShieldCheck
+                            className={`w-4 h-4 shrink-0 ${
+                              (auditoriaCoerencia.totalAlertas || 0) > 0
+                                ? darkMode ? 'text-amber-400' : 'text-amber-600'
+                                : darkMode ? 'text-[#00D296]' : 'text-[#0D5C56]'
+                            }`}
+                          />
+                          <span>Auditoria de Assertividade · Biometria & Coerência</span>
+                          {(auditoriaCoerencia.totalAlertas || 0) > 0 && (
+                            <span
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                                darkMode
+                                  ? 'bg-amber-500/20 text-amber-400'
+                                  : 'bg-amber-200/80 text-amber-900'
+                              }`}
+                            >
+                              {auditoriaCoerencia.totalAlertas}{' '}
+                              {auditoriaCoerencia.totalAlertas === 1 ? 'ponto para revisar' : 'pontos para revisar'}
+                            </span>
+                          )}
+                          {auditoriaAberta ? (
+                            <ChevronUp className="w-3.5 h-3.5 opacity-70" />
+                          ) : (
+                            <ChevronDown className="w-3.5 h-3.5 opacity-70" />
+                          )}
+                        </button>
+                      </div>
+
+                      {auditoriaAberta && (
+                        <div className="mt-2.5 space-y-1.5">
+                          {(auditoriaCoerencia.alertas || []).map((al, aIdx) => (
+                            <div
+                              key={`coer-${aIdx}`}
+                              className={`p-2 rounded-xl border text-[11px] leading-relaxed flex items-start gap-2 ${
+                                darkMode
+                                  ? 'bg-[#0A141D] border-amber-500/25 text-slate-200'
+                                  : 'bg-white border-amber-200 text-slate-700'
+                              }`}
+                            >
+                              <AlertTriangle className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${darkMode ? 'text-amber-400' : 'text-amber-600'}`} />
+                              <div>
+                                <span className={`font-extrabold mr-1.5 ${darkMode ? 'text-amber-400' : 'text-amber-700'}`}>
+                                  [{al.orgao || 'COERÊNCIA'}]
+                                </span>
+                                <span>{al.mensagem}</span>
+                              </div>
+                            </div>
+                          ))}
+
+                          {(auditoriaCoerencia.alertasBiometricos || []).map((bio, bIdx) => (
+                            <div
+                              key={`bio-${bIdx}`}
+                              className={`p-2 rounded-xl border text-[11px] leading-relaxed flex items-start gap-2 ${
+                                darkMode
+                                  ? 'bg-[#0A141D] border-sky-500/25 text-slate-200'
+                                  : 'bg-white border-sky-200 text-slate-700'
+                              }`}
+                            >
+                              <AlertCircle className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${darkMode ? 'text-sky-400' : 'text-sky-600'}`} />
+                              <div>
+                                <span className={`font-extrabold mr-1.5 ${darkMode ? 'text-sky-400' : 'text-sky-700'}`}>
+                                  [BIOMETRIA · {bio.orgao}]
+                                </span>
+                                <span>{bio.mensagem}</span>
+                              </div>
+                            </div>
+                          ))}
+
+                          {(auditoriaCoerencia.correcoesAutomaticas || []).map((cor, cIdx) => (
+                            <div
+                              key={`fix-${cIdx}`}
+                              className={`p-2 rounded-xl border text-[11px] leading-relaxed flex items-start gap-2 ${
+                                darkMode
+                                  ? 'bg-[#0A141D] border-[#00D296]/25 text-slate-300'
+                                  : 'bg-white border-emerald-200 text-slate-600'
+                              }`}
+                            >
+                              <CheckCircle2 className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${darkMode ? 'text-[#00D296]' : 'text-[#0D5C56]'}`} />
+                              <span>{cor.mensagem}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   {/* Cards de cada Órgão */}
                   {laudoForm.map((item, idx) => {
                     const isDragging = draggedOrgaoIdx === idx;
@@ -3185,15 +3353,21 @@ export default function ReportPreviewModal({
                     const isActiveCard = activeOrgaoIdx === idx;
                     const mostrarDiagDif = Boolean((item.diagDif || '').trim()) || Boolean(diagDifAbertos[idx]);
                     const matchedImgIdx = isAnaliseMode ? resolverIndiceImagemParaOrgao(item.orgao, imagensUltrassom) : -1;
-                    const normOrgaoKey = String(item.orgao || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
+                    const normOrgaoKey = normalizarOrgaoAuditoria(item.orgao);
                     const audioOrigemInfo = metadadosAudio?.origemPorOrgao
                       ? (metadadosAudio.origemPorOrgao[item.orgao] ||
                           Object.entries(metadadosAudio.origemPorOrgao).find(([k]) => {
-                            const nk = String(k || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
+                            const nk = normalizarOrgaoAuditoria(k);
                             return nk === normOrgaoKey;
                           })?.[1] ||
                           null)
                       : null;
+                    const alertasCoerenciaOrgao = (auditoriaCoerencia?.alertas || []).filter((a) =>
+                      alertaPertenceAoOrgao(a, normOrgaoKey)
+                    );
+                    const alertasBiometriaOrgao = (auditoriaCoerencia?.alertasBiometricos || []).filter((a) =>
+                      alertaPertenceAoOrgao(a, normOrgaoKey)
+                    );
                     return (
                     <div
                       key={idx}
@@ -3320,6 +3494,32 @@ export default function ReportPreviewModal({
                               <span className="hidden sm:inline">Áudio + Imagem</span>
                             </span>
                           ) : null}
+                          {alertasCoerenciaOrgao.length > 0 && (
+                            <span
+                              title={alertasCoerenciaOrgao.map((a) => a.mensagem).join(' • ')}
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${
+                                darkMode
+                                  ? 'bg-amber-500/20 text-amber-400 border-amber-500/35'
+                                  : 'bg-amber-100 text-amber-800 border-amber-300'
+                              }`}
+                            >
+                              <ShieldCheck className="w-3 h-3" />
+                              <span className="hidden sm:inline">Coerência</span>
+                            </span>
+                          )}
+                          {alertasBiometriaOrgao.length > 0 && (
+                            <span
+                              title={alertasBiometriaOrgao.map((a) => a.mensagem).join(' • ')}
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${
+                                darkMode
+                                  ? 'bg-sky-500/15 text-sky-300 border-sky-500/30'
+                                  : 'bg-sky-50 text-sky-700 border-sky-200'
+                              }`}
+                            >
+                              <AlertCircle className="w-3 h-3" />
+                              <span className="hidden sm:inline">Biometria</span>
+                            </span>
+                          )}
                           {isSyncedFocus && (
                             <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#00D296]/15 text-[#00D296]">
                               Foto {activeImageIdx + 1}/{imagensUltrassom.length}

@@ -1016,6 +1016,7 @@ app.get('/api/ultrassom/:jobId/dados', exigirAutenticacao, async (req, res) => {
     let estiloOverrideUs = null;
     let imagensExame = [];
     let metadadosAudioUs = null;
+    let auditoriaCoerenciaUs = null;
     const metaUsPath = path.join(jobFolder, 'meta_exame.json');
     if (fs.existsSync(metaUsPath)) {
       try {
@@ -1025,6 +1026,9 @@ app.get('/api/ultrassom/:jobId/dados', exigirAutenticacao, async (req, res) => {
         }
         if (metaUs.metadadosAudio && typeof metaUs.metadadosAudio === 'object') {
           metadadosAudioUs = metaUs.metadadosAudio;
+        }
+        if (metaUs.auditoriaCoerencia && typeof metaUs.auditoriaCoerencia === 'object') {
+          auditoriaCoerenciaUs = metaUs.auditoriaCoerencia;
         }
         if (Array.isArray(metaUs.imagensPaths)) {
           const metaMap = (metaUs.imagensMeta && typeof metaUs.imagensMeta === 'object') ? metaUs.imagensMeta : {};
@@ -1063,6 +1067,7 @@ app.get('/api/ultrassom/:jobId/dados', exigirAutenticacao, async (req, res) => {
       laudo: laudo || [],
       imagens: imagensExame,
       metadadosAudio: metadadosAudioUs,
+      auditoriaCoerencia: auditoriaCoerenciaUs,
       estiloPadrao: estiloPadraoUs,
       estiloOverride: estiloOverrideUs,
       pdfUrl: pdfUrl ? `${pdfUrl}${pdfUrl.includes('?') ? '&' : '?'}v=${Date.now()}` : '',
@@ -2959,6 +2964,7 @@ app.post('/api/ultrassom', limiterGeracaoPesada, exigirPermissao('gerar_ultrasso
           imagensPaths: imagensOrdenadas,
           imagensMeta: imagensMetaMap,
           metadadosAudio: resultadoIA.metadadosAudio || null,
+          auditoriaCoerencia: resultadoIA.auditoriaCoerencia || null,
           clinicaParceiraId: clinicaParceiraSelecionada?.id || null,
           usuarioId: req.usuario?.id,
           criadoEm: new Date().toISOString()
@@ -3015,7 +3021,8 @@ app.post('/api/ultrassom', limiterGeracaoPesada, exigirPermissao('gerar_ultrasso
       docxUrl,
       pdfNome,
       docxNome,
-      metadadosAudio: resultadoIA.metadadosAudio || null
+      metadadosAudio: resultadoIA.metadadosAudio || null,
+      auditoriaCoerencia: resultadoIA.auditoriaCoerencia || null
     });
   } catch (err) {
     console.error('Erro ao processar ultrassom:', err);
@@ -3636,22 +3643,32 @@ app.post('/api/ultrassom/recompilar', limiterGeracaoPesada, exigirAutenticacao, 
     const docxUrl = `/downloads/${safeJobId}/${encodeURIComponent(docxNome)}?v=${cacheBuster}`;
 
     let imagensMetaExistente = null;
+    let metadadosAudioExistente = null;
+    let auditoriaCoerenciaExistente = null;
     if (fs.existsSync(metaPath)) {
       try {
         const metaPrev = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
         if (metaPrev && metaPrev.imagensMeta && typeof metaPrev.imagensMeta === 'object') {
           imagensMetaExistente = metaPrev.imagensMeta;
         }
+        if (metaPrev && metaPrev.metadadosAudio && typeof metaPrev.metadadosAudio === 'object') {
+          metadadosAudioExistente = metaPrev.metadadosAudio;
+        }
+        if (metaPrev && metaPrev.auditoriaCoerencia && typeof metaPrev.auditoriaCoerencia === 'object') {
+          auditoriaCoerenciaExistente = metaPrev.auditoriaCoerencia;
+        }
       } catch (_) {}
     }
 
-    // Atualiza o arquivo de metadados preservando laudoOriginalIA e imagensMeta
+    // Atualiza o arquivo de metadados preservando laudoOriginalIA, imagensMeta, metadadosAudio e auditoriaCoerencia
     fs.writeFileSync(metaPath, JSON.stringify({
       jobId: safeJobId,
       paciente,
       laudo,
       ...(laudoOriginalIA ? { laudoOriginalIA } : {}),
       ...(imagensMetaExistente ? { imagensMeta: imagensMetaExistente } : {}),
+      ...(metadadosAudioExistente ? { metadadosAudio: metadadosAudioExistente } : {}),
+      ...(auditoriaCoerenciaExistente ? { auditoriaCoerencia: auditoriaCoerenciaExistente } : {}),
       estiloOverride: estiloOverrideLimpo,
       imagensPaths: imagensOrdenadas,
       usuarioId: req.usuario?.id,

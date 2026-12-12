@@ -3,6 +3,8 @@ const path = require('path');
 const { ROOT_DIR } = require('../config/paths');
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 const { obterMimeTypeAudio, validarArquivoAudio, audioParaGenerativePart } = require('./audio_utils');
+const { validarBiometriaExame } = require('./referencias_biometricas');
+const { auditarCoerenciaLaudo } = require('./auditor_coerencia');
 const { obterLayout } = require('../services/gerenciador_layout');
 
 const IA_RUNTIME_CONFIG_PATH = path.join(
@@ -188,6 +190,7 @@ function gerarAnaliseUltrassomMock(caminhoImagens = [], opcoes = {}) {
   return {
     paciente,
     laudo: laudoFinal,
+    auditoriaCoerencia: { score: 100, totalAlertas: 0, correcoesAutomaticas: [], alertas: [], alertasBiometricos: [] },
     ...(metadadosAudioMock ? { metadadosAudio: metadadosAudioMock } : {}),
     tokens: {
       modelo: 'mock-local',
@@ -2422,6 +2425,21 @@ RETORNE EXCLUSIVAMENTE JSON VÁLIDO (sem markdown):
       ordemOrgaos,
       opcoes.perfilLaudo?.frasesNormalidade || {}
     );
+    const {
+      classificacaoEnriquecida: clsLegadoEnriq,
+      alertasBiometricos: bioLegado
+    } = validarBiometriaExame({
+      classificacaoImagens: Array.isArray(jsonParsed.classificacaoImagens) ? jsonParsed.classificacaoImagens : [],
+      paciente: jsonParsed.paciente
+    });
+    const { laudoAuditado: laudoLegadoAuditado, auditoriaCoerencia: audLegado } = auditarCoerenciaLaudo({
+      laudo: jsonParsed.laudo,
+      classificacaoImagens: clsLegadoEnriq,
+      paciente: jsonParsed.paciente,
+      alertasBiometricos: bioLegado
+    });
+    jsonParsed.laudo = laudoLegadoAuditado;
+    jsonParsed.auditoriaCoerencia = audLegado;
     const mapaPrioridadesEfetivo = construirMapaPrioridades(ordemOrgaos);
     jsonParsed.caminhosOrdenados = ordenarImagensCanonicamente(
       caminhoImagens,
@@ -2501,8 +2519,24 @@ RETORNE EXCLUSIVAMENTE JSON VÁLIDO (sem markdown):
     );
   }
 
-  const classificacaoOrgaos = classificarOrgaosParaRedacao({
+  // Validador biométrico determinístico (0 tokens): promove NORMAL -> SUSPEITO se caliper extrapolar referência
+  // Roda após fundirAudioComAuditoriaVisual para aproveitar eventual espécie preenchida pelo áudio
+  const {
+    classificacaoEnriquecida,
+    alertasBiometricos,
+    orgaosPromovidos
+  } = validarBiometriaExame({
     classificacaoImagens,
+    paciente: pacienteBruto
+  });
+  if (orgaosPromovidos.length > 0) {
+    console.log(
+      `📏 [BIOMETRIA LAUDO] Órgão(s) promovido(s) de NORMAL para SUSPEITO por extrapolação de caliper: ${orgaosPromovidos.join(', ')}`
+    );
+  }
+
+  const classificacaoOrgaos = classificarOrgaosParaRedacao({
+    classificacaoImagens: classificacaoEnriquecida,
     paciente: pacienteBruto,
     ordemOrgaos,
     estiloClinico: usarEstiloClonado ? layout.writing_style_json : null,
@@ -2562,14 +2596,31 @@ RETORNE EXCLUSIVAMENTE JSON VÁLIDO (sem markdown):
     { temTopicoLinfonodos: temTopicoLinfonodosEfetivo }
   );
 
+  const pacienteSanitizado = sanitizarDadosPaciente(pacienteBruto, nomeClinica);
+  const laudoReconciliado = reconciliarLaudoComOrdemOrgaos(
+    laudoMesclado,
+    classificacaoOrgaos.ordemEfetiva,
+    opcoes.perfilLaudo?.frasesNormalidade || {}
+  );
+
+  // Auditoria automática de coerência interna (0 tokens): sexo/castração, lateralidade RE×RD e cobertura da conclusão
+  const { laudoAuditado, auditoriaCoerencia } = auditarCoerenciaLaudo({
+    laudo: laudoReconciliado,
+    classificacaoImagens: classificacaoEnriquecida,
+    paciente: pacienteSanitizado,
+    alertasBiometricos
+  });
+  if (auditoriaCoerencia.totalAlertas > 0 || auditoriaCoerencia.correcoesAutomaticas.length > 0) {
+    console.log(
+      `🛡️ [COERÊNCIA LAUDO] Score: ${auditoriaCoerencia.score}/100 | Alertas: ${auditoriaCoerencia.totalAlertas} | Auto-correções: ${auditoriaCoerencia.correcoesAutomaticas.length}`
+    );
+  }
+
   const jsonFinal = {
-    paciente: sanitizarDadosPaciente(pacienteBruto, nomeClinica),
-    classificacaoImagens,
-    laudo: reconciliarLaudoComOrdemOrgaos(
-      laudoMesclado,
-      classificacaoOrgaos.ordemEfetiva,
-      opcoes.perfilLaudo?.frasesNormalidade || {}
-    ),
+    paciente: pacienteSanitizado,
+    classificacaoImagens: classificacaoEnriquecida,
+    laudo: laudoAuditado,
+    auditoriaCoerencia,
     ...(metadadosAudioFinal ? { metadadosAudio: metadadosAudioFinal } : {})
   };
 
@@ -3251,6 +3302,8 @@ module.exports = {
   fundirAudioComAuditoriaVisual,
   enriquecerOrigemAudioParaOrdemEfetiva,
   obterMimeTypeAudio,
+  validarBiometriaExame,
+  auditarCoerenciaLaudo,
   ORDEM_ORGAOS_PADRAO_VETARO,
   FRASES_NORMALIDADE_PADRAO_VETARO,
   ordenarImagensCanonicamente,

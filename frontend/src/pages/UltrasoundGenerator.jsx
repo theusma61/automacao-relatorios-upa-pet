@@ -890,7 +890,8 @@ export default function UltrasoundGenerator({
         docxUrl: res.docxUrl,
         paciente: res.paciente,
         laudo: res.laudo,
-        metadadosAudio: res.metadadosAudio || null
+        metadadosAudio: res.metadadosAudio || null,
+        auditoriaCoerencia: res.auditoriaCoerencia || null
       };
 
       updateTabById(tabId, {
