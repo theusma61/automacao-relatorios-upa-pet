@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Plus,
   Maximize2,
@@ -13,7 +13,8 @@ import {
   AlertTriangle,
   LayoutGrid,
   FileText,
-  MessageSquarePlus
+  MessageSquarePlus,
+  Compass
 } from 'lucide-react';
 import {
   ORGAOS_PRE_SELECAO,
@@ -56,13 +57,26 @@ export default function UltrasoundImageSelector({
   onAddMoreFiles,
   onClearAll,
   onRetriage,
-  onOpenLightbox
+  onOpenLightbox,
+  editingObsId: controlledEditingObsId,
+  onChangeEditingObsId,
+  resetFilterSignal = 0,
+  onStartTour
 }) {
   const [filter, setFilter] = useState('all'); // 'all' | 'selected' | 'excluded'
   const [thumbSize, setThumbSize] = useState('md'); // 'sm' | 'md' | 'lg'
   const [draggedId, setDraggedId] = useState(null);
   const [dragOverId, setDragOverId] = useState(null);
-  const [editingObsId, setEditingObsId] = useState(null);
+  const [internalEditingObsId, setInternalEditingObsId] = useState(null);
+
+  const editingObsId = onChangeEditingObsId ? controlledEditingObsId : internalEditingObsId;
+  const setEditingObsId = onChangeEditingObsId || setInternalEditingObsId;
+
+  useEffect(() => {
+    if (resetFilterSignal > 0) {
+      setFilter('all');
+    }
+  }, [resetFilterSignal]);
 
   if (isTriaging) {
     return (
@@ -124,7 +138,7 @@ export default function UltrasoundImageSelector({
       }}
     >
       {/* Barra de pré-seleção em 2 linhas organizadas */}
-      <div className="rounded-xl border border-vetaro-border bg-vetaro-subtle divide-y divide-vetaro-border-subtle">
+      <div data-tour="preselection-toolbar" className="rounded-xl border border-vetaro-border bg-vetaro-subtle divide-y divide-vetaro-border-subtle">
         {/* Linha 1: Filtros de status + Adicionar fotos */}
         <div className="p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar min-w-0 pb-0.5 sm:pb-0">
@@ -224,13 +238,27 @@ export default function UltrasoundImageSelector({
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={onToggleSelectAll}
-            className="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-vetaro-border bg-vetaro-surface text-vetaro-muted hover:text-vetaro-ink hover:border-vetaro-muted transition whitespace-nowrap shrink-0"
-          >
-            {allSelected ? 'Desmarcar todas' : 'Selecionar todas'}
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {typeof onStartTour === 'function' && (
+              <button
+                type="button"
+                onClick={onStartTour}
+                title="Abrir guia interativo da pré-seleção"
+                className="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-vetaro-border bg-vetaro-surface text-vetaro-muted hover:text-vetaro-accent hover:border-vetaro-accent inline-flex items-center gap-1.5 transition whitespace-nowrap"
+              >
+                <Compass className="w-3.5 h-3.5 shrink-0" />
+                <span>Tour guiado</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={onToggleSelectAll}
+              className="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-vetaro-border bg-vetaro-surface text-vetaro-muted hover:text-vetaro-ink hover:border-vetaro-muted transition whitespace-nowrap shrink-0"
+            >
+              {allSelected ? 'Desmarcar todas' : 'Selecionar todas'}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -315,7 +343,7 @@ export default function UltrasoundImageSelector({
         </div>
       ) : (
         <div className={`grid ${colsMap[thumbSize]} gap-3`}>
-          {visibleImgs.map((img) => {
+          {visibleImgs.map((img, idx) => {
             const isSel = Boolean(img.selected);
             const obsAtual = String(img.observacao || '');
             const hasObs = obsAtual.trim().length > 0;
@@ -406,6 +434,8 @@ export default function UltrasoundImageSelector({
                   {/* Botão ampliar */}
                   <button
                     type="button"
+                    data-tour={idx === 0 ? 'card-expand' : undefined}
+                    aria-label="Inspecionar em tela cheia"
                     onClick={(e) => {
                       e.stopPropagation();
                       onOpenLightbox(img.id);
@@ -445,6 +475,8 @@ export default function UltrasoundImageSelector({
                     {onChangeObservation && (
                       <button
                         type="button"
+                        data-tour={idx === 0 ? 'card-add-comment' : undefined}
+                        aria-label={hasObs ? 'Editar observação clínica' : 'Adicionar observação clínica'}
                         onClick={() => setEditingObsId(isEditingObs ? null : img.id)}
                         title={hasObs ? 'Editar observação para a análise' : 'Adicionar observação para a análise'}
                         className={`p-1 rounded-md border transition ${
@@ -496,7 +528,7 @@ export default function UltrasoundImageSelector({
 
                 {/* Editor inline rápido no card */}
                 {onChangeObservation && isEditingObs && (
-                  <div className="mx-2 mb-2.5 p-2.5 rounded-lg border border-vetaro-accent/40 bg-vetaro-subtle space-y-2">
+                  <div data-tour="card-inline-obs" className="mx-2 mb-2.5 p-2.5 rounded-lg border border-vetaro-accent/40 bg-vetaro-subtle space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-[10px] font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-400 flex items-center gap-1">
                         <FileText className="w-3 h-3" />

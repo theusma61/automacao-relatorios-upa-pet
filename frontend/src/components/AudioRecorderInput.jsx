@@ -484,7 +484,7 @@ export default function AudioRecorderInput({
                 <button
                   type="button"
                   onClick={onStartTour}
-                  title="Ver passo a passo de como usar o áudio clínico"
+                  title="Ver guia interativo da pré-seleção e áudio clínico"
                   className="inline-flex items-center gap-1.5 text-xs font-medium text-vetaro-muted hover:text-vetaro-ink transition"
                 >
                   <Compass className="w-3.5 h-3.5 shrink-0" />

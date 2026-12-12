@@ -37,7 +37,7 @@ import VolanteSelectorBar from '../components/VolanteSelectorBar';
 import UltrasoundImageSelector, { ordenarImagensPorOrgao } from '../components/UltrasoundImageSelector';
 import UltrasoundLightboxModal from '../components/modals/UltrasoundLightboxModal';
 import AudioRecorderInput from '../components/AudioRecorderInput';
-import UltrasoundAudioTour, { AUDIO_TOUR_STORAGE_KEY } from '../components/UltrasoundAudioTour';
+import PreSelectionOnboardingTour, { PRESELECTION_TOUR_STORAGE_KEY } from '../components/PreSelectionOnboardingTour';
 
 // Limites seguros calibrados para VPS Linux 2 vCPUs / 4 GB RAM
 // (Ultrassom carrega até 25 capturas Mindray por aba -> 4 abas abertas e até 2 gerações simultâneas; excedentes entram em fila)
@@ -235,6 +235,9 @@ export default function UltrasoundGenerator({
   const [activeTabId, setActiveTabId] = useState(() => tabs[0]?.id || '');
   const [previewModalTabId, setPreviewModalTabId] = useState(null);
   const [lightboxImageId, setLightboxImageId] = useState(null);
+  const [editingObsId, setEditingObsId] = useState(null);
+  const [tourResetFilterSignal, setTourResetFilterSignal] = useState(0);
+  const [activeTourStepId, setActiveTourStepId] = useState(null);
   const [audioTourOpen, setAudioTourOpen] = useState(false);
   const audioTourCheckedRef = useRef(false);
   const savedAudioRef = useRef(new Map());
@@ -246,6 +249,7 @@ export default function UltrasoundGenerator({
   useEffect(() => {
     activeTabIdRef.current = activeTabId;
     setShowPreSelectionAfterDone(false);
+    setEditingObsId(null);
   }, [activeTabId]);
 
   const tabsRef = useRef(tabs);
@@ -386,20 +390,27 @@ export default function UltrasoundGenerator({
   }, []);
 
   const activeTab = tabs.find((t) => t.id === activeTabId) || tabs[0];
-  const activeTabHasImages = Boolean(activeTab && activeTab.status !== 'done' && activeTab.rawFiles && activeTab.rawFiles.length > 0);
+  const activeTabReadyForTour = Boolean(
+    activeTab &&
+      activeTab.status !== 'done' &&
+      !activeTab.isTriaging &&
+      activeTab.rawFiles &&
+      activeTab.rawFiles.length > 0
+  );
 
-  // Dispara o passo a passo guiado automaticamente no primeiro uso com imagens carregadas
-  // (depende apenas de flags estáveis para que a triagem automática não cancele o timer de 450ms)
+  // Dispara o onboarding interativo da pré-seleção automaticamente no primeiro uso após a triagem
   useEffect(() => {
     if (audioTourCheckedRef.current) return undefined;
-    if (!activeTabHasImages) return undefined;
+    if (!activeTabReadyForTour) return undefined;
     try {
-      if (localStorage.getItem(AUDIO_TOUR_STORAGE_KEY)) {
+      if (localStorage.getItem(PRESELECTION_TOUR_STORAGE_KEY)) {
         audioTourCheckedRef.current = true;
         return undefined;
       }
       const timer = setTimeout(() => {
         audioTourCheckedRef.current = true;
+        setTourResetFilterSignal((n) => n + 1);
+        setEditingObsId(null);
         setAudioTourOpen(true);
       }, 450);
       return () => clearTimeout(timer);
@@ -407,7 +418,30 @@ export default function UltrasoundGenerator({
       audioTourCheckedRef.current = true;
       return undefined;
     }
-  }, [activeTabHasImages]);
+  }, [activeTabReadyForTour]);
+
+  const handleStartPreSelectionTour = useCallback(() => {
+    setTourResetFilterSignal((n) => n + 1);
+    setEditingObsId(null);
+    setAudioTourOpen(true);
+  }, []);
+
+  const handleTourOpenLightbox = useCallback((id) => {
+    setLightboxImageId(id);
+  }, []);
+
+  const handleTourCloseLightbox = useCallback(() => {
+    setLightboxImageId(null);
+  }, []);
+
+  const handleTourResetFilter = useCallback(() => {
+    setTourResetFilterSignal((n) => n + 1);
+  }, []);
+
+  const handleTourClose = useCallback(() => {
+    setAudioTourOpen(false);
+    setActiveTourStepId(null);
+  }, []);
   const previewTab = previewModalTabId
     ? tabs.find((t) => t.id === previewModalTabId) || null
     : null;
@@ -511,6 +545,7 @@ export default function UltrasoundGenerator({
     if (!activeTab || activeTab.status === 'generating') return;
     revokeTabFiles(activeTab);
     setShowPreSelectionAfterDone(false);
+    setEditingObsId(null);
     updateTabById(activeTab.id, (t) => ({
       ...createEmptyTab(t.seq),
       id: t.id
@@ -1422,11 +1457,16 @@ export default function UltrasoundGenerator({
             }}
             onClearAll={() => {
               revokeTabFiles(activeTab);
+              setEditingObsId(null);
               updateTabById(activeTab.id, { mindrayFiles: [], rawFiles: [], audioFile: null, audioMeta: null, isTriaging: false });
               if (fileInputRef.current) fileInputRef.current.value = '';
             }}
             onRetriage={handleRetriageTab}
             onOpenLightbox={(imgId) => setLightboxImageId(imgId)}
+            editingObsId={editingObsId}
+            onChangeEditingObsId={setEditingObsId}
+            resetFilterSignal={tourResetFilterSignal}
+            onStartTour={handleStartPreSelectionTour}
           />
           </div>
         ) : (
@@ -1538,7 +1578,7 @@ export default function UltrasoundGenerator({
               const targetTabId = activeTab.id;
               updateTabById(targetTabId, { audioFile: file, audioMeta: meta });
             }}
-            onStartTour={() => setAudioTourOpen(true)}
+            onStartTour={handleStartPreSelectionTour}
             onToast={onToast}
           />
         )}
@@ -1651,11 +1691,29 @@ export default function UltrasoundGenerator({
       </div>
       )}
 
-      {/* Passo a passo guiado (primeiro uso do áudio clínico) */}
-      <UltrasoundAudioTour
+      {/* Onboarding interativo da pré-seleção e áudio clínico */}
+      <PreSelectionOnboardingTour
         open={audioTourOpen}
         darkMode={darkMode}
-        onClose={() => setAudioTourOpen(false)}
+        preSelectionEnabled={preSelectionEnabled}
+        firstImageId={activeTab?.mindrayFiles?.[0]?.id || null}
+        editingObsId={editingObsId}
+        lightboxImageId={lightboxImageId}
+        selectedCount={
+          preSelectionEnabled
+            ? (activeTab?.mindrayFiles || []).filter((f) => f.selected !== false).length
+            : (activeTab?.rawFiles || []).length
+        }
+        annotatedCount={
+          (activeTab?.mindrayFiles || []).filter((f) => String(f.observacao || '').trim().length > 0).length
+        }
+        hasAudio={Boolean(activeTab?.audioFile)}
+        onSetEditingObsId={setEditingObsId}
+        onOpenLightbox={handleTourOpenLightbox}
+        onCloseLightbox={handleTourCloseLightbox}
+        onResetFilter={handleTourResetFilter}
+        onStepChange={setActiveTourStepId}
+        onClose={handleTourClose}
       />
 
       {/* Visualizador Ampliado com Arraste Fluido (Pré-Seleção) */}
@@ -1668,6 +1726,8 @@ export default function UltrasoundGenerator({
           onToggleSelected={handleToggleImageSelected}
           onChangeOrgan={handleChangeImageOrgan}
           onChangeObservation={handleChangeImageObservation}
+          tourActive={audioTourOpen}
+          allowTourShortcutPractice={audioTourOpen && activeTourStepId === 'lightbox-shortcuts'}
         />
       )}
 

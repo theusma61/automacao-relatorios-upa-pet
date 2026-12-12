@@ -133,7 +133,9 @@ export default function UltrasoundLightboxModal({
   onSelectActiveId,
   onToggleSelected,
   onChangeOrgan,
-  onChangeObservation
+  onChangeObservation,
+  tourActive = false,
+  allowTourShortcutPractice = false
 }) {
   const [zoom, setZoom] = useState(100);
   const [brightness, setBrightness] = useState(100);
@@ -186,9 +188,10 @@ export default function UltrasoundLightboxModal({
   useEffect(() => {
     if (!currentImg) return undefined;
     const handleKeyDown = (e) => {
+      if (tourActive && !allowTourShortcutPractice) return;
       if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
       if (e.key === 'Escape') {
-        onClose();
+        if (!tourActive) onClose();
       } else if (e.key === 'ArrowRight') {
         navigateDelta(1);
       } else if (e.key === 'ArrowLeft') {
@@ -200,7 +203,7 @@ export default function UltrasoundLightboxModal({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentImg, onClose, navigateDelta, onToggleSelected]);
+  }, [currentImg, tourActive, allowTourShortcutPractice, onClose, navigateDelta, onToggleSelected]);
 
   if (!currentImg) return null;
 
@@ -273,7 +276,7 @@ export default function UltrasoundLightboxModal({
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div data-tour="lightbox-header-actions" className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => onToggleSelected(currentImg.id)}
@@ -392,7 +395,7 @@ export default function UltrasoundLightboxModal({
 
         {/* Painel lateral: Observação clínica */}
         {onChangeObservation && (
-          <aside className="w-full lg:w-[350px] xl:w-[380px] border-t lg:border-t-0 lg:border-l border-[#23313B] bg-[#0D1317] flex flex-col shrink-0 max-h-[38vh] lg:max-h-none overflow-y-auto vetaro-scrollbar">
+          <aside data-tour="lightbox-obs-panel" className="w-full lg:w-[350px] xl:w-[380px] border-t lg:border-t-0 lg:border-l border-[#23313B] bg-[#0D1317] flex flex-col shrink-0 max-h-[38vh] lg:max-h-none overflow-y-auto vetaro-scrollbar">
             <div className="p-3.5 sm:p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
