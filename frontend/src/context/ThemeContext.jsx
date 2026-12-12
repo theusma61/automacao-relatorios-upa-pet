@@ -9,15 +9,15 @@ function resolveIsDark(pref) {
   if (typeof window !== 'undefined' && window.matchMedia) {
     return window.matchMedia('(prefers-color-scheme: dark)').matches;
   }
-  return true;
+  return false;
 }
 
 export function ThemeProvider({ children }) {
   const [temaPreferencia, setTemaPreferencia] = useState(() => {
     try {
-      return localStorage.getItem('tema_preferencia') || 'dark';
+      return localStorage.getItem('tema_preferencia') || 'light';
     } catch (_) {
-      return 'dark';
+      return 'light';
     }
   });
 
@@ -69,7 +69,7 @@ export function ThemeProvider({ children }) {
 
   const setTema = useCallback(
     (pref, syncBackend = true) => {
-      const validPref = ['dark', 'light', 'system'].includes(pref) ? pref : 'dark';
+      const validPref = ['dark', 'light', 'system'].includes(pref) ? pref : 'light';
       const isDark = resolveIsDark(validPref);
       setTemaPreferencia(validPref);
       applyThemeToDOM(isDark, validPref);
@@ -87,7 +87,7 @@ export function ThemeProvider({ children }) {
   const syncThemeFromUser = useCallback(
     (userTema) => {
       if (!userTema) return;
-      const validPref = ['dark', 'light', 'system'].includes(userTema) ? userTema : 'dark';
+      const validPref = ['dark', 'light', 'system'].includes(userTema) ? userTema : 'light';
       setTemaPreferencia(validPref);
       applyThemeToDOM(resolveIsDark(validPref), validPref);
     },

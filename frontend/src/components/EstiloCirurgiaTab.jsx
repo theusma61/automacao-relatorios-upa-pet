@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
-  Sparkles,
   FileText,
   Upload,
   RotateCcw,
@@ -509,9 +508,8 @@ export default function EstiloCirurgiaTab({
     if (onDirtyChange) onDirtyChange(temAlteracoesPendentes);
   }, [temAlteracoesPendentes, onDirtyChange]);
 
-  const inputClass = `w-full px-3 py-2 rounded-xl text-xs border font-medium transition focus:outline-none focus:border-[#00D296] ${
-    darkMode ? 'bg-[#0A141D] border-slate-800 text-slate-100' : 'bg-slate-50 border-slate-200 text-slate-800'
-  }`;
+  const inputClass =
+    'w-full px-3 py-2 rounded-lg text-xs border border-vetaro-border bg-vetaro-subtle text-vetaro-ink font-medium transition focus:outline-none focus:border-vetaro-accent';
 
   const abasEditor = [
     { id: 'identidade', label: 'Identidade', icon: Building2 },
@@ -525,34 +523,24 @@ export default function EstiloCirurgiaTab({
   return (
     <div className={`space-y-4 ${isMobileLayout ? 'pb-24' : 'pb-16'}`}>
       {/* 1. Barra de Status & Ações Compacta */}
-      <div
-        className={`px-4 py-3 sm:px-5 rounded-2xl border flex flex-col md:flex-row md:items-center justify-between gap-3 transition ${
-          darkMode ? 'bg-[#0F1C26] border-slate-800' : 'bg-white border-slate-200'
-        }`}
-      >
+      <div className="px-4 py-3 sm:px-5 rounded-xl border border-vetaro-border bg-vetaro-surface flex flex-col md:flex-row md:items-center justify-between gap-3 transition">
         <div className="flex flex-wrap items-center gap-2.5 min-w-0">
           {temPerfilAtivo ? (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-[#00D296]/15 text-[#0D5C56] dark:text-[#00D296] border border-[#00D296]/30 shrink-0">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#00D296]" />
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium bg-vetaro-accent-soft text-vetaro-accent border border-vetaro-accent/25 shrink-0 font-mono tabular-nums">
+              <span className="w-1.5 h-1.5 rounded-full bg-vetaro-signal" />
               <span>
                 Cirúrgico personalizado{qtdAmostras > 0 ? ` · ${qtdAmostras} PDF${qtdAmostras > 1 ? 's' : ''}` : ''}
               </span>
             </span>
           ) : (
-            <span
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold border shrink-0 ${
-                darkMode
-                  ? 'bg-slate-800/80 text-slate-300 border-slate-700'
-                  : 'bg-slate-100 text-slate-600 border-slate-200'
-              }`}
-            >
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium border border-vetaro-border bg-vetaro-subtle text-vetaro-muted shrink-0">
               <span>Padrão Oficial Vetaro</span>
             </span>
           )}
-          <p className={`text-xs truncate ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+          <p className="text-xs truncate text-vetaro-muted">
             {temPerfilAtivo
               ? `Ativo para ${perfilDb.nomeDetectado || userProfile?.name || 'Cirurgião(ã)'} · ${perfilDb.clinicaDetectada || userProfile?.clinicName || 'Clínica'}`
-              : 'Envie de 1 a 10 relatórios cirúrgicos em PDF para a IA copiar seu padrão ou personalize manualmente.'}
+              : 'Envie de 1 a 10 relatórios cirúrgicos em PDF para copiar seu padrão ou personalize manualmente.'}
           </p>
         </div>
 
@@ -561,14 +549,10 @@ export default function EstiloCirurgiaTab({
             <button
               type="button"
               onClick={() => setModalImportarAberto(true)}
-              className={`px-3 py-1.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 transition ${
-                darkMode
-                  ? 'bg-[#0A141D] border-slate-700 text-slate-200 hover:border-[#00D296]'
-                  : 'bg-white border-slate-200 text-slate-700 hover:border-[#0D5C56]'
-              }`}
+              className="px-3 py-1.5 rounded-lg border border-vetaro-border bg-vetaro-subtle text-vetaro-ink hover:border-vetaro-accent text-xs font-medium inline-flex items-center gap-1.5 transition"
             >
-              <FileUp className="w-3.5 h-3.5 text-[#00D296]" />
-              <span>Importar PDF (IA)</span>
+              <FileUp className="w-3.5 h-3.5 text-vetaro-accent" />
+              <span>Importar PDF</span>
             </button>
           )}
 
@@ -576,11 +560,7 @@ export default function EstiloCirurgiaTab({
             <button
               type="button"
               onClick={handleCriarManualmente}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
-                darkMode
-                  ? 'border-[#00D296]/40 text-[#00D296] hover:bg-[#00D296]/10'
-                  : 'border-[#0D5C56]/35 bg-[#E3FAF2] text-[#0D5C56] hover:bg-[#ccf5e7]'
-              }`}
+              className="px-3 py-1.5 rounded-lg text-xs font-medium border border-vetaro-accent/35 bg-vetaro-accent-soft text-vetaro-accent hover:border-vetaro-accent transition"
             >
               Personalizar Manualmente
             </button>
@@ -594,23 +574,13 @@ export default function EstiloCirurgiaTab({
                 title="Mais opções"
                 aria-label="Mais opções"
                 aria-expanded={menuMaisAberto}
-                className={`p-1.5 rounded-xl border transition ${
-                  darkMode
-                    ? 'bg-[#0A141D] border-slate-700 text-slate-300 hover:border-slate-500'
-                    : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
-                }`}
+                className="p-1.5 rounded-lg border border-vetaro-border bg-vetaro-subtle text-vetaro-muted hover:text-vetaro-ink hover:border-vetaro-muted transition"
               >
                 <MoreVertical className="w-4 h-4" />
               </button>
 
               {menuMaisAberto && (
-                <div
-                  className={`absolute right-0 mt-1.5 w-56 rounded-xl border shadow-xl py-1.5 z-30 text-xs ${
-                    darkMode
-                      ? 'bg-[#121E28] border-slate-700 text-slate-200'
-                      : 'bg-white border-slate-200 text-slate-700'
-                  }`}
-                >
+                <div className="absolute right-0 mt-1.5 w-56 rounded-xl border border-vetaro-border bg-vetaro-surface text-vetaro-ink shadow-lg py-1.5 z-30 text-xs">
                   {onOpenPerfilMarca && (
                     <button
                       type="button"
@@ -618,11 +588,9 @@ export default function EstiloCirurgiaTab({
                         setMenuMaisAberto(false);
                         onOpenPerfilMarca();
                       }}
-                      className={`w-full px-3.5 py-2 text-left flex items-center gap-2 font-semibold transition ${
-                        darkMode ? 'hover:bg-white/5' : 'hover:bg-slate-50'
-                      }`}
+                      className="w-full px-3.5 py-2 text-left flex items-center gap-2 font-medium hover:bg-vetaro-subtle transition"
                     >
-                      <Building2 className="w-3.5 h-3.5 text-[#00D296]" />
+                      <Building2 className="w-3.5 h-3.5 text-vetaro-accent" />
                       <span>Editar logo e carimbo</span>
                     </button>
                   )}
@@ -634,24 +602,20 @@ export default function EstiloCirurgiaTab({
                         setMenuMaisAberto(false);
                         handleTestarPdfReal();
                       }}
-                      className={`w-full px-3.5 py-2 text-left flex items-center gap-2 font-semibold transition ${
-                        darkMode ? 'hover:bg-white/5' : 'hover:bg-slate-50'
-                      }`}
+                      className="w-full px-3.5 py-2 text-left flex items-center gap-2 font-medium hover:bg-vetaro-subtle transition"
                     >
-                      <FileText className="w-3.5 h-3.5 text-slate-400" />
+                      <FileText className="w-3.5 h-3.5 text-vetaro-muted" />
                       <span>Abrir PDF de teste</span>
                     </button>
                   )}
-                  <div className={`my-1 border-t ${darkMode ? 'border-slate-800' : 'border-slate-100'}`} />
+                  <div className="my-1 border-t border-vetaro-border-subtle" />
                   <button
                     type="button"
                     onClick={() => {
                       setMenuMaisAberto(false);
                       setModalResetAberto(true);
                     }}
-                    className={`w-full px-3.5 py-2 text-left flex items-center gap-2 font-bold text-rose-500 transition ${
-                      darkMode ? 'hover:bg-rose-500/10' : 'hover:bg-rose-50'
-                    }`}
+                    className="w-full px-3.5 py-2 text-left flex items-center gap-2 font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 transition"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     <span>Restaurar Padrão Oficial</span>
@@ -665,32 +629,22 @@ export default function EstiloCirurgiaTab({
 
       {/* 2. Dropzone visível diretamente SOMENTE quando ainda não há padrão cirúrgico salvo */}
       {!temPerfilAtivo && (
-        <div
-          className={`p-5 sm:p-6 rounded-2xl border space-y-4 ${
-            darkMode
-              ? 'bg-gradient-to-br from-[#0D2527]/80 to-[#0F1C26] border-[#00D296]/35'
-              : 'bg-gradient-to-br from-[#E9FBF5]/70 to-white border-[#00D296]/40'
-          }`}
-        >
+        <div className="p-5 sm:p-6 rounded-xl border border-vetaro-border bg-vetaro-surface space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <h4 className="text-sm font-extrabold flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-[#00D296]" />
-                <span>Copiar seu Padrão Cirúrgico com IA</span>
+              <h4 className="font-serif text-base font-medium tracking-tight flex items-center gap-2 text-vetaro-ink">
+                <FileUp className="w-4 h-4 text-vetaro-accent" />
+                <span>Copiar seu Padrão Cirúrgico</span>
               </h4>
-              <p className={`text-xs mt-0.5 ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
-                Suba de 1 a 10 relatórios cirúrgicos em PDF. A IA copiará cabeçalho, cores, rótulos das seções, redação e fotos.
+              <p className="text-xs mt-0.5 text-vetaro-muted">
+                Suba de 1 a 10 relatórios cirúrgicos em PDF para extrair cabeçalho, cores, rótulos das seções, redação e fotos.
               </p>
             </div>
             <span
-              className={`px-2.5 py-1 rounded-lg text-xs font-extrabold self-start sm:self-auto ${
+              className={`px-2.5 py-1 rounded-md font-mono tabular-nums text-xs font-medium self-start sm:self-auto ${
                 arquivosPdfs.length > 0
-                  ? darkMode
-                    ? 'bg-[#00D296]/20 text-[#00D296]'
-                    : 'bg-[#DDF7F0] text-[#0D5C56]'
-                  : darkMode
-                  ? 'bg-slate-800 text-slate-400'
-                  : 'bg-slate-100 text-slate-600'
+                  ? 'bg-vetaro-accent-soft text-vetaro-accent'
+                  : 'bg-vetaro-subtle text-vetaro-muted border border-vetaro-border'
               }`}
             >
               {arquivosPdfs.length} / 10 PDFs selecionados
@@ -715,12 +669,10 @@ export default function EstiloCirurgiaTab({
                 handleSelecionarArquivos({ target: { files } });
               }
             }}
-            className={`border-2 border-dashed rounded-2xl p-6 text-center cursor-pointer transition flex flex-col items-center justify-center gap-2 ${
+            className={`border border-dashed rounded-xl p-6 text-center cursor-pointer transition flex flex-col items-center justify-center gap-2 ${
               dragAtivo
-                ? 'border-[#00D296] bg-[#00D296]/10 ring-2 ring-[#00D296]/25'
-                : darkMode
-                ? 'border-slate-700 bg-[#0A141D]/80 hover:border-[#00D296] hover:bg-slate-800/40'
-                : 'border-slate-300 bg-white/80 hover:border-[#00D296] hover:bg-slate-50'
+                ? 'border-vetaro-accent bg-vetaro-accent-soft'
+                : 'border-vetaro-border bg-vetaro-subtle hover:border-vetaro-accent hover:bg-vetaro-accent-soft/40'
             }`}
           >
             <input
@@ -731,14 +683,14 @@ export default function EstiloCirurgiaTab({
               onChange={handleSelecionarArquivos}
               className="hidden"
             />
-            <div className="w-11 h-11 rounded-2xl bg-[#00D296]/15 text-[#00D296] flex items-center justify-center">
+            <div className="w-10 h-10 rounded-lg bg-vetaro-accent-soft text-vetaro-accent flex items-center justify-center">
               <Upload className="w-5 h-5" />
             </div>
-            <p className="text-xs sm:text-sm font-extrabold">
+            <p className="text-xs sm:text-sm font-semibold text-vetaro-ink">
               Clique para selecionar até 10 relatórios cirúrgicos em PDF
             </p>
-            <p className={`text-[11px] max-w-md ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
-              Arquivos aceitos: <strong className={darkMode ? 'text-slate-200' : 'text-slate-700'}>.pdf</strong> (máx. 15MB cada).
+            <p className="text-[11px] max-w-md text-vetaro-muted">
+              Arquivos aceitos: <strong className="text-vetaro-ink">.pdf</strong> (máx. 15MB cada).
             </p>
           </div>
 
@@ -748,21 +700,19 @@ export default function EstiloCirurgiaTab({
                 {arquivosPdfs.map((file, idx) => (
                   <div
                     key={`${file.name}-${idx}`}
-                    className={`px-3 py-2 rounded-xl border flex items-center justify-between gap-2 text-xs ${
-                      darkMode ? 'bg-[#0A141D] border-slate-800' : 'bg-white border-slate-200'
-                    }`}
+                    className="px-3 py-2 rounded-lg border border-vetaro-border bg-vetaro-subtle flex items-center justify-between gap-2 text-xs"
                   >
                     <div className="flex items-center gap-2 truncate">
-                      <FileText className="w-4 h-4 text-rose-400 shrink-0" />
-                      <span className="font-bold truncate">{file.name}</span>
-                      <span className="text-[10px] text-slate-400 shrink-0">
+                      <FileText className="w-4 h-4 text-rose-500 shrink-0" />
+                      <span className="font-medium truncate text-vetaro-ink">{file.name}</span>
+                      <span className="font-mono tabular-nums text-[10px] text-vetaro-muted shrink-0">
                         ({formatarTamanho(file.size)})
                       </span>
                     </div>
                     <button
                       type="button"
                       onClick={() => handleRemoverArquivo(idx)}
-                      className="p-1 hover:text-rose-400 transition text-slate-400 shrink-0"
+                      className="p-1 hover:text-rose-500 transition text-vetaro-muted shrink-0"
                       title="Remover arquivo"
                     >
                       <X className="w-3.5 h-3.5" />
@@ -776,24 +726,20 @@ export default function EstiloCirurgiaTab({
                   type="button"
                   disabled={analisando}
                   onClick={handleAnalisarPdfs}
-                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl font-extrabold text-xs flex items-center justify-center gap-2 bg-[#00D296] text-[#062E2B] hover:bg-[#00ba84] shadow-md shadow-[#00D296]/20 transition disabled:opacity-50"
+                  className="w-full sm:w-auto px-5 py-2.5 rounded-lg font-semibold text-xs flex items-center justify-center gap-2 bg-vetaro-accent text-white dark:text-[#05241D] hover:bg-vetaro-accent-hover transition disabled:opacity-50"
                 >
-                  <Sparkles className="w-4 h-4" />
-                  <span>Analisar e Copiar Meu Padrão Cirúrgico (IA)</span>
+                  <FileUp className="w-4 h-4" />
+                  <span>Analisar e Copiar Meu Padrão Cirúrgico</span>
                 </button>
               </div>
             </div>
           )}
 
           {analisando && (
-            <div
-              className={`p-5 rounded-2xl border text-center space-y-2.5 animate-pulse ${
-                darkMode ? 'bg-[#0A141D] border-[#00D296]/40' : 'bg-[#00D296]/5 border-[#00D296]/30'
-              }`}
-            >
-              <div className="w-9 h-9 rounded-full border-2 border-[#00D296] border-t-transparent animate-spin mx-auto" />
-              <p className="text-xs sm:text-sm font-extrabold text-[#00D296]">
-                {etapaAnalise || 'Analisando relatórios cirúrgicos com IA...'}
+            <div className="p-5 rounded-xl border border-vetaro-accent/35 bg-vetaro-accent-soft/50 text-center space-y-2.5">
+              <div className="w-8 h-8 rounded-full border-2 border-vetaro-accent border-t-transparent animate-spin mx-auto" />
+              <p className="text-xs sm:text-sm font-medium text-vetaro-accent">
+                {etapaAnalise || 'Analisando relatórios cirúrgicos...'}
               </p>
             </div>
           )}
@@ -808,11 +754,7 @@ export default function EstiloCirurgiaTab({
               <button
                 type="button"
                 onClick={() => setMostrarPreviewMobile((v) => !v)}
-                className={`px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 border transition ${
-                  darkMode
-                    ? 'bg-[#00D296]/15 text-[#00D296] border-[#00D296]/30'
-                    : 'bg-[#DDF7F0] text-[#0D5C56] border-[#0D5C56]/25'
-                }`}
+                className="px-3.5 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 border border-vetaro-accent/35 bg-vetaro-accent-soft text-vetaro-accent transition"
               >
                 <Eye className="w-3.5 h-3.5" />
                 <span>{mostrarPreviewMobile ? 'Voltar ao Editor' : 'Ver Prévia A4'}</span>
@@ -823,18 +765,8 @@ export default function EstiloCirurgiaTab({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             {/* COLUNA ESQUERDA: Editor em 4 Abas */}
             {!previewExpandido && (!isMobileLayout || !mostrarPreviewMobile) && (
-              <div
-                className={`lg:col-span-6 rounded-2xl border overflow-hidden ${
-                  darkMode ? 'bg-[#0F1C26] border-slate-800' : 'bg-white border-slate-200'
-                }`}
-              >
-                <div
-                  className={`px-3 pt-2.5 border-b flex items-center gap-1 overflow-x-auto ${
-                    darkMode
-                      ? 'bg-[#0A141D]/60 border-slate-800'
-                      : 'bg-slate-50/80 border-slate-200'
-                  }`}
-                >
+              <div className="lg:col-span-6 rounded-xl border border-vetaro-border bg-vetaro-surface overflow-hidden">
+                <div className="px-3 pt-2 border-b border-vetaro-border bg-vetaro-subtle flex items-center gap-1 overflow-x-auto">
                   {abasEditor.map((aba) => {
                     const Icon = aba.icon;
                     const ativa = abaEditorAtiva === aba.id;
@@ -843,12 +775,10 @@ export default function EstiloCirurgiaTab({
                         key={aba.id}
                         type="button"
                         onClick={() => setAbaEditorAtiva(aba.id)}
-                        className={`px-3 py-2.5 text-xs font-extrabold border-b-2 inline-flex items-center gap-1.5 whitespace-nowrap transition ${
+                        className={`px-3 py-2.5 text-xs border-b-2 inline-flex items-center gap-1.5 whitespace-nowrap transition ${
                           ativa
-                            ? 'border-[#00D296] text-[#0D5C56] dark:text-[#00D296]'
-                            : darkMode
-                            ? 'border-transparent text-slate-400 hover:text-slate-200'
-                            : 'border-transparent text-slate-500 hover:text-slate-800'
+                            ? 'border-vetaro-accent text-vetaro-accent font-semibold'
+                            : 'border-transparent text-vetaro-muted hover:text-vetaro-ink font-medium'
                         }`}
                       >
                         <Icon className="w-3.5 h-3.5 shrink-0" />
@@ -863,29 +793,19 @@ export default function EstiloCirurgiaTab({
                   {abaEditorAtiva === 'identidade' && (
                     <div className="space-y-5">
                       {onOpenPerfilMarca && (
-                        <div
-                          className={`p-3.5 rounded-xl border flex items-center justify-between gap-3 ${
-                            darkMode
-                              ? 'bg-[#0A141D] border-slate-800'
-                              : 'bg-slate-50 border-slate-200'
-                          }`}
-                        >
+                        <div className="p-3.5 rounded-xl border border-vetaro-border bg-vetaro-subtle flex items-center justify-between gap-3">
                           <div className="min-w-0">
-                            <p className="text-xs font-extrabold truncate">
+                            <p className="text-xs font-semibold text-vetaro-ink truncate">
                               Logotipo da Clínica & Assinatura Digital
                             </p>
-                            <p className={`text-[11px] truncate mt-0.5 ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+                            <p className="text-[11px] truncate mt-0.5 text-vetaro-muted">
                               Gerencie logo, enquadramento e carimbo no seu perfil.
                             </p>
                           </div>
                           <button
                             type="button"
                             onClick={onOpenPerfilMarca}
-                            className={`px-3 py-1.5 rounded-lg border text-[11px] font-bold inline-flex items-center gap-1 shrink-0 transition ${
-                              darkMode
-                                ? 'bg-[#0F1C26] border-slate-700 text-[#00D296] hover:border-[#00D296]'
-                                : 'bg-white border-slate-200 text-[#0D5C56] hover:border-[#0D5C56]'
-                            }`}
+                            className="px-3 py-1.5 rounded-lg border border-vetaro-border bg-vetaro-surface text-vetaro-accent hover:border-vetaro-accent text-[11px] font-medium inline-flex items-center gap-1 shrink-0 transition"
                           >
                             <span>Editar marca</span>
                             <ArrowUpRight className="w-3 h-3" />
@@ -894,7 +814,7 @@ export default function EstiloCirurgiaTab({
                       )}
 
                       <div className="space-y-3">
-                        <h5 className="text-[11px] font-black uppercase text-[#00D296] tracking-wider flex items-center gap-1.5">
+                        <h5 className="text-[11px] font-semibold uppercase text-vetaro-accent tracking-wider flex items-center gap-1.5">
                           <Stethoscope className="w-3.5 h-3.5" />
                           <span>Identificação Profissional</span>
                         </h5>
@@ -948,7 +868,7 @@ export default function EstiloCirurgiaTab({
                               onChange={(e) =>
                                 setPerfilEditando({ ...perfilEditando, atualizarUsuarioCrmv: e.target.checked })
                               }
-                              className="rounded accent-[#00D296]"
+                              className="rounded accent-[var(--vetaro-accent)]"
                             />
                             <span>Sincronizar meu CRMV</span>
                           </label>
@@ -959,7 +879,7 @@ export default function EstiloCirurgiaTab({
                               onChange={(e) =>
                                 setPerfilEditando({ ...perfilEditando, atualizarUsuarioClinica: e.target.checked })
                               }
-                              className="rounded accent-[#00D296]"
+                              className="rounded accent-[var(--vetaro-accent)]"
                             />
                             <span>Sincronizar nome da clínica</span>
                           </label>
@@ -967,7 +887,7 @@ export default function EstiloCirurgiaTab({
                       </div>
 
                       <div className={`space-y-3 pt-4 border-t ${darkMode ? 'border-slate-800' : 'border-slate-200'}`}>
-                        <h5 className="text-[11px] font-black uppercase text-[#00D296] tracking-wider">
+                        <h5 className="text-[11px] font-semibold uppercase text-vetaro-accent tracking-wider">
                           Títulos & Rodapé do Relatório
                         </h5>
                         <div className="space-y-3.5">
@@ -1170,7 +1090,7 @@ export default function EstiloCirurgiaTab({
                       </div>
 
                       <div className={`pt-4 border-t space-y-2.5 ${darkMode ? 'border-slate-800' : 'border-slate-200'}`}>
-                        <p className="text-[11px] font-black uppercase text-[#00D296] tracking-wider">
+                        <p className="text-[11px] font-semibold uppercase text-vetaro-accent tracking-wider">
                           Elementos da Assinatura
                         </p>
                         <div className="flex flex-wrap items-center gap-4">
@@ -1184,7 +1104,7 @@ export default function EstiloCirurgiaTab({
                                   templateVisual: { ...tv, mostrarAssinaturaImagem: e.target.checked }
                                 })
                               }
-                              className="rounded border-slate-600 accent-[#00D296]"
+                              className="rounded border-vetaro-border accent-[var(--vetaro-accent)]"
                             />
                             <span className={darkMode ? 'text-slate-300' : 'text-slate-700'}>
                               Exibir imagem da assinatura
@@ -1200,7 +1120,7 @@ export default function EstiloCirurgiaTab({
                                   templateVisual: { ...tv, mostrarAssinaturaTexto: e.target.checked }
                                 })
                               }
-                              className="rounded border-slate-600 accent-[#00D296]"
+                              className="rounded border-vetaro-border accent-[var(--vetaro-accent)]"
                             />
                             <span className={darkMode ? 'text-slate-300' : 'text-slate-700'}>
                               Exibir nome e CRMV
@@ -1210,7 +1130,7 @@ export default function EstiloCirurgiaTab({
                       </div>
 
                       <div className={`pt-4 border-t space-y-3 ${darkMode ? 'border-slate-800' : 'border-slate-200'}`}>
-                        <p className="text-[11px] font-black uppercase text-[#00D296] tracking-wider flex items-center gap-1.5">
+                        <p className="text-[11px] font-semibold uppercase text-vetaro-accent tracking-wider flex items-center gap-1.5">
                           <Camera className="w-3.5 h-3.5" />
                           <span>Página de Registro Fotográfico</span>
                         </p>
@@ -1434,7 +1354,7 @@ export default function EstiloCirurgiaTab({
                   {abaEditorAtiva === 'redacao' && (
                     <div className="space-y-5">
                       <div className="space-y-3">
-                        <h5 className="text-[11px] font-black uppercase text-[#00D296] tracking-wider">
+                        <h5 className="text-[11px] font-semibold uppercase text-vetaro-accent tracking-wider">
                           Rótulos Personalizados das Seções Cirúrgicas
                         </h5>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -1473,7 +1393,7 @@ export default function EstiloCirurgiaTab({
                       </div>
 
                       <div className={`space-y-3.5 pt-4 border-t ${darkMode ? 'border-slate-800' : 'border-slate-200'}`}>
-                        <h5 className="text-[11px] font-black uppercase text-[#00D296] tracking-wider">
+                        <h5 className="text-[11px] font-semibold uppercase text-vetaro-accent tracking-wider">
                           Estilo de Redação Cirúrgica (Diretrizes para a IA)
                         </h5>
 
@@ -1589,21 +1509,15 @@ export default function EstiloCirurgiaTab({
               <div
                 className={`${
                   previewExpandido ? 'lg:col-span-12' : 'lg:col-span-6 lg:sticky lg:top-4'
-                } rounded-2xl border overflow-hidden flex flex-col ${
-                  darkMode ? 'bg-[#0A141D] border-slate-800' : 'bg-slate-100 border-slate-300'
-                }`}
+                } rounded-xl border border-vetaro-border bg-vetaro-bg overflow-hidden flex flex-col`}
                 style={{ height: previewExpandido ? '82vh' : '740px' }}
               >
-                <div
-                  className={`px-4 py-2.5 border-b flex items-center justify-between gap-2 shrink-0 ${
-                    darkMode ? 'bg-[#0F1C26] border-slate-800' : 'bg-white border-slate-200'
-                  }`}
-                >
+                <div className="px-4 py-2.5 border-b border-vetaro-border bg-vetaro-surface flex items-center justify-between gap-2 shrink-0">
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="w-2 h-2 rounded-full bg-[#00D296] shrink-0" />
-                    <span className="text-xs font-extrabold truncate">Prévia A4 ao Vivo</span>
+                    <span className="w-2 h-2 rounded-full bg-vetaro-signal shrink-0" />
+                    <span className="text-xs font-semibold text-vetaro-ink truncate">Prévia A4 ao Vivo</span>
                     {gerandoPdfPreview && (
-                      <span className="text-[10px] font-bold text-[#00D296] animate-pulse shrink-0">
+                      <span className="text-[10px] font-medium text-vetaro-accent shrink-0">
                         Atualizando...
                       </span>
                     )}
@@ -1615,11 +1529,7 @@ export default function EstiloCirurgiaTab({
                         type="button"
                         onClick={() => setPreviewExpandido((v) => !v)}
                         title={previewExpandido ? 'Voltar ao modo dividido' : 'Ampliar prévia A4'}
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition inline-flex items-center gap-1 ${
-                          darkMode
-                            ? 'border-slate-700 hover:border-[#00D296] text-slate-300 hover:text-white'
-                            : 'border-slate-300 hover:border-[#0D5C56] text-slate-700 hover:text-slate-900'
-                        }`}
+                        className="px-2.5 py-1 rounded-lg text-[11px] font-medium border border-vetaro-border bg-vetaro-subtle text-vetaro-muted hover:border-vetaro-accent hover:text-vetaro-ink transition inline-flex items-center gap-1"
                       >
                         {previewExpandido ? (
                           <>
@@ -1640,7 +1550,7 @@ export default function EstiloCirurgiaTab({
                       disabled={gerandoPdfTeste}
                       onClick={handleTestarPdfReal}
                       title="Compilar um PDF de teste real em nova aba"
-                      className="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-[#0D5C56] dark:bg-[#00D296] text-white dark:text-[#062E2B] hover:opacity-90 transition inline-flex items-center gap-1 disabled:opacity-50"
+                      className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-vetaro-accent text-white dark:text-[#05241D] hover:bg-vetaro-accent-hover transition inline-flex items-center gap-1 disabled:opacity-50"
                     >
                       <RefreshCw className={`w-3 h-3 ${gerandoPdfTeste ? 'animate-spin' : ''}`} />
                       <span>{gerandoPdfTeste ? 'Gerando...' : 'Testar PDF ↗'}</span>
@@ -1648,7 +1558,7 @@ export default function EstiloCirurgiaTab({
                   </div>
                 </div>
 
-                <div className={`flex-1 min-h-0 relative ${darkMode ? 'bg-[#111c27]' : 'bg-slate-200/90'}`}>
+                <div className="flex-1 min-h-0 relative bg-vetaro-bg">
                   <LiveA4HtmlPreview
                     html={previewHtml}
                     loading={gerandoPdfPreview}
@@ -1668,11 +1578,11 @@ export default function EstiloCirurgiaTab({
       {/* Barra Flutuante Sticky de Salvamento */}
       {isVisible && perfilEditando && temAlteracoesPendentes && (
         <div
-          className={`fixed ${isMobileLayout ? 'bottom-20' : 'bottom-4'} left-1/2 -translate-x-1/2 z-40 w-[calc(100%-2rem)] max-w-2xl rounded-2xl border px-4 py-3 shadow-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#0A141D]/95 border-slate-700 text-white backdrop-blur-md`}
+          className={`fixed ${isMobileLayout ? 'bottom-20' : 'bottom-4'} left-1/2 -translate-x-1/2 z-40 w-[calc(100%-2rem)] max-w-2xl rounded-xl border border-[#23313B] bg-[#0D1317]/95 text-[#EEF3F2] px-4 py-3 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 backdrop-blur-md`}
         >
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0 animate-pulse" />
-            <span className="text-xs font-bold truncate">
+            <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
+            <span className="text-xs font-medium truncate">
               Alterações não salvas no padrão cirúrgico
             </span>
           </div>
@@ -1681,7 +1591,7 @@ export default function EstiloCirurgiaTab({
               type="button"
               disabled={salvando}
               onClick={handleDescartarEdicao}
-              className="px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-white/10 transition disabled:opacity-40"
+              className="px-3.5 py-1.5 rounded-lg text-xs font-medium text-[#94A6B0] hover:text-[#EEF3F2] hover:bg-white/10 transition disabled:opacity-40"
             >
               Descartar
             </button>
@@ -1689,7 +1599,7 @@ export default function EstiloCirurgiaTab({
               type="button"
               disabled={salvando}
               onClick={handleSalvarPerfil}
-              className="px-4 py-1.5 rounded-xl bg-[#00D296] hover:bg-[#00ba84] text-[#062E2B] text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm transition disabled:opacity-50"
+              className="px-4 py-1.5 rounded-lg bg-[#18C496] hover:bg-[#24D6A6] text-[#05241D] text-xs font-semibold inline-flex items-center gap-1.5 transition disabled:opacity-50"
             >
               <Check className="w-3.5 h-3.5" />
               <span>{salvando ? 'Salvando...' : 'Salvar Padrão'}</span>

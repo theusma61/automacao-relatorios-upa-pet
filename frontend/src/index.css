@@ -2,10 +2,80 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  color-scheme: light;
+  --vetaro-bg: #F6F7F4;
+  --vetaro-surface: #FFFFFF;
+  --vetaro-surface-subtle: #FAFBF9;
+  --vetaro-border: #DCE2DE;
+  --vetaro-border-subtle: #E7ECE9;
+  --vetaro-ink: #0F1B1D;
+  --vetaro-muted: #4D5E61;
+  --vetaro-accent: #0D5C56;
+  --vetaro-accent-hover: #094742;
+  --vetaro-accent-contrast: #FFFFFF;
+  --vetaro-accent-soft: #E6F2EF;
+  --vetaro-signal: #00B884;
+  --vetaro-scrollbar-thumb: rgba(77, 94, 97, 0.35);
+  accent-color: var(--vetaro-accent);
+}
+
+html.dark {
+  color-scheme: dark;
+  --vetaro-bg: #0D1317;
+  --vetaro-surface: #131C22;
+  --vetaro-surface-subtle: #0F171C;
+  --vetaro-border: #23313B;
+  --vetaro-border-subtle: #1B262E;
+  --vetaro-ink: #EEF3F2;
+  --vetaro-muted: #94A6B0;
+  --vetaro-accent: #18C496;
+  --vetaro-accent-hover: #24D6A6;
+  --vetaro-accent-contrast: #06211D;
+  --vetaro-accent-soft: rgba(24, 196, 150, 0.14);
+  --vetaro-signal: #18C496;
+  --vetaro-scrollbar-thumb: rgba(148, 166, 176, 0.35);
+  accent-color: var(--vetaro-accent);
+}
+
 @layer base {
   body {
-    font-family: 'Manrope', system-ui, -apple-system, sans-serif;
+    font-family: 'Inter', 'Manrope', system-ui, -apple-system, sans-serif;
+    background-color: var(--vetaro-bg);
+    color: var(--vetaro-ink);
   }
+}
+
+/* Native <details> FAQ disclosure (accessible, Ctrl+F searchable, progressive slide) */
+.vetaro-faq summary {
+  list-style: none;
+}
+.vetaro-faq summary::-webkit-details-marker {
+  display: none;
+}
+.vetaro-faq details::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+.vetaro-faq details:not([open])::details-content {
+  block-size: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .vetaro-faq details::details-content {
+    transition: block-size 0.25s ease, content-visibility 0.25s ease allow-discrete;
+  }
+}
+
+/* Native <dialog> modal scroll containment & backdrop */
+dialog.vetaro-dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog.vetaro-dialog::backdrop {
+  background-color: rgba(15, 27, 29, 0.62);
+  backdrop-filter: blur(2px);
+  overflow: hidden;
+  overscroll-behavior: contain;
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -19,28 +89,21 @@
 /* Scrollbar discreta e harmonizada com dark/light mode no Vetaro Studio */
 .vetaro-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+  scrollbar-color: var(--vetaro-scrollbar-thumb) transparent;
 }
-.dark .vetaro-scrollbar {
-  scrollbar-color: rgba(100, 116, 139, 0.38) transparent;
-}
-.vetaro-scrollbar::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-.vetaro-scrollbar::-webkit-scrollbar-track {
-  background: transparent;
-}
-.vetaro-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.35);
-  border-radius: 9999px;
-}
-.vetaro-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.6);
-}
-.dark .vetaro-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(100, 116, 139, 0.38);
-}
-.dark .vetaro-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 210, 150, 0.55);
+@supports not (scrollbar-color: auto) {
+  .vetaro-scrollbar {
+    scrollbar-width: auto;
+  }
+  .vetaro-scrollbar::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .vetaro-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .vetaro-scrollbar::-webkit-scrollbar-thumb {
+    background: var(--vetaro-scrollbar-thumb);
+    border-radius: 9999px;
+  }
 }

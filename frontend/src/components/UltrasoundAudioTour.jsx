@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { X, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 
 export const AUDIO_TOUR_STORAGE_KEY = 'vetaro_us_audio_tour_v1_seen';
 
@@ -153,68 +153,47 @@ export default function UltrasoundAudioTour({
             width: `${rect.width + 12}px`,
             height: `${rect.height + 12}px`,
             boxShadow: darkMode
-              ? '0 0 0 9999px rgba(5, 12, 18, 0.50), 0 0 0 1px rgba(0, 210, 150, 0.35), 0 0 24px rgba(0, 210, 150, 0.28)'
-              : '0 0 0 9999px rgba(15, 23, 42, 0.42), 0 0 0 1px rgba(13, 92, 86, 0.35), 0 0 20px rgba(0, 210, 150, 0.22)'
+              ? '0 0 0 9999px rgba(8, 13, 17, 0.56)'
+              : '0 0 0 9999px rgba(15, 27, 29, 0.40)'
           }}
-          className="fixed rounded-2xl border-2 border-[#00D296] pointer-events-none transition-all duration-200"
+          className="fixed rounded-xl border-2 border-vetaro-accent pointer-events-none transition-all duration-200"
         />
       )}
 
       {/* Cartão do Passo */}
       <div
         style={popoverStyle}
-        className={`fixed z-[95] rounded-2xl border p-4 shadow-2xl transition-all duration-200 ${
-          darkMode
-            ? 'bg-[#0F1C26] border-[#1E3545] text-white'
-            : 'bg-white border-slate-200 text-[#0A141D]'
-        }`}
+        className="fixed z-[95] rounded-xl border border-vetaro-border bg-vetaro-surface text-vetaro-ink p-4 shadow-lg transition-all duration-200"
       >
         <div className="flex items-center justify-between gap-2 mb-2">
-          <span
-            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
-              darkMode
-                ? 'bg-[#00D296]/15 text-[#00D296]'
-                : 'bg-[#0D5C56]/10 text-[#0D5C56]'
-            }`}
-          >
-            <Sparkles className="w-3 h-3" />
+          <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-vetaro-accent-soft text-vetaro-accent font-mono tabular-nums text-[11px] font-medium">
             {badgeLabel}
           </span>
           <button
             type="button"
             onClick={finishTour}
             aria-label="Fechar guia"
-            className={`p-1 rounded-lg transition ${
-              darkMode
-                ? 'text-slate-400 hover:text-white hover:bg-slate-800'
-                : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100'
-            }`}
+            className="p-1 rounded-lg text-vetaro-muted hover:text-vetaro-ink hover:bg-vetaro-subtle transition"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <h4 className="text-sm font-extrabold tracking-tight">{step.title}</h4>
-        <p
-          className={`text-xs mt-1.5 leading-relaxed ${
-            darkMode ? 'text-slate-300' : 'text-[#52657A]'
-          }`}
-        >
+        <h4 className="font-serif text-base font-medium tracking-tight text-vetaro-ink">{step.title}</h4>
+        <p className="text-xs mt-1.5 leading-relaxed text-vetaro-muted">
           {step.body}
         </p>
 
         <div className="mt-4 flex items-center justify-between gap-2">
-          {/* Dots */}
+          {/* Indicador de passos */}
           <div className="flex items-center gap-1.5">
             {activeSteps.map((_, idx) => (
               <span
                 key={idx}
-                className={`h-1.5 rounded-full transition-all ${
+                className={`h-1.5 rounded-sm transition-all ${
                   idx === stepIdx
-                    ? 'w-5 bg-[#00D296]'
-                    : darkMode
-                    ? 'w-1.5 bg-slate-700'
-                    : 'w-1.5 bg-slate-300'
+                    ? 'w-5 bg-vetaro-accent'
+                    : 'w-1.5 bg-vetaro-border'
                 }`}
               />
             ))}
@@ -225,11 +204,7 @@ export default function UltrasoundAudioTour({
               <button
                 type="button"
                 onClick={() => setStepIdx((s) => s - 1)}
-                className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold border transition ${
-                  darkMode
-                    ? 'border-[#1E3545] text-slate-300 hover:text-white'
-                    : 'border-slate-200 text-slate-600 hover:text-[#0A141D]'
-                }`}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-vetaro-border text-vetaro-muted hover:text-vetaro-ink hover:bg-vetaro-subtle transition"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
                 <span>Voltar</span>
@@ -238,9 +213,7 @@ export default function UltrasoundAudioTour({
               <button
                 type="button"
                 onClick={finishTour}
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition ${
-                  darkMode ? 'text-slate-400 hover:text-white' : 'text-slate-500 hover:text-slate-800'
-                }`}
+                className="px-2.5 py-1.5 rounded-lg text-xs font-medium text-vetaro-muted hover:text-vetaro-ink transition"
               >
                 Pular
               </button>
@@ -252,13 +225,9 @@ export default function UltrasoundAudioTour({
                 if (isLast) finishTour();
                 else setStepIdx((s) => s + 1);
               }}
-              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-extrabold transition ${
-                darkMode
-                  ? 'bg-[#00D296] text-[#052925] hover:brightness-110'
-                  : 'bg-[#0D5C56] text-white hover:brightness-110'
-              }`}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-vetaro-accent text-white dark:text-[#05241D] hover:bg-vetaro-accent-hover transition"
             >
-              <span>{isLast ? 'Entendi, vamos lá!' : 'Próximo'}</span>
+              <span>{isLast ? 'Entendi' : 'Próximo'}</span>
               {!isLast && <ChevronRight className="w-3.5 h-3.5" />}
             </button>
           </div>

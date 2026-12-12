@@ -87,7 +87,7 @@ export const VetaroLogo = ({ size = 32, dark = false, showText = true, textSize 
     {showText && (
       <span
         className={`font-extrabold tracking-tight ${textSize} ${
-          dark ? 'text-white' : 'text-[#0A141D]'
+          dark ? 'text-[#EEF3F2]' : 'text-[#0F1B1D]'
         }`}
       >
         vetaro
@@ -181,28 +181,28 @@ export const CardWaveBackground = ({ dark }) => (
 
 export const BRAND_COLORS = [
   {
-    hex: '#00D296',
-    name: 'Emerald Vetaro (Primária IA)',
-    usage: 'Botões no modo escuro, destaques ativos, ícones e indicadores de IA'
-  },
-  {
     hex: '#0D5C56',
-    name: 'Deep Teal (Institucional)',
-    usage: 'Botões no modo claro, gradientes do logo e fundos secundários'
+    name: 'Deep Teal (Primária Institucional)',
+    usage: 'CTAs principais, destaques ativos e identidade clínica no modo claro'
   },
   {
-    hex: '#0A141D',
-    name: 'Midnight Navy (Dark Background)',
-    usage: 'Fundo principal do Modo Escuro e tipografia principal no Modo Claro'
+    hex: '#18C496',
+    name: 'Emerald Clínico (Modo Escuro)',
+    usage: 'Destaques ativos e CTAs no Modo Sala de Exame (escuro)'
   },
   {
-    hex: '#637692',
-    name: 'Clinical Slate (Texto Secundário & Avatar)',
-    usage: 'Subtítulos, datas na tabela, bordas suaves e fundo do avatar MD'
+    hex: '#F6F7F4',
+    name: 'Papel Clínico (Fundo Claro)',
+    usage: 'Fundo principal off-white quente para leitura editorial confortável'
   },
   {
-    hex: '#F8FAFC',
-    name: 'Pure Ice (Light Background)',
-    usage: 'Fundo principal do Modo Claro, superfícies limpas e cartões'
+    hex: '#0D1317',
+    name: 'Sala de Exame (Fundo Escuro)',
+    usage: 'Fundo grafite técnico para leitura de ultrassom em ambiente escuro'
+  },
+  {
+    hex: '#0F1B1D',
+    name: 'Tinta Clínica (Texto Principal)',
+    usage: 'Tipografia principal de alto contraste no modo claro'
   }
 ];

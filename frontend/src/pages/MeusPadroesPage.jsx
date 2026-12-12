@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  Palette,
   Stethoscope,
   Building2,
   ArrowUpRight
@@ -34,109 +33,80 @@ export default function MeusPadroesPage({
   }, [padroesTab]);
 
   const handleDirtyUltrassom = useCallback((dirty) => {
-    setAbasComAlteracoes((prev) => (prev.ultrassom === dirty ? prev : { ...prev, ultrassom: dirty }));
+    setAbasComAlteracoes((prev) =>
+      prev.ultrassom === dirty ? prev : { ...prev, ultrassom: dirty }
+    );
   }, []);
 
   const handleDirtyCirurgia = useCallback((dirty) => {
-    setAbasComAlteracoes((prev) => (prev.cirurgia === dirty ? prev : { ...prev, cirurgia: dirty }));
+    setAbasComAlteracoes((prev) =>
+      prev.cirurgia === dirty ? prev : { ...prev, cirurgia: dirty }
+    );
   }, []);
 
   return (
-    <div className="space-y-4">
-      {/* Cabeçalho compacto e unificado do Hub Meus Padrões */}
-      <div
-        className={`px-4 py-3.5 sm:px-5 sm:py-4 rounded-2xl border transition ${
-          darkMode ? 'bg-[#0F1C26] border-slate-800' : 'bg-white border-slate-200'
-        }`}
-      >
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-[#00D296]/15 text-[#00D296] flex items-center justify-center shrink-0">
-              <Palette className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <h2 className="text-base sm:text-lg font-extrabold tracking-tight leading-tight">
-                Meus Padrões
-              </h2>
-              <p
-                className={`text-xs truncate mt-0.5 ${
-                  darkMode ? 'text-slate-400' : 'text-slate-500'
-                }`}
-              >
-                Diagramação, tipografia, assinatura e estrutura com pré-visualização A4 ao vivo.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 self-start lg:self-auto">
-            {/* Seletor Segmentado: Ultrassom vs Cirurgia */}
-            <div
-              className={`p-1 rounded-xl border inline-flex items-center gap-1 ${
-                darkMode
-                  ? 'bg-[#0A141D] border-slate-800'
-                  : 'bg-slate-100 border-slate-200'
-              }`}
-            >
-              <button
-                type="button"
-                onClick={() => setPadroesTab('ultrassom')}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1.5 transition ${
-                  padroesTab === 'ultrassom'
-                    ? 'bg-[#00D296] text-[#062E2B] shadow-xs'
-                    : darkMode
-                    ? 'text-slate-300 hover:text-white hover:bg-white/5'
-                    : 'text-slate-600 hover:text-[#0A141D] hover:bg-white/70'
-                }`}
-              >
-                <UltrasoundIcon className="w-3.5 h-3.5" />
-                <span>Laudo de Ultrassom</span>
-                {abasComAlteracoes.ultrassom && (
-                  <span
-                    title="Alterações não salvas"
-                    className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"
-                  />
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setPadroesTab('cirurgia')}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1.5 transition ${
-                  padroesTab === 'cirurgia'
-                    ? 'bg-[#00D296] text-[#062E2B] shadow-xs'
-                    : darkMode
-                    ? 'text-slate-300 hover:text-white hover:bg-white/5'
-                    : 'text-slate-600 hover:text-[#0A141D] hover:bg-white/70'
-                }`}
-              >
-                <Stethoscope className="w-3.5 h-3.5" />
-                <span>Relatório Cirúrgico</span>
-                {abasComAlteracoes.cirurgia && (
-                  <span
-                    title="Alterações não salvas"
-                    className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"
-                  />
-                )}
-              </button>
-            </div>
-
-            {onOpenPerfilMarca && (
-              <button
-                type="button"
-                onClick={onOpenPerfilMarca}
-                className={`px-3 py-2 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 transition ${
-                  darkMode
-                    ? 'bg-[#0A141D] border-slate-700 text-slate-200 hover:border-[#00D296] hover:text-[#00D296]'
-                    : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-[#0D5C56] hover:text-[#0D5C56]'
-                }`}
-              >
-                <Building2 className="w-3.5 h-3.5 text-[#00D296]" />
-                <span>Marca & Logo</span>
-                <ArrowUpRight className="w-3 h-3 opacity-70" />
-              </button>
+    <div className="space-y-5">
+      {/* Barra de alternância Ultrassom / Cirurgia + atalho de Marca */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-vetaro-border pb-3">
+        <div
+          role="tablist"
+          aria-label="Tipo de padrão de documento"
+          className="inline-flex items-center p-1 rounded-lg border border-vetaro-border bg-vetaro-surface gap-1"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={padroesTab === 'ultrassom'}
+            onClick={() => setPadroesTab('ultrassom')}
+            className={`px-3.5 py-2 rounded-md text-xs sm:text-sm font-medium flex items-center gap-2 transition-colors ${
+              padroesTab === 'ultrassom'
+                ? 'bg-vetaro-accent text-[var(--vetaro-accent-contrast)] font-semibold'
+                : 'text-vetaro-muted hover:text-vetaro-ink hover:bg-vetaro-subtle'
+            }`}
+          >
+            <UltrasoundIcon className="w-4 h-4 shrink-0" />
+            <span>Laudo de Ultrassom</span>
+            {abasComAlteracoes.ultrassom && (
+              <span
+                title="Alterações não salvas"
+                className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"
+              />
             )}
-          </div>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={padroesTab === 'cirurgia'}
+            onClick={() => setPadroesTab('cirurgia')}
+            className={`px-3.5 py-2 rounded-md text-xs sm:text-sm font-medium flex items-center gap-2 transition-colors ${
+              padroesTab === 'cirurgia'
+                ? 'bg-vetaro-accent text-[var(--vetaro-accent-contrast)] font-semibold'
+                : 'text-vetaro-muted hover:text-vetaro-ink hover:bg-vetaro-subtle'
+            }`}
+          >
+            <Stethoscope className="w-4 h-4 shrink-0" />
+            <span>Relatório Cirúrgico</span>
+            {abasComAlteracoes.cirurgia && (
+              <span
+                title="Alterações não salvas"
+                className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"
+              />
+            )}
+          </button>
         </div>
+
+        {onOpenPerfilMarca && (
+          <button
+            type="button"
+            onClick={onOpenPerfilMarca}
+            className="px-3.5 py-2 rounded-lg border border-vetaro-border bg-vetaro-surface hover:bg-vetaro-subtle text-xs font-medium text-vetaro-ink inline-flex items-center gap-1.5 transition-colors"
+          >
+            <Building2 className="w-3.5 h-3.5 text-vetaro-accent" />
+            <span>Marca, logo e assinatura</span>
+            <ArrowUpRight className="w-3.5 h-3.5 text-vetaro-muted" />
+          </button>
+        )}
       </div>
 
       {/* Conteúdo do Padrão Selecionado (mantém abas já visitadas montadas para preservar edições pendentes) */}

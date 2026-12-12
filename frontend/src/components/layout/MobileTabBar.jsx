@@ -1,7 +1,7 @@
 import React from 'react';
 import { Home, FileText, Clock, Settings, Wallet } from 'lucide-react';
 
-export default function MobileTabBar({ darkMode, activeNav, setActiveNav, newUiEnabled = false }) {
+export default function MobileTabBar({ activeNav, setActiveNav, newUiEnabled = false }) {
   if (newUiEnabled) {
     const items = [
       { id: 'inicio', label: 'Início', icon: Home, active: activeNav === 'inicio' },
@@ -13,18 +13,19 @@ export default function MobileTabBar({ darkMode, activeNav, setActiveNav, newUiE
       },
       { id: 'historico', label: 'Histórico', icon: Clock, active: activeNav === 'historico' },
       { id: 'volante', label: 'Volante', icon: Wallet, active: activeNav === 'volante' },
-      { id: 'configuracoes', label: 'Ajustes', icon: Settings, active: activeNav === 'configuracoes' || activeNav === 'meus-padroes' }
+      {
+        id: 'configuracoes',
+        label: 'Ajustes',
+        icon: Settings,
+        active: activeNav === 'configuracoes' || activeNav === 'meus-padroes'
+      }
     ];
 
     return (
       <nav
         translate="no"
-        aria-label="Navegação principal"
-        className={`notranslate border-t backdrop-blur-xl pt-2 pb-[max(0.65rem,env(safe-area-inset-bottom))] px-2 grid grid-cols-5 items-center gap-1 transition-colors ${
-          darkMode
-            ? 'bg-[#0C1720]/95 border-slate-800/90 text-slate-400 shadow-[0_-8px_24px_rgba(0,0,0,0.32)]'
-            : 'bg-white/95 border-slate-200 text-slate-500 shadow-[0_-8px_24px_rgba(15,23,42,0.08)]'
-        }`}
+        aria-label="Navegação principal mobile"
+        className="notranslate border-t border-vetaro-border bg-vetaro-surface/95 backdrop-blur-md pt-2 pb-[max(0.65rem,env(safe-area-inset-bottom))] px-2 grid grid-cols-5 items-center gap-1 transition-colors"
       >
         {items.map((item) => {
           const Icon = item.icon;
@@ -32,29 +33,22 @@ export default function MobileTabBar({ darkMode, activeNav, setActiveNav, newUiE
             <button
               key={item.id}
               type="button"
+              aria-current={item.active ? 'page' : undefined}
               onClick={() => setActiveNav(item.id)}
-              className={`flex flex-col items-center justify-center gap-0.5 min-h-[44px] min-w-0 px-1 rounded-xl transition active:scale-95 ${
+              className={`flex flex-col items-center justify-center gap-1 min-h-[44px] min-w-0 px-1 rounded-lg transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-vetaro-accent ${
                 item.active
-                  ? darkMode
-                    ? 'text-[#00D296]'
-                    : 'text-[#0D5C56]'
-                  : darkMode
-                  ? 'text-slate-400 hover:text-slate-200'
-                  : 'text-slate-500 hover:text-slate-800'
+                  ? 'text-vetaro-accent'
+                  : 'text-vetaro-muted hover:text-vetaro-ink'
               }`}
             >
               <span
-                className={`px-3.5 py-1 rounded-full transition-colors flex items-center justify-center ${
-                  item.active
-                    ? darkMode
-                      ? 'bg-[#00D296]/15'
-                      : 'bg-[#DDF7F0]'
-                    : 'bg-transparent'
+                className={`px-3 py-1 rounded-md transition-colors flex items-center justify-center ${
+                  item.active ? 'bg-vetaro-accent-soft' : 'bg-transparent'
                 }`}
               >
-                <Icon className="w-[19px] h-[19px] shrink-0" />
+                <Icon className="w-[18px] h-[18px] shrink-0" />
               </span>
-              <span className="text-[11px] font-extrabold truncate max-w-full leading-tight">
+              <span className="text-[11px] font-medium truncate max-w-full leading-tight">
                 {item.label}
               </span>
             </button>
@@ -65,19 +59,17 @@ export default function MobileTabBar({ darkMode, activeNav, setActiveNav, newUiE
   }
 
   return (
-    <div
+    <nav
       translate="no"
-      className={`notranslate border-t py-2.5 px-2 grid grid-cols-3 items-center gap-1 text-[11px] font-bold ${
-        darkMode
-          ? 'bg-[#0C1720] border-slate-800 text-slate-400'
-          : 'bg-white border-slate-200 text-slate-500'
-      }`}
+      aria-label="Navegação principal mobile"
+      className="notranslate border-t border-vetaro-border bg-vetaro-surface py-2.5 px-2 grid grid-cols-3 items-center gap-1 text-xs font-medium text-vetaro-muted"
     >
       <button
         type="button"
+        aria-current={activeNav === 'inicio' ? 'page' : undefined}
         onClick={() => setActiveNav('inicio')}
-        className={`flex flex-col items-center justify-center gap-1 min-w-0 px-1 ${
-          activeNav === 'inicio' ? 'text-[#00D296]' : ''
+        className={`flex flex-col items-center justify-center gap-1 min-h-[44px] min-w-0 px-1 ${
+          activeNav === 'inicio' ? 'text-vetaro-accent font-semibold' : ''
         }`}
       >
         <Home className="w-5 h-5 shrink-0" />
@@ -85,9 +77,10 @@ export default function MobileTabBar({ darkMode, activeNav, setActiveNav, newUiE
       </button>
       <button
         type="button"
+        aria-current={activeNav === 'historico' ? 'page' : undefined}
         onClick={() => setActiveNav('historico')}
-        className={`flex flex-col items-center justify-center gap-1 min-w-0 px-1 ${
-          activeNav === 'historico' ? 'text-[#00D296]' : ''
+        className={`flex flex-col items-center justify-center gap-1 min-h-[44px] min-w-0 px-1 ${
+          activeNav === 'historico' ? 'text-vetaro-accent font-semibold' : ''
         }`}
       >
         <Clock className="w-5 h-5 shrink-0" />
@@ -95,14 +88,15 @@ export default function MobileTabBar({ darkMode, activeNav, setActiveNav, newUiE
       </button>
       <button
         type="button"
+        aria-current={activeNav === 'configuracoes' ? 'page' : undefined}
         onClick={() => setActiveNav('configuracoes')}
-        className={`flex flex-col items-center justify-center gap-1 min-w-0 px-1 ${
-          activeNav === 'configuracoes' ? 'text-[#00D296]' : ''
+        className={`flex flex-col items-center justify-center gap-1 min-h-[44px] min-w-0 px-1 ${
+          activeNav === 'configuracoes' ? 'text-vetaro-accent font-semibold' : ''
         }`}
       >
         <Settings className="w-5 h-5 shrink-0" />
         <span className="truncate max-w-full leading-tight">Configurações</span>
       </button>
-    </div>
+    </nav>
   );
 }

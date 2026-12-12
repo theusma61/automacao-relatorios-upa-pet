@@ -1,6 +1,54 @@
 import React from 'react';
-import { Bell, ChevronDown, FlaskConical, Sparkles } from 'lucide-react';
+import { Bell, ChevronDown, Cpu, FlaskConical, Moon, Sun } from 'lucide-react';
 import ProfileDropdown from './ProfileDropdown';
+
+function getPageHeaderCopy(activeNav, greetingName) {
+  switch (activeNav) {
+    case 'ultrassom':
+      return {
+        eyebrow: 'Vetaro Studio · Diagnóstico por imagem',
+        title: 'Laudo de Ultrassom',
+        subtitle: 'Envie as capturas do aparelho para gerar e revisar no seu padrão.'
+      };
+    case 'relatorio':
+      return {
+        eyebrow: 'Vetaro Studio · Cirurgia',
+        title: 'Relatório Cirúrgico',
+        subtitle: 'Digite, dite ou anexe a ficha para estruturar no seu padrão oficial.'
+      };
+    case 'historico':
+      return {
+        eyebrow: 'Arquivo clínico',
+        title: 'Histórico de Documentos',
+        subtitle: 'Consulte, baixe em PDF ou Word e acompanhe links enviados.'
+      };
+    case 'meus-padroes':
+      return {
+        eyebrow: 'Personalização técnica',
+        title: 'Meus Padrões',
+        subtitle: 'Defina ordem dos órgãos, estilo textual, cabeçalho e modelos.'
+      };
+    case 'volante':
+      return {
+        eyebrow: 'Rotina volante',
+        title: 'Clínicas & Financeiro',
+        subtitle: 'Controle clínicas parceiras, repasses e extratos mensais em PDF.'
+      };
+    case 'configuracoes':
+      return {
+        eyebrow: 'Conta e preferências',
+        title: 'Configurações',
+        subtitle: 'Dados profissionais, assinatura e preferências do sistema.'
+      };
+    case 'inicio':
+    default:
+      return {
+        eyebrow: 'Bancada clínica',
+        title: `Olá, ${greetingName}`,
+        subtitle: 'Inicie um novo exame ou retome seus documentos recentes.'
+      };
+  }
+}
 
 export default function TopHeader({
   darkMode,
@@ -20,45 +68,31 @@ export default function TopHeader({
   onToggleLocalMock,
   compact = false
 }) {
-  const isRelatorio = activeNav === 'relatorio';
+  const headerCopy = getPageHeaderCopy(activeNav, userProfile.greetingName);
 
   return (
     <header
-      className={`flex items-start justify-between ${
-        isRelatorio ? 'mb-5' : compact ? 'mb-6' : 'mb-7'
+      className={`flex items-start justify-between gap-4 pb-6 border-b border-vetaro-border ${
+        compact ? 'mb-6' : 'mb-8'
       } relative`}
     >
-      <div>
-        {isRelatorio ? (
-          <>
-            <h1 className={`${compact ? 'text-xl' : 'text-2xl'} font-extrabold tracking-tight`}>
-              Relatório Cirúrgico
-            </h1>
-            <p
-              className={`text-xs sm:text-sm mt-0.5 font-medium ${
-                darkMode ? 'text-slate-400' : 'text-[#637692]'
-              }`}
-            >
-              Digite, dite ou anexe a ficha — a IA estrutura no seu padrão oficial.
-            </p>
-          </>
-        ) : (
-          <>
-            <h1 className={`${compact ? 'text-2xl' : 'text-3xl'} font-extrabold tracking-tight`}>
-              Olá, {userProfile.greetingName}!
-            </h1>
-            <p
-              className={`${compact ? 'text-xs mt-0.5' : 'text-sm mt-1'} font-medium ${
-                darkMode ? 'text-slate-400' : 'text-[#52657A]'
-              }`}
-            >
-              Tudo pronto para otimizar seu trabalho hoje?
-            </p>
-          </>
-        )}
+      <div className="min-w-0">
+        <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-vetaro-accent mb-1">
+          {headerCopy.eyebrow}
+        </p>
+        <h1
+          className={`font-serif ${
+            compact ? 'text-2xl' : 'text-3xl'
+          } font-normal tracking-[-0.02em] leading-tight text-vetaro-ink truncate`}
+        >
+          {headerCopy.title}
+        </h1>
+        <p className="text-xs sm:text-sm text-vetaro-muted mt-1 leading-relaxed">
+          {headerCopy.subtitle}
+        </p>
       </div>
 
-      <div className="flex items-center gap-3 sm:gap-4 relative">
+      <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 relative pt-1">
         {localMockState?.disponivel && onToggleLocalMock && (
           <button
             type="button"
@@ -69,25 +103,21 @@ export default function TopHeader({
                 ? 'Modo Simulação Local ativo (0 tokens). Clique para ativar chamadas reais à IA Gemini.'
                 : 'IA Real Gemini ativa neste ambiente local (consome tokens). Clique para voltar à simulação de 0 tokens.'
             }
-            className={`px-3 py-1.5 rounded-full border text-xs font-extrabold inline-flex items-center gap-1.5 transition shrink-0 ${
+            className={`px-3 py-2 rounded-lg border font-mono text-[11px] font-medium inline-flex items-center gap-1.5 transition-colors shrink-0 ${
               localMockState.ativo
-                ? darkMode
-                  ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/25'
-                  : 'bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100'
-                : darkMode
-                ? 'bg-amber-500/20 border-amber-500/50 text-amber-300 hover:bg-amber-500/30'
-                : 'bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100'
+                ? 'bg-vetaro-accent-soft border-vetaro-accent/40 text-vetaro-accent hover:border-vetaro-accent'
+                : 'bg-amber-500/10 border-amber-500/40 text-amber-700 dark:text-amber-300 hover:border-amber-500'
             }`}
           >
             {localMockState.ativo ? (
               <>
                 <FlaskConical className="w-3.5 h-3.5" />
-                <span>Local · IA Simulada (0 tokens)</span>
+                <span>Simulação local (0 tokens)</span>
               </>
             ) : (
               <>
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Local · IA Real (Gemini)</span>
+                <Cpu className="w-3.5 h-3.5" />
+                <span>IA Real (Gemini)</span>
               </>
             )}
           </button>
@@ -95,39 +125,54 @@ export default function TopHeader({
 
         <button
           type="button"
-          onClick={onBellClick}
-          className="p-2 rounded-full hover:bg-slate-500/10 relative"
-          title="Notificações"
+          onClick={() => setDarkMode(!darkMode)}
+          aria-label={darkMode ? 'Ativar modo claro' : 'Ativar modo escuro'}
+          title={darkMode ? 'Modo Claro (Papel Clínico)' : 'Modo Escuro (Sala de Exame)'}
+          className="p-2 rounded-lg border border-vetaro-border bg-vetaro-surface text-vetaro-muted hover:text-vetaro-ink transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vetaro-accent"
         >
-          <Bell className="w-5 h-5" />
-          <span className="absolute top-1.5 right-2 w-2 h-2 rounded-full bg-[#00D296]" />
+          {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
         </button>
 
         <button
           type="button"
-          onClick={() => setProfileMenuOpen(!profileMenuOpen)}
-          className="flex items-center gap-2"
+          onClick={onBellClick}
+          aria-label="Notificações"
+          title="Notificações"
+          className="p-2 rounded-lg border border-vetaro-border bg-vetaro-surface text-vetaro-muted hover:text-vetaro-ink transition-colors relative focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vetaro-accent"
+        >
+          <Bell className="w-4 h-4" />
+          <span
+            aria-hidden="true"
+            className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-vetaro-signal"
+          />
+        </button>
+
+        <button
+          type="button"
+          aria-expanded={profileMenuOpen}
+          aria-haspopup="menu"
+          onClick={(e) => {
+            e.stopPropagation();
+            setProfileMenuOpen(!profileMenuOpen);
+          }}
+          className="pl-1.5 pr-2.5 py-1 rounded-lg border border-vetaro-border bg-vetaro-surface hover:bg-vetaro-subtle transition-colors flex items-center gap-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vetaro-accent"
         >
           {userProfile.foto ? (
             <img
               src={userProfile.foto}
               alt={userProfile.name}
-              className={`${
-                compact ? 'w-9 h-9' : 'w-10 h-10'
-              } rounded-full object-cover border border-[#00D296]/40`}
+              className="w-7 h-7 rounded-md object-cover border border-vetaro-border"
             />
           ) : (
-            <div
-              className={`${
-                compact ? 'w-9 h-9 text-xs' : 'w-10 h-10 text-sm'
-              } rounded-full flex items-center justify-center font-bold ${
-                darkMode ? 'bg-white text-[#0A141D]' : 'bg-[#1E2D3D] text-white'
-              }`}
-            >
-              {userProfile.initials || 'MD'}
+            <div className="w-7 h-7 rounded-md bg-vetaro-accent text-[var(--vetaro-accent-contrast)] flex items-center justify-center font-mono text-xs font-semibold">
+              {userProfile.initials || 'VT'}
             </div>
           )}
-          <ChevronDown className="w-4 h-4" />
+          <ChevronDown
+            className={`w-3.5 h-3.5 text-vetaro-muted transition-transform duration-150 ${
+              profileMenuOpen ? 'rotate-180' : ''
+            }`}
+          />
         </button>
 
         {profileMenuOpen && (

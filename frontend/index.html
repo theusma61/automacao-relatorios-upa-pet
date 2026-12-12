@@ -1,13 +1,15 @@
 <!DOCTYPE html>
-<html lang="pt-BR" translate="no" class="dark">
+<html lang="pt-BR" translate="no">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
   <meta name="google" content="notranslate" />
   <title>Vetaro — Sistema de Laudo de Ultrassom Veterinário com IA</title>
   <meta name="description" content="Sistema de laudo de ultrassom veterinário e relatório cirúrgico com IA no seu padrão visual. Revise no Vetaro Studio, envie no WhatsApp com resumo ao tutor e controle clínicas parceiras no Modo Volante. Teste 5 laudos grátis." />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
-  <meta name="theme-color" content="#0A141D" />
+  <meta name="theme-color" content="#F6F7F4" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0D1317" media="(prefers-color-scheme: dark)" />
   <link rel="canonical" href="https://vetaro.com.br/" />
 
   <!-- Open Graph / WhatsApp / LinkedIn -->
@@ -39,7 +41,7 @@
   <meta name="apple-mobile-web-app-title" content="Vetaro" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
 
   <script type="application/ld+json">
 {
@@ -194,7 +196,7 @@
       try {
         var saved = localStorage.getItem('tema_preferencia');
         var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-        var isDark = saved ? (saved === 'dark' || (saved === 'system' && prefersDark)) : true;
+        var isDark = saved ? (saved === 'dark' || (saved === 'system' && prefersDark)) : false;
         if (isDark) {
           document.documentElement.classList.add('dark');
         } else {
@@ -204,7 +206,7 @@
     })();
   </script>
 </head>
-<body class="notranslate bg-[#F8FAFC] dark:bg-[#0A141D] text-[#0A141D] dark:text-white antialiased selection:bg-[#00D296]/30">
+<body class="notranslate bg-[var(--vetaro-bg)] text-[var(--vetaro-ink)] antialiased selection:bg-[#0D5C56]/20 dark:selection:bg-[#18C496]/25">
   <div id="root"></div>
   <noscript>
     <main style="max-width:860px;margin:40px auto;padding:0 20px;font-family:Manrope,sans-serif;line-height:1.6;">

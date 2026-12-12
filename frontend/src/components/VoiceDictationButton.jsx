@@ -90,14 +90,12 @@ export default function VoiceDictationButton({
       type="button"
       onClick={toggleListening}
       title={listening ? 'Parar ditado por voz' : title}
-      className={`inline-flex items-center gap-1.5 rounded-lg border font-bold transition ${
-        compact ? 'px-2 py-1 text-[11px]' : 'px-2.5 py-1 text-[11px]'
+      className={`inline-flex items-center gap-1.5 rounded-lg border font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vetaro-accent ${
+        compact ? 'px-2 py-1 text-[11px]' : 'px-2.5 py-1 text-xs'
       } ${
         listening
-          ? 'bg-rose-500/20 text-rose-400 border-rose-500/50 animate-pulse'
-          : darkMode
-          ? 'bg-[#0A141D] text-[#00D296] border-slate-700 hover:border-[#00D296]'
-          : 'bg-white text-[#0D5C56] border-slate-200 hover:border-[#0D5C56]'
+          ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/40'
+          : 'bg-vetaro-surface text-vetaro-accent border-vetaro-border hover:border-vetaro-accent hover:bg-vetaro-accent-soft'
       }`}
     >
       {listening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}

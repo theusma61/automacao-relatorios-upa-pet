@@ -1,7 +1,7 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
 import {
   CheckCircle2,
-  Wand2,
+  ArrowRight,
   Download,
   FileCheck,
   Lock,
@@ -21,7 +21,6 @@ import {
 import {
   VetaroLogo,
   UltrasoundIcon,
-  CardWaveBackground,
   CloudUploadVetaroIcon
 } from '../components/icons/VetaroIcons';
 import ReportPreviewModal from '../components/modals/ReportPreviewModal';
@@ -1006,12 +1005,8 @@ export default function UltrasoundGenerator({
   return (
     <div className="space-y-5">
       {/* Barra de Mini-Abas Multi-Exames de Ultrassom */}
-      <div
-        className={`rounded-2xl p-2 border shadow-sm ${
-          darkMode ? 'bg-[#0C1720] border-[#1E3545]' : 'bg-slate-100/90 border-slate-200'
-        }`}
-      >
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+      <div className="rounded-xl p-1.5 border border-vetaro-border bg-vetaro-surface">
+        <div role="tablist" aria-label="Exames em andamento" className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           {tabs.map((tab) => {
             const isActive = tab.id === activeTab?.id;
             const label = getTabLabel(tab);
@@ -1021,32 +1016,28 @@ export default function UltrasoundGenerator({
                 onClick={() => setActiveTabId(tab.id)}
                 role="tab"
                 aria-selected={isActive}
-                className={`group flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-extrabold cursor-pointer transition shrink-0 border select-none ${
+                className={`group flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium cursor-pointer transition-colors shrink-0 border select-none ${
                   isActive
-                    ? darkMode
-                      ? 'bg-[#0F1C26] text-white border-[#00D296]/70 shadow-md'
-                      : 'bg-white text-[#0A141D] border-[#0D5C56]/50 shadow-sm'
-                    : darkMode
-                    ? 'bg-transparent text-slate-400 border-transparent hover:bg-slate-800/60 hover:text-slate-200'
-                    : 'bg-transparent text-slate-600 border-transparent hover:bg-white/70 hover:text-slate-900'
+                    ? 'bg-vetaro-accent-soft text-vetaro-ink border-vetaro-accent/50 font-semibold'
+                    : 'bg-transparent text-vetaro-muted border-transparent hover:bg-vetaro-subtle hover:text-vetaro-ink'
                 }`}
               >
                 {tab.status === 'generating' ? (
-                  <Loader2 className="w-3.5 h-3.5 text-[#00D296] animate-spin shrink-0" />
+                  <Loader2 className="w-3.5 h-3.5 text-vetaro-accent animate-spin shrink-0" />
                 ) : tab.status === 'queued' ? (
-                  <Clock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                  <Clock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
                 ) : tab.status === 'done' ? (
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#00D296] shrink-0" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-vetaro-accent shrink-0" />
                 ) : tab.status === 'error' ? (
-                  <AlertCircle className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                  <AlertCircle className="w-3.5 h-3.5 text-rose-500 shrink-0" />
                 ) : (
-                  <UltrasoundIcon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-[#00D296]' : 'opacity-60'}`} />
+                  <UltrasoundIcon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-vetaro-accent' : 'opacity-65'}`} />
                 )}
 
                 <span className="max-w-[140px] truncate">{label}</span>
 
                 {tab.status === 'queued' && (
-                  <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">
+                  <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300">
                     Fila
                   </span>
                 )}
@@ -1055,15 +1046,16 @@ export default function UltrasoundGenerator({
                   type="button"
                   onClick={(e) => handleCloseTab(e, tab.id)}
                   disabled={tab.status === 'generating'}
+                  aria-label={`Fechar ${label}`}
                   title={
                     tab.status === 'generating'
                       ? 'Aguarde a geração terminar para fechar'
                       : 'Fechar aba'
                   }
-                  className={`p-0.5 rounded-md transition ${
+                  className={`p-0.5 rounded transition-colors ${
                     tab.status === 'generating'
                       ? 'opacity-30 cursor-not-allowed'
-                      : 'opacity-50 group-hover:opacity-100 hover:bg-rose-500/20 hover:text-rose-400'
+                      : 'opacity-50 group-hover:opacity-100 hover:bg-rose-500/15 hover:text-rose-600 dark:hover:text-rose-400'
                   }`}
                 >
                   <X className="w-3 h-3" />
@@ -1072,38 +1064,34 @@ export default function UltrasoundGenerator({
             );
           })}
 
-          {/* Botão Nova Aba */}
           <button
             type="button"
             onClick={handleAddTab}
             disabled={tabs.length >= MAX_ULTRASOUND_TABS}
             title={
               tabs.length >= MAX_ULTRASOUND_TABS
-                ? `Máximo de ${MAX_ULTRASOUND_TABS} abas simultâneas para manter o servidor rápido`
+                ? `Máximo de ${MAX_ULTRASOUND_TABS} abas simultâneas`
                 : 'Abrir nova aba para outro exame de ultrassom'
             }
-            className={`px-3 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 shrink-0 border border-dashed transition ${
+            className={`px-3 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 shrink-0 border border-dashed transition-colors ${
               tabs.length >= MAX_ULTRASOUND_TABS
-                ? 'opacity-40 cursor-not-allowed border-slate-600 text-slate-500'
-                : darkMode
-                ? 'border-[#00D296]/40 text-[#00D296] hover:bg-[#00D296]/15'
-                : 'border-[#0D5C56]/40 text-[#0D5C56] hover:bg-[#0D5C56]/10'
+                ? 'opacity-40 cursor-not-allowed border-vetaro-border text-vetaro-muted'
+                : 'border-vetaro-border text-vetaro-accent hover:border-vetaro-accent hover:bg-vetaro-accent-soft'
             }`}
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>Nova Aba</span>
-            <span className="text-[10px] opacity-75">
-              ({tabs.length}/{MAX_ULTRASOUND_TABS})
+            <span>Nova aba</span>
+            <span className="font-mono text-[10px] tabular-nums text-vetaro-muted">
+              {tabs.length}/{MAX_ULTRASOUND_TABS}
             </span>
           </button>
 
-          {/* Indicador de gerações em segundo plano */}
           {(generatingCount > 0 || queuedCount > 0) && (
             <div className="ml-auto flex items-center gap-2 pl-2 shrink-0">
-              <span className="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-[#00D296]/15 text-[#00D296] border border-[#00D296]/30 flex items-center gap-1.5">
+              <span className="px-2.5 py-1 rounded-md font-mono text-[11px] tabular-nums bg-vetaro-accent-soft text-vetaro-accent border border-vetaro-accent/30 flex items-center gap-1.5">
                 <Loader2 className="w-3 h-3 animate-spin" />
                 <span>
-                  {generatingCount} gerando{queuedCount > 0 ? ` • ${queuedCount} na fila` : ''}
+                  {generatingCount} gerando{queuedCount > 0 ? ` · ${queuedCount} na fila` : ''}
                 </span>
               </span>
             </div>
@@ -1111,7 +1099,7 @@ export default function UltrasoundGenerator({
         </div>
       </div>
 
-      {/* Input Oculto para Fotos Reais (sempre montado para permitir reset/adição) */}
+      {/* Input Oculto para Fotos Reais */}
       <input
         ref={fileInputRef}
         type="file"
@@ -1121,53 +1109,49 @@ export default function UltrasoundGenerator({
         onChange={(e) => handleFilesSelected(e.target.files, { append: preSelectionEnabled && activeTab.mindrayFiles.length > 0 })}
       />
 
-      {/* Resultado Real Gerado pela IA (em destaque no topo assim que concluir) */}
+      {/* Resultado Real Gerado */}
       {activeTab.status === 'done' && activeTab.generatedOutput && (
         <div
           ref={resultCardRef}
-          className={`p-5 sm:p-6 rounded-2xl border space-y-4 transition shadow-lg ${
-            darkMode ? 'bg-[#0F1C26] border-[#00D296]/50' : 'bg-white border-[#00D296]/50'
-          }`}
+          className="p-5 sm:p-6 rounded-xl border border-vetaro-accent/60 bg-vetaro-surface space-y-4"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-700/40">
-            <div className="flex items-center gap-2">
-              <VetaroLogo size={22} dark={darkMode} textSize="text-base" />
-              <span className="text-xs font-extrabold text-[#00D296]">
-                • Laudo Gerado com Sucesso ({getTabLabel(activeTab)})!
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-vetaro-border-subtle">
+            <div className="flex items-center gap-2.5">
+              <VetaroLogo size={20} dark={darkMode} textSize="text-base" />
+              <span className="font-mono text-xs text-vetaro-accent font-medium">
+                Laudo concluído · {getTabLabel(activeTab)}
               </span>
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => updateTabById(activeTab.id, { reportPageTab: 'p1' })}
-                className={`px-3 py-1 rounded-lg text-xs font-extrabold ${
-                  activeTab.reportPageTab === 'p1'
-                    ? 'bg-[#00D296] text-[#062E2B]'
-                    : 'bg-slate-500/10 text-slate-400'
-                }`}
-              >
-                Página 1: Resumo do Exame
-              </button>
-              <button
-                type="button"
-                onClick={() => updateTabById(activeTab.id, { reportPageTab: 'p2' })}
-                className={`px-3 py-1 rounded-lg text-xs font-extrabold ${
-                  activeTab.reportPageTab === 'p2'
-                    ? 'bg-[#00D296] text-[#062E2B]'
-                    : 'bg-slate-500/10 text-slate-400'
-                }`}
-              >
-                Página 2: Imagens Enviadas ({activeTab.mindrayFiles.length})
-              </button>
+              <div className="inline-flex p-0.5 rounded-lg border border-vetaro-border bg-vetaro-bg">
+                <button
+                  type="button"
+                  onClick={() => updateTabById(activeTab.id, { reportPageTab: 'p1' })}
+                  className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
+                    activeTab.reportPageTab === 'p1'
+                      ? 'bg-vetaro-accent text-[var(--vetaro-accent-contrast)] font-semibold'
+                      : 'text-vetaro-muted hover:text-vetaro-ink'
+                  }`}
+                >
+                  Resumo
+                </button>
+                <button
+                  type="button"
+                  onClick={() => updateTabById(activeTab.id, { reportPageTab: 'p2' })}
+                  className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
+                    activeTab.reportPageTab === 'p2'
+                      ? 'bg-vetaro-accent text-[var(--vetaro-accent-contrast)] font-semibold'
+                      : 'text-vetaro-muted hover:text-vetaro-ink'
+                  }`}
+                >
+                  Imagens ({activeTab.mindrayFiles.length})
+                </button>
+              </div>
               <button
                 type="button"
                 onClick={handleResetActiveTab}
-                className={`px-3 py-1 rounded-lg text-xs font-extrabold flex items-center gap-1 border transition ${
-                  darkMode
-                    ? 'bg-slate-800/80 text-slate-200 border-slate-700 hover:border-[#00D296]'
-                    : 'bg-slate-100 text-slate-700 border-slate-300 hover:border-[#0D5C56]'
-                }`}
+                className="px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 border border-vetaro-border bg-vetaro-subtle hover:bg-vetaro-bg text-vetaro-ink transition-colors"
                 title="Limpar esta aba para iniciar outro exame"
               >
                 <RotateCcw className="w-3 h-3" />
@@ -1177,13 +1161,7 @@ export default function UltrasoundGenerator({
           </div>
 
           {activeTab.reportPageTab === 'p1' ? (
-            <pre
-              className={`text-xs leading-relaxed whitespace-pre-wrap font-sans p-4 rounded-xl border ${
-                darkMode
-                  ? 'bg-[#0A141D] border-slate-800 text-slate-200'
-                  : 'bg-slate-50 border-slate-200 text-slate-700'
-              }`}
-            >
+            <pre className="text-xs sm:text-sm leading-relaxed whitespace-pre-wrap font-sans p-4 rounded-lg border border-vetaro-border bg-vetaro-subtle text-vetaro-ink">
               {activeTab.generatedOutput}
             </pre>
           ) : (
@@ -1191,13 +1169,9 @@ export default function UltrasoundGenerator({
               {activeTab.mindrayFiles.map((img, i) => (
                 <div
                   key={i}
-                  className={`p-3 rounded-xl border text-center ${
-                    darkMode
-                      ? 'bg-[#0A141D] border-slate-800'
-                      : 'bg-slate-50 border-slate-200'
-                  }`}
+                  className="p-2.5 rounded-lg border border-vetaro-border bg-vetaro-subtle text-center"
                 >
-                  <div className="h-24 rounded-lg bg-gradient-to-br from-[#0D3131] to-[#08151E] flex flex-col items-center justify-center text-[#00D296] mb-2 border border-teal-500/20 overflow-hidden">
+                  <div className="h-24 rounded-md bg-[#0D1317] flex flex-col items-center justify-center text-vetaro-accent mb-2 border border-vetaro-border-subtle overflow-hidden">
                     {img.previewUrl ? (
                       <img
                         src={img.previewUrl}
@@ -1207,35 +1181,31 @@ export default function UltrasoundGenerator({
                     ) : (
                       <>
                         <UltrasoundIcon className="w-6 h-6 mb-1" />
-                        <span className="text-[10px] font-bold">{img.measure}</span>
+                        <span className="font-mono text-[10px]">{img.measure}</span>
                       </>
                     )}
                   </div>
-                  <p className="text-[11px] font-bold truncate">{img.name}</p>
+                  <p className="text-xs font-medium text-vetaro-ink truncate">{img.name}</p>
                 </div>
               ))}
             </div>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-vetaro-border-subtle">
             <div className="flex flex-wrap items-center gap-3">
               <button
                 type="button"
                 onClick={onNavigateHome}
-                className="text-xs font-bold text-slate-400 hover:text-white"
+                className="text-xs font-medium text-vetaro-muted hover:text-vetaro-ink transition-colors"
               >
-                ← Voltar ao Início
+                ← Voltar ao início
               </button>
 
               {activeTab.mindrayFiles.length > 0 && (
                 <button
                   type="button"
                   onClick={() => setShowPreSelectionAfterDone((v) => !v)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border inline-flex items-center gap-1.5 transition ${
-                    darkMode
-                      ? 'bg-slate-800/70 border-slate-700 text-slate-200 hover:border-[#00D296]/60'
-                      : 'bg-slate-100 border-slate-300 text-slate-700 hover:border-[#0D5C56]/60'
-                  }`}
+                  className="px-3 py-1.5 rounded-lg text-xs font-medium border border-vetaro-border bg-vetaro-subtle hover:bg-vetaro-bg text-vetaro-ink inline-flex items-center gap-1.5 transition-colors"
                 >
                   {showPreSelectionAfterDone ? (
                     <ChevronUp className="w-3.5 h-3.5" />
@@ -1245,7 +1215,7 @@ export default function UltrasoundGenerator({
                   <span>
                     {showPreSelectionAfterDone
                       ? 'Ocultar pré-seleção'
-                      : `Revisar fotos / Regerar (${activeTab.mindrayFiles.length})`}
+                      : `Revisar fotos / regerar (${activeTab.mindrayFiles.length})`}
                   </span>
                 </button>
               )}
@@ -1256,10 +1226,10 @@ export default function UltrasoundGenerator({
                 <button
                   type="button"
                   onClick={() => setPreviewModalTabId(activeTab.id)}
-                  className="px-4 py-2 rounded-xl text-xs font-extrabold bg-gradient-to-r from-[#00D296] to-[#00B884] text-[#052925] flex items-center gap-1.5 shadow-md hover:brightness-110"
+                  className="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-vetaro-accent hover:bg-vetaro-accent-hover text-[var(--vetaro-accent-contrast)] inline-flex items-center gap-1.5 transition-colors"
                 >
                   <Eye className="w-4 h-4" />
-                  <span>Pré-Visualizar & Editar Laudo</span>
+                  <span>Revisar e editar no Studio</span>
                 </button>
               )}
 
@@ -1268,9 +1238,10 @@ export default function UltrasoundGenerator({
                   href={activeTab.downloadLinks.docxUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="px-4 py-2 rounded-xl text-xs font-extrabold border border-[#00D296]/40 text-[#00D296] flex items-center gap-1.5"
+                  className="px-3.5 py-2 rounded-lg text-xs font-medium border border-vetaro-border bg-vetaro-subtle hover:bg-vetaro-bg text-vetaro-ink inline-flex items-center gap-1.5 transition-colors"
                 >
-                  <FileCheck className="w-4 h-4" /> Baixar Laudo em Word (.docx)
+                  <FileCheck className="w-4 h-4 text-vetaro-accent" />
+                  <span>Word (.docx)</span>
                 </a>
               )}
 
@@ -1279,9 +1250,10 @@ export default function UltrasoundGenerator({
                   href={activeTab.downloadLinks.pdfUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="px-4 py-2 rounded-xl text-xs font-extrabold bg-[#00D296] text-[#062E2B] flex items-center gap-1.5 shadow-sm"
+                  className="px-3.5 py-2 rounded-lg text-xs font-medium border border-vetaro-accent/40 bg-vetaro-accent-soft text-vetaro-accent hover:border-vetaro-accent inline-flex items-center gap-1.5 transition-colors"
                 >
-                  <Download className="w-4 h-4" /> Baixar Laudo em PDF
+                  <Download className="w-4 h-4" />
+                  <span>PDF A4</span>
                 </a>
               )}
             </div>
@@ -1290,64 +1262,48 @@ export default function UltrasoundGenerator({
       )}
 
       {(activeTab.status !== 'done' || !activeTab.generatedOutput || showPreSelectionAfterDone) && (
-      <div
-        className={`relative rounded-2xl p-5 sm:p-7 border overflow-hidden transition shadow-lg ${
-          darkMode
-            ? 'bg-[#0F1C26] border-[#1E3545] text-white'
-            : 'bg-white border-slate-200 text-[#0A141D]'
-        }`}
-      >
-        <CardWaveBackground dark={darkMode} />
-
-        {/* Cabeçalho */}
+      <div className="rounded-xl p-5 sm:p-6 border border-vetaro-border bg-vetaro-surface text-vetaro-ink">
+        {/* Cabeçalho da aba */}
         <div
-          className={`relative z-10 flex flex-col sm:flex-row sm:items-start justify-between ${
-            isMobileLayout && newUiEnabled ? 'gap-2.5 mb-4' : 'gap-4 mb-6'
+          className={`flex flex-col sm:flex-row sm:items-start justify-between ${
+            isMobileLayout && newUiEnabled ? 'gap-2.5 mb-4' : 'gap-4 mb-5'
           }`}
         >
           <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <h2 className={`${isMobileLayout && newUiEnabled ? 'text-base' : 'text-lg sm:text-xl'} font-extrabold tracking-tight`}>
-                {isMobileLayout && newUiEnabled ? 'Laudo de Ultrassonografia' : 'Laudo de Ultrassonografia Abdominal'}
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h2 className="font-serif text-xl sm:text-2xl font-normal tracking-[-0.02em] text-vetaro-ink">
+                {isMobileLayout && newUiEnabled ? 'Capturas do exame' : 'Ultrassonografia Abdominal'}
               </h2>
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-[#00D296]/15 text-[#00D296] border border-[#00D296]/30">
+              <span className="px-2 py-0.5 rounded-md font-mono text-[11px] font-medium bg-vetaro-accent-soft text-vetaro-accent">
                 {getTabLabel(activeTab)}
               </span>
             </div>
             {!(isMobileLayout && newUiEnabled) && (
-              <p
-                className={`text-xs sm:text-sm mt-1 max-w-xl leading-relaxed ${
-                  darkMode ? 'text-slate-300' : 'text-[#52657A]'
-                }`}
-              >
-                Envie as capturas de tela do Mindray com calipers e identificações para análise
-                automática. Você pode alternar entre abas enquanto outro laudo é gerado.
+              <p className="text-xs sm:text-sm mt-1 max-w-xl leading-relaxed text-vetaro-muted">
+                Envie as capturas de tela do aparelho com calipers e identificações. Você pode abrir outras abas enquanto um laudo é processado.
               </p>
             )}
           </div>
 
           {isMobileLayout && newUiEnabled ? (
             ((cotaInfo && !isCotaIlimitada) || activeTab.status === 'done') && (
-              /* Chips discretos mobile (mantém o upload logo acima da dobra) */
-              <div className="flex items-center gap-2 overflow-x-auto pb-0.5 -mx-1 px-1">
+              <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
                 {cotaInfo && !isCotaIlimitada && (
                   <span
-                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold flex items-center gap-1 border shrink-0 ${
+                    className={`px-2.5 py-1 rounded-md font-mono text-[11px] tabular-nums flex items-center gap-1.5 border shrink-0 ${
                       isCotaBloqueada
-                        ? 'bg-rose-950/50 border-rose-500/50 text-rose-300'
-                        : darkMode
-                        ? 'bg-[#142634] border-[#2A445A] text-slate-200'
-                        : 'bg-slate-100 border-slate-200 text-slate-700'
+                        ? 'bg-rose-500/10 border-rose-500/40 text-rose-700 dark:text-rose-300'
+                        : 'bg-vetaro-subtle border-vetaro-border text-vetaro-muted'
                     }`}
                   >
                     {isCotaBloqueada ? (
                       <>
-                        <Lock className="w-3 h-3 text-rose-400 shrink-0" />
+                        <Lock className="w-3 h-3 shrink-0" />
                         <span>Cota esgotada</span>
                       </>
                     ) : (
                       <>
-                        <Zap className="w-3 h-3 text-amber-400 shrink-0" />
+                        <Zap className="w-3 h-3 text-vetaro-accent shrink-0" />
                         <span>{cotaInfo.disponivel} rest.</span>
                       </>
                     )}
@@ -1358,11 +1314,7 @@ export default function UltrasoundGenerator({
                   <button
                     type="button"
                     onClick={handleResetActiveTab}
-                    className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold flex items-center gap-1 border shrink-0 transition active:scale-95 ${
-                      darkMode
-                        ? 'bg-slate-800/80 text-slate-200 border-slate-700'
-                        : 'bg-slate-100 text-slate-700 border-slate-300'
-                    }`}
+                    className="px-2.5 py-1 rounded-md text-xs font-medium flex items-center gap-1 border border-vetaro-border bg-vetaro-subtle text-vetaro-ink shrink-0"
                   >
                     <RotateCcw className="w-3 h-3" />
                     <span>Novo</span>
@@ -1372,16 +1324,12 @@ export default function UltrasoundGenerator({
             )
           ) : (
             (activeTab.status === 'done' || (cotaInfo && !isCotaIlimitada)) && (
-              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
                 {activeTab.status === 'done' && (
                   <button
                     type="button"
                     onClick={handleResetActiveTab}
-                    className={`px-3 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 border transition ${
-                      darkMode
-                        ? 'bg-slate-800/80 text-slate-200 border-slate-700 hover:border-[#00D296]'
-                        : 'bg-slate-100 text-slate-700 border-slate-300 hover:border-[#0D5C56]'
-                    }`}
+                    className="px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 border border-vetaro-border bg-vetaro-subtle hover:bg-vetaro-bg text-vetaro-ink transition-colors"
                     title="Limpar esta aba para iniciar outro exame"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
@@ -1391,25 +1339,21 @@ export default function UltrasoundGenerator({
 
                 {cotaInfo && !isCotaIlimitada && (
                   <div
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 border transition ${
+                    className={`px-3 py-1.5 rounded-lg font-mono text-xs tabular-nums flex items-center gap-1.5 border ${
                       isCotaBloqueada
-                        ? darkMode
-                          ? 'bg-rose-950/50 border-rose-500/50 text-rose-300 animate-pulse'
-                          : 'bg-rose-50 border-rose-300 text-rose-700'
-                        : darkMode
-                        ? 'bg-[#142634] border-[#2A445A] text-slate-200'
-                        : 'bg-slate-100 border-slate-200 text-slate-700'
+                        ? 'bg-rose-500/10 border-rose-500/40 text-rose-700 dark:text-rose-300'
+                        : 'bg-vetaro-subtle border-vetaro-border text-vetaro-muted'
                     }`}
                     title={`Cota mensal: ${cotaInfo.consumido}/${cotaInfo.limite} laudos utilizados`}
                   >
                     {isCotaBloqueada ? (
                       <>
-                        <Lock className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-                        <span>Cota Esgotada ({cotaInfo.consumido}/{cotaInfo.limite})</span>
+                        <Lock className="w-3.5 h-3.5 shrink-0" />
+                        <span>Cota esgotada ({cotaInfo.consumido}/{cotaInfo.limite})</span>
                       </>
                     ) : (
                       <>
-                        <Zap className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                        <Zap className="w-3.5 h-3.5 text-vetaro-accent shrink-0" />
                         <span>Cota: {cotaInfo.disponivel} restante(s)</span>
                       </>
                     )}
@@ -1422,37 +1366,21 @@ export default function UltrasoundGenerator({
 
         {/* Banner de Aviso de Cota Esgotada */}
         {isCotaBloqueada && (
-          <div
-            className={`relative z-10 mb-5 p-4 sm:p-5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition shadow-md ${
-              darkMode
-                ? 'bg-rose-950/40 border-rose-500/50 text-white'
-                : 'bg-rose-50 border-rose-200 text-rose-950'
-            }`}
-          >
-            <div className="flex items-start gap-3.5">
-              <div
-                className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                  darkMode ? 'bg-rose-900/60 text-rose-300' : 'bg-rose-100 text-rose-600'
-                }`}
-              >
-                <AlertTriangle className="w-5 h-5" />
-              </div>
+          <div className="mb-5 p-4 rounded-xl border border-rose-500/40 bg-rose-500/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
               <div>
-                <h4 className="text-sm sm:text-base font-extrabold flex items-center gap-2">
-                  <span>Limite de Cota Mensal Atingido</span>
+                <h3 className="text-sm font-semibold text-rose-800 dark:text-rose-200 flex flex-wrap items-center gap-2">
+                  <span>Limite de cota mensal atingido</span>
                   {cotaInfo && (
-                    <span className="text-[11px] px-2 py-0.5 rounded-full font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30">
+                    <span className="font-mono text-[11px] tabular-nums px-2 py-0.5 rounded bg-rose-500/15">
                       {cotaInfo.consumido}/{cotaInfo.limite} laudos
                     </span>
                   )}
-                </h4>
-                <p
-                  className={`text-xs mt-1 leading-relaxed ${
-                    darkMode ? 'text-rose-200/80' : 'text-rose-700'
-                  }`}
-                >
+                </h3>
+                <p className="text-xs mt-1 leading-relaxed text-rose-700 dark:text-rose-300/90">
                   {cotaInfo?.motivo ||
-                    'Você atingiu o limite mensal do seu plano. Para emitir novos laudos oficiais de ultrassom, faça upgrade agora.'}
+                    'Você atingiu o limite mensal do seu plano. Faça upgrade para continuar emitindo laudos oficiais.'}
                 </p>
               </div>
             </div>
@@ -1460,15 +1388,15 @@ export default function UltrasoundGenerator({
             <button
               type="button"
               onClick={() => onOpenProfile('assinatura')}
-              className="px-4 py-2.5 rounded-xl text-xs font-black flex items-center justify-center gap-2 shrink-0 transition bg-gradient-to-r from-rose-500 to-rose-600 hover:from-rose-600 hover:to-rose-700 text-white shadow-md hover:scale-[1.02]"
+              className="px-4 py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 shrink-0 bg-rose-600 hover:bg-rose-500 text-white transition-colors"
             >
-              <span>Fazer Upgrade do Plano</span>
+              <span>Ver planos</span>
               <ArrowUpRight className="w-4 h-4" />
             </button>
           </div>
         )}
 
-        {/* Pré-Seleção Inteligente de Imagens (quando habilitada nas Configurações e houver capturas) */}
+        {/* Pré-Seleção Inteligente de Imagens */}
         {preSelectionEnabled && (activeTab.mindrayFiles.length > 0 || activeTab.isTriaging) ? (
           <div data-tour="image-grid">
           <UltrasoundImageSelector
@@ -1502,14 +1430,22 @@ export default function UltrasoundGenerator({
           />
           </div>
         ) : (
-        /* Dropzone Tracejada */
+        /* Dropzone Clínica */
         <div
+          role="button"
+          tabIndex={isCotaBloqueada ? -1 : 0}
           onClick={() => {
             if (isCotaBloqueada) {
               if (onToast) onToast('Limite de cota mensal atingido. Faça upgrade do plano na aba Assinatura.');
               return;
             }
             if (fileInputRef.current) fileInputRef.current.click();
+          }}
+          onKeyDown={(e) => {
+            if (!isCotaBloqueada && (e.key === 'Enter' || e.key === ' ')) {
+              e.preventDefault();
+              fileInputRef.current?.click();
+            }
           }}
           onDragOver={(e) => {
             if (!isCotaBloqueada) e.preventDefault();
@@ -1524,78 +1460,54 @@ export default function UltrasoundGenerator({
               handleFilesSelected(e.dataTransfer.files);
             }
           }}
-          className={`relative z-10 rounded-2xl border-2 border-dashed ${
-            isMobileLayout && newUiEnabled ? 'py-7 px-4 active:scale-[0.99]' : 'py-10 px-6'
-          } text-center transition group ${
+          className={`rounded-xl border border-dashed ${
+            isMobileLayout && newUiEnabled ? 'py-8 px-4' : 'py-12 px-6'
+          } text-center transition-colors ${
             isCotaBloqueada
-              ? darkMode
-                ? 'bg-rose-950/20 border-rose-800/40 opacity-75 cursor-not-allowed'
-                : 'bg-rose-50/50 border-rose-300/60 opacity-80 cursor-not-allowed'
-              : darkMode
-              ? 'bg-[#1A2B38]/85 border-[#3A566E] hover:border-[#00D296] hover:bg-[#162936] cursor-pointer'
-              : 'bg-[#E9F5F2]/80 border-[#89B8B0] hover:border-[#0D5C56] hover:bg-[#DEF2EC] cursor-pointer'
+              ? 'bg-rose-500/5 border-rose-500/35 opacity-75 cursor-not-allowed'
+              : 'bg-vetaro-subtle border-vetaro-border hover:border-vetaro-accent hover:bg-vetaro-accent-soft/40 cursor-pointer'
           }`}
         >
           <div className="flex justify-center mb-3">
-            <div
-              className={`w-16 h-16 rounded-2xl flex items-center justify-center transition group-hover:scale-105 ${
-                isCotaBloqueada
-                  ? darkMode
-                    ? 'bg-rose-900/40 text-rose-400'
-                    : 'bg-rose-100 text-rose-600'
-                  : darkMode
-                  ? 'bg-[#0E3A38] text-[#00D296]'
-                  : 'bg-[#C7F0E3] text-[#0D5C56]'
-              }`}
-            >
-              {isCotaBloqueada ? (
-                <Lock className="w-10 h-10" />
-              ) : (
-                <CloudUploadVetaroIcon className="w-11 h-11" />
-              )}
-            </div>
+            {isCotaBloqueada ? (
+              <Lock className="w-8 h-8 text-rose-500" />
+            ) : (
+              <CloudUploadVetaroIcon className="w-10 h-10 text-vetaro-accent" />
+            )}
           </div>
 
-          <p className="text-sm sm:text-base font-extrabold">
+          <p className="text-sm sm:text-base font-semibold text-vetaro-ink">
             {isCotaBloqueada
-              ? 'Envio de Imagens Bloqueado por Limite de Cota'
+              ? 'Envio de imagens bloqueado por limite de cota'
               : isMobileLayout && newUiEnabled
-              ? 'Toque para enviar as fotos do exame'
-              : 'Clique para selecionar as fotos ou arraste até aqui'}
+              ? 'Toque para selecionar as fotos do exame'
+              : 'Clique para selecionar as capturas ou arraste os arquivos até aqui'}
           </p>
-          <p
-            className={`text-xs mt-1 font-medium ${
-              darkMode ? 'text-slate-300/80' : 'text-[#52657A]'
-            }`}
-          >
+          <p className="font-mono text-xs mt-1.5 text-vetaro-muted">
             {isCotaBloqueada
-              ? 'Faça upgrade do seu plano para liberar novas análises e laudos oficiais'
-              : 'JPG, PNG ou WEBP • até 25 fotos por exame'}
+              ? 'Faça upgrade do plano para liberar novas emissões'
+              : 'JPG, PNG ou WEBP · até 25 capturas por exame'}
           </p>
           {isMobileLayout && newUiEnabled && !isCotaBloqueada && (
-            <span className="mt-3.5 inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-extrabold bg-[#00D296] text-[#052925] shadow-sm">
+            <span className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-vetaro-accent text-[var(--vetaro-accent-contrast)]">
               <Plus className="w-3.5 h-3.5" />
-              <span>{activeTab.mindrayFiles.length > 0 ? 'Adicionar mais fotos' : 'Selecionar da Galeria'}</span>
+              <span>{activeTab.mindrayFiles.length > 0 ? 'Adicionar mais fotos' : 'Selecionar da galeria'}</span>
             </span>
           )}
 
           {activeTab.mindrayFiles.length > 0 && (
             <div
               onClick={(e) => e.stopPropagation()}
-              className="mt-5 pt-4 border-t border-teal-500/20 flex flex-wrap items-center justify-center gap-2"
+              className="mt-5 pt-4 border-t border-vetaro-border-subtle flex flex-wrap items-center justify-center gap-2"
             >
               {activeTab.mindrayFiles.map((file, idx) => (
                 <span
                   key={idx}
-                  className={`px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-2 border ${
-                    darkMode
-                      ? 'bg-[#0B1822] border-[#00D296]/40 text-[#00D296]'
-                      : 'bg-white border-[#0D5C56]/30 text-[#0D5C56]'
-                  }`}
+                  className="px-2.5 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 border border-vetaro-accent/30 bg-vetaro-accent-soft text-vetaro-accent"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                   <span>{file.name}</span>
-                  <span className="opacity-75 text-[10px]">({file.measure})</span>
+                  <span className="font-mono text-[10px] opacity-80">({file.measure})</span>
                 </span>
               ))}
               <button
@@ -1605,7 +1517,7 @@ export default function UltrasoundGenerator({
                   updateTabById(activeTab.id, { mindrayFiles: [], rawFiles: [], audioFile: null, audioMeta: null });
                   if (fileInputRef.current) fileInputRef.current.value = '';
                 }}
-                className="text-[11px] font-bold underline text-rose-400 ml-2"
+                className="text-xs font-medium underline text-rose-600 dark:text-rose-400 ml-2"
               >
                 Limpar fotos
               </button>
@@ -1614,7 +1526,7 @@ export default function UltrasoundGenerator({
         </div>
         )}
 
-        {/* Áudio clínico auxiliar pós-exame — anexado abaixo da grade de pré-seleção */}
+        {/* Áudio clínico auxiliar pós-exame */}
         {(activeTab.rawFiles.length > 0 || activeTab.audioFile) && (
           <AudioRecorderInput
             key={activeTab.id}
@@ -1631,36 +1543,40 @@ export default function UltrasoundGenerator({
           />
         )}
 
-        {/* Alerta de erro desta aba, se houver */}
+        {/* Alerta de erro desta aba */}
         {activeTab.status === 'error' && activeTab.errorMessage && (
-          <div className="relative z-10 mt-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-semibold flex items-center gap-2">
+          <div className="mt-4 p-3.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs font-medium flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{activeTab.errorMessage}</span>
           </div>
         )}
 
-        {/* Barra flutuante de polegar no mobile (quando há fotos e ainda não foi gerado) */}
+        {/* Barra flutuante mobile */}
         {isMobileLayout && newUiEnabled && activeTab.rawFiles.length > 0 && activeTab.status !== 'done' && (
           <div className="fixed bottom-[76px] left-3 right-3 z-20">
             <button
               type="button"
               onClick={handleGenerate}
               disabled={isGenerating || isQueued || !podeEmitir || isCotaBloqueada}
-              className={`w-full min-h-[48px] py-3 px-4 rounded-2xl font-extrabold text-sm flex items-center justify-center gap-2 shadow-2xl transition active:scale-[0.98] ${
+              className={`w-full min-h-[46px] py-3 px-4 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 shadow-lg transition-colors ${
                 !podeEmitir || isCotaBloqueada
-                  ? 'bg-slate-700 text-slate-300 cursor-not-allowed'
+                  ? 'bg-vetaro-border text-vetaro-muted cursor-not-allowed'
                   : isQueued
                   ? 'bg-amber-500 text-slate-950'
-                  : 'bg-gradient-to-r from-[#00D296] to-[#00B884] text-[#052925] ring-2 ring-[#00D296]/35'
+                  : 'bg-vetaro-accent hover:bg-vetaro-accent-hover text-[var(--vetaro-accent-contrast)]'
               }`}
             >
-              <Wand2 className={`w-4 h-4 ${isGenerating ? 'animate-spin' : ''}`} />
+              {isGenerating ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <ArrowRight className="w-4 h-4" />
+              )}
               <span>
                 {isGenerating
-                  ? (activeTab?.progressStage || 'Gerando laudo com IA...')
+                  ? activeTab?.progressStage || 'Gerando laudo...'
                   : isQueued
                   ? 'Na fila de geração...'
-                  : `Gerar Laudo (${activeTab.rawFiles.length} ${activeTab.rawFiles.length === 1 ? 'foto' : 'fotos'}${activeTab.audioFile ? ' + áudio' : ''})`}
+                  : `Gerar laudo (${activeTab.rawFiles.length} ${activeTab.rawFiles.length === 1 ? 'foto' : 'fotos'}${activeTab.audioFile ? ' + áudio' : ''})`}
               </span>
             </button>
           </div>
@@ -1673,61 +1589,61 @@ export default function UltrasoundGenerator({
           onChange={setVolanteInfo}
         />
 
-        {/* Botão Largo Principal */}
+        {/* Ação Principal */}
         <button
           type="button"
           data-tour="generate-cta"
           onClick={handleGenerate}
           disabled={isGenerating || isQueued || !podeEmitir || isCotaBloqueada}
-          className={`relative z-10 w-full mt-5 py-3.5 sm:py-4 rounded-xl font-extrabold text-sm sm:text-base flex items-center justify-center gap-2.5 shadow-lg transition ${
+          className={`w-full mt-5 py-3.5 px-5 rounded-lg font-semibold text-sm sm:text-base flex items-center justify-center gap-2 transition-colors ${
             !podeEmitir
-              ? 'bg-slate-700 text-slate-400 cursor-not-allowed'
+              ? 'bg-vetaro-subtle border border-vetaro-border text-vetaro-muted cursor-not-allowed'
               : isCotaBloqueada
-              ? darkMode
-                ? 'bg-rose-950/60 border border-rose-500/50 text-rose-300 cursor-not-allowed'
-                : 'bg-rose-100 border border-rose-300 text-rose-700 cursor-not-allowed'
+              ? 'bg-rose-500/10 border border-rose-500/40 text-rose-700 dark:text-rose-300 cursor-not-allowed'
               : isQueued
-              ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 cursor-wait'
-              : darkMode
-              ? 'bg-gradient-to-r from-[#00D296] to-[#00B884] text-[#052925] hover:brightness-110'
-              : 'bg-gradient-to-r from-[#0D5C56] to-[#00A878] text-white hover:brightness-110'
+              ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/40 cursor-wait'
+              : 'bg-vetaro-accent hover:bg-vetaro-accent-hover text-[var(--vetaro-accent-contrast)]'
           }`}
         >
           {!podeEmitir ? (
             <>
-              <Lock className="w-5 h-5" />
-              <span>Geração de Laudo Bloqueada (Sem Permissão)</span>
+              <Lock className="w-4 h-4" />
+              <span>Geração de laudo bloqueada (sem permissão)</span>
             </>
           ) : isCotaBloqueada ? (
             <>
-              <Lock className="w-5 h-5 text-rose-400" />
+              <Lock className="w-4 h-4" />
               <span>
-                🔒 Limite de Cota Atingido ({cotaInfo?.consumido}/{cotaInfo?.limite} laudos) — Faça Upgrade
+                Limite de cota atingido ({cotaInfo?.consumido}/{cotaInfo?.limite} laudos) — faça upgrade
               </span>
             </>
           ) : isQueued ? (
             <>
-              <Clock className="w-5 h-5 animate-pulse" />
+              <Clock className="w-4 h-4" />
               <span>Na fila de processamento (iniciará automaticamente)...</span>
             </>
           ) : (
             <>
-              <Wand2 className={`w-5 h-5 ${isGenerating ? 'animate-spin' : ''}`} />
+              {isGenerating ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <FileCheck className="w-4 h-4" />
+              )}
               <span>
                 {isGenerating
-                  ? (activeTab?.progressStage || 'Analisando capturas do Mindray com IA e compilando PDF/DOCX (15-30s)...')
+                  ? activeTab?.progressStage || 'Analisando capturas e compilando PDF/DOCX...'
                   : preSelectionEnabled && activeTab.mindrayFiles.length > 0
                   ? (() => {
                       const sel = activeTab.mindrayFiles.filter((f) => f.selected !== false);
                       const obsQtd = sel.filter((f) => String(f.observacao || '').trim().length > 0).length;
-                      const prefixo = activeTab.status === 'done' ? 'Regerar Laudo Oficial com IA' : 'Gerar Laudo Oficial com IA';
+                      const prefixo = activeTab.status === 'done' ? 'Regerar laudo oficial' : 'Gerar laudo oficial';
                       return `${prefixo} (${sel.length} ${sel.length === 1 ? 'foto' : 'fotos'}${
-                        obsQtd > 0 ? ` • ${obsQtd} obs.` : ''
+                        obsQtd > 0 ? ` · ${obsQtd} obs.` : ''
                       }${activeTab.audioFile ? ' + áudio' : ''})`;
                     })()
                   : activeTab.status === 'done'
-                  ? 'Regerar Laudo Oficial com IA'
-                  : 'Gerar Laudo Oficial com IA'}
+                  ? 'Regerar laudo oficial'
+                  : 'Gerar laudo oficial'}
               </span>
             </>
           )}

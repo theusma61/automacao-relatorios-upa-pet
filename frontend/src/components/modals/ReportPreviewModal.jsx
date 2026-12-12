@@ -7,7 +7,6 @@ import {
   Trash2,
   Plus,
   RefreshCw,
-  Sparkles,
   ChevronDown,
   ChevronUp,
   FileText,
@@ -1305,20 +1304,12 @@ export default function ReportPreviewModal({
         className={`${
           isStudioMode
             ? 'w-screen h-screen rounded-none border-0'
-            : 'w-full max-w-6xl h-[92vh] sm:h-[88vh] rounded-2xl border shadow-2xl'
-        } flex flex-col overflow-hidden transition ${
-          darkMode
-            ? 'bg-[#0A141D] border-slate-700/80 text-white'
-            : 'bg-[#F8FAFC] border-slate-200 text-[#0A141D]'
-        }`}
+            : 'w-full max-w-6xl h-[92vh] sm:h-[88vh] rounded-xl border shadow-xl'
+        } flex flex-col overflow-hidden transition bg-vetaro-bg border-vetaro-border text-vetaro-ink`}
       >
         {/* BARRA SUPERIOR (HEADER) */}
         {isStudioMobile ? (
-          <div
-            className={`px-3.5 pt-3 pb-2.5 border-b flex flex-col gap-2.5 shrink-0 ${
-              darkMode ? 'bg-[#0F1C26] border-slate-800' : 'bg-white border-slate-200'
-            }`}
-          >
+          <div className="px-3.5 pt-3 pb-2.5 border-b border-vetaro-border bg-vetaro-surface flex flex-col gap-2.5 shrink-0">
             {/* Linha 1: Voltar + Paciente + Botão Rápido de Estilo (abre Bottom Sheet) */}
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
@@ -1326,28 +1317,24 @@ export default function ReportPreviewModal({
                   type="button"
                   onClick={onClose}
                   aria-label="Voltar"
-                  className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 transition active:scale-95 ${
-                    darkMode
-                      ? 'border-slate-800 bg-[#0A141D] text-slate-200'
-                      : 'border-slate-200 bg-slate-50 text-slate-700'
-                  }`}
+                  className="w-9 h-9 rounded-lg border border-vetaro-border bg-vetaro-subtle text-vetaro-ink flex items-center justify-center shrink-0 transition active:scale-95"
                 >
                   <ArrowLeft className="w-4 h-4" />
                 </button>
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-sm font-extrabold tracking-tight truncate">
-                      <span className="text-[#00D296]">{pacienteForm.nome || 'Paciente'}</span>
+                    <span className="font-serif text-base font-medium tracking-tight truncate text-vetaro-accent">
+                      {pacienteForm.nome || 'Paciente'}
                     </span>
                     {hasUnsavedChanges ? (
-                      <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0" title="Alterações pendentes" />
+                      <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" title="Alterações pendentes" />
                     ) : !isRecompiling ? (
-                      <CheckCircle2 className="w-3.5 h-3.5 text-[#00D296] shrink-0" />
+                      <CheckCircle2 className="w-3.5 h-3.5 text-vetaro-accent shrink-0" />
                     ) : null}
                   </div>
-                  <p className="text-[11px] text-slate-400 truncate">
+                  <p className="text-[11px] text-vetaro-muted truncate">
                     {isSurgery ? 'Relatório Cirúrgico' : 'Laudo Ultrassom'}
-                    {pacienteForm.especie ? ` • ${pacienteForm.especie}` : ''}
+                    {pacienteForm.especie ? ` · ${pacienteForm.especie}` : ''}
                   </p>
                 </div>
               </div>
@@ -1355,34 +1342,26 @@ export default function ReportPreviewModal({
               <button
                 type="button"
                 onClick={() => setMobileStyleSheetOpen(true)}
-                className={`px-3 py-2 rounded-xl text-xs font-extrabold border inline-flex items-center gap-1.5 shrink-0 transition active:scale-95 ${
+                className={`px-3 py-2 rounded-lg text-xs font-medium border inline-flex items-center gap-1.5 shrink-0 transition active:scale-95 ${
                   (isSurgery ? temEstiloCustomizado : temEstiloUltrassomCustom)
-                    ? 'bg-[#00D296]/15 border-[#00D296]/50 text-[#00D296]'
-                    : darkMode
-                    ? 'bg-[#0A141D] border-slate-700 text-slate-200'
-                    : 'bg-slate-50 border-slate-200 text-slate-700'
+                    ? 'bg-vetaro-accent-soft border-vetaro-accent/40 text-vetaro-accent'
+                    : 'bg-vetaro-subtle border-vetaro-border text-vetaro-ink'
                 }`}
               >
-                <Palette className="w-3.5 h-3.5 text-[#00D296]" />
+                <Palette className="w-3.5 h-3.5 text-vetaro-accent" />
                 <span>Estilo</span>
               </button>
             </div>
 
-            {/* Linha 2: Controle Segmentado Nativo (Editar Texto | Visualizar PDF) */}
-            <div
-              className={`p-1 rounded-xl border grid grid-cols-2 gap-1 ${
-                darkMode ? 'bg-[#0A141D] border-slate-800' : 'bg-slate-100 border-slate-200'
-              }`}
-            >
+            {/* Linha 2: Controle Segmentado (Editar Texto | Visualizar PDF) */}
+            <div className="p-1 rounded-lg border border-vetaro-border bg-vetaro-subtle grid grid-cols-2 gap-1">
               <button
                 type="button"
                 onClick={() => handleSelectTab('edit')}
-                className={`py-2 rounded-lg text-xs font-extrabold flex items-center justify-center gap-1.5 transition ${
+                className={`py-2 rounded-md text-xs font-semibold flex items-center justify-center gap-1.5 transition ${
                   activeTab === 'edit'
-                    ? 'bg-[#00D296] text-[#062E2B] shadow-xs'
-                    : darkMode
-                    ? 'text-slate-400'
-                    : 'text-slate-600'
+                    ? 'bg-vetaro-accent text-white dark:text-[#05241D]'
+                    : 'text-vetaro-muted'
                 }`}
               >
                 <Edit3 className="w-3.5 h-3.5" />
@@ -1391,12 +1370,10 @@ export default function ReportPreviewModal({
               <button
                 type="button"
                 onClick={() => handleSelectTab('preview')}
-                className={`py-2 rounded-lg text-xs font-extrabold flex items-center justify-center gap-1.5 transition ${
+                className={`py-2 rounded-md text-xs font-semibold flex items-center justify-center gap-1.5 transition ${
                   activeTab === 'preview'
-                    ? 'bg-[#00D296] text-[#062E2B] shadow-xs'
-                    : darkMode
-                    ? 'text-slate-400'
-                    : 'text-slate-600'
+                    ? 'bg-vetaro-accent text-white dark:text-[#05241D]'
+                    : 'text-vetaro-muted'
                 }`}
               >
                 <Eye className="w-3.5 h-3.5" />
@@ -1404,7 +1381,7 @@ export default function ReportPreviewModal({
               </button>
             </div>
 
-            {/* Linha 3 (somente na aba Editar Texto): Trilha horizontal de seções para o polegar */}
+            {/* Linha 3 (somente na aba Editar Texto): Trilha horizontal de seções */}
             {activeTab === 'edit' && (
               <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
                 {[
@@ -1422,12 +1399,10 @@ export default function ReportPreviewModal({
                       key={nav.id}
                       type="button"
                       onClick={() => selecionarSecaoStudio(nav.id)}
-                      className={`px-3 py-1.5 rounded-full text-[11px] font-extrabold inline-flex items-center gap-1.5 border shrink-0 transition active:scale-95 ${
+                      className={`px-3 py-1.5 rounded-lg text-[11px] font-medium inline-flex items-center gap-1.5 border shrink-0 transition active:scale-95 ${
                         ativo
-                          ? 'bg-[#00D296]/15 border-[#00D296]/50 text-[#00D296]'
-                          : darkMode
-                          ? 'bg-[#0A141D] border-slate-800 text-slate-400'
-                          : 'bg-slate-50 border-slate-200 text-slate-600'
+                          ? 'bg-vetaro-accent-soft border-vetaro-accent/40 text-vetaro-accent'
+                          : 'bg-vetaro-subtle border-vetaro-border text-vetaro-muted'
                       }`}
                     >
                       <Icon className="w-3 h-3" />
@@ -1439,11 +1414,7 @@ export default function ReportPreviewModal({
             )}
           </div>
         ) : (
-        <div
-          className={`px-4 sm:px-5 py-2.5 border-b flex flex-wrap items-center justify-between gap-3 xl:grid xl:grid-cols-[1fr_auto_1fr] shrink-0 ${
-            darkMode ? 'bg-[#0F1C26] border-slate-800' : 'bg-white border-slate-200'
-          }`}
-        >
+        <div className="px-4 sm:px-5 py-2.5 border-b border-vetaro-border bg-vetaro-surface flex flex-wrap items-center justify-between gap-3 xl:grid xl:grid-cols-[1fr_auto_1fr] shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             {isStudioMode && (
               <button
@@ -1452,8 +1423,8 @@ export default function ReportPreviewModal({
                 title="Voltar ao painel"
                 className={`px-2.5 py-1.5 rounded-xl border text-xs font-extrabold inline-flex items-center gap-1.5 transition shrink-0 ${
                   darkMode
-                    ? 'border-slate-800 bg-[#0A141D] text-slate-300 hover:border-[#00D296] hover:text-white'
-                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-[#0D5C56]'
+                    ? 'border-slate-800 bg-vetaro-bg text-slate-300 hover:border-vetaro-accent hover:text-white'
+                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-vetaro-accent'
                 }`}
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
@@ -1465,10 +1436,10 @@ export default function ReportPreviewModal({
               <div className="flex items-center gap-2">
                 <span className="text-xs sm:text-sm font-extrabold tracking-tight truncate">
                   {isStudioMode ? '' : (isSurgery ? 'Relatório Cirúrgico — ' : 'Laudo de Ultrassonografia — ')}
-                  <span className="text-[#00D296]">{pacienteForm.nome || 'Paciente'}</span>
+                  <span className="text-vetaro-accent">{pacienteForm.nome || 'Paciente'}</span>
                 </span>
                 {isStudioMode && !hasUnsavedChanges && !isRecompiling && (
-                  <span className="hidden sm:inline-flex px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#00D296]/15 text-[#00D296] border border-[#00D296]/30 items-center gap-1 shrink-0">
+                  <span className="hidden sm:inline-flex px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-vetaro-accent-soft text-vetaro-accent border border-vetaro-accent/30 items-center gap-1 shrink-0">
                     <CheckCircle2 className="w-3 h-3" />
                     Salvo
                   </span>
@@ -1494,7 +1465,7 @@ export default function ReportPreviewModal({
               (!isSurgery && imagensUltrassom.length > 0) ? (
                 <div
                   className={`p-1 rounded-xl border flex items-center gap-1 ${
-                    darkMode ? 'bg-[#0A141D] border-slate-800' : 'bg-slate-100 border-slate-200'
+                    darkMode ? 'bg-vetaro-bg border-slate-800' : 'bg-slate-100 border-slate-200'
                   }`}
                 >
                   <button
@@ -1506,7 +1477,7 @@ export default function ReportPreviewModal({
                     title="Analisar imagens lado a lado com os órgãos"
                     className={`px-3 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1.5 transition ${
                       activeTab === 'analise'
-                        ? 'bg-[#00D296] text-[#062E2B] shadow-xs'
+                        ? 'bg-vetaro-accent text-white dark:text-[#05241D] shadow-xs'
                         : darkMode
                         ? 'text-slate-400 hover:text-white'
                         : 'text-slate-600 hover:text-slate-900'
@@ -1521,7 +1492,7 @@ export default function ReportPreviewModal({
                     title="Editor do laudo lado a lado com pré-visualização A4 ao vivo"
                     className={`px-3 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1.5 transition ${
                       activeTab === 'split' || activeTab === 'edit'
-                        ? 'bg-[#00D296] text-[#062E2B] shadow-xs'
+                        ? 'bg-vetaro-accent text-white dark:text-[#05241D] shadow-xs'
                         : darkMode
                         ? 'text-slate-400 hover:text-white'
                         : 'text-slate-600 hover:text-slate-900'
@@ -1537,18 +1508,18 @@ export default function ReportPreviewModal({
                   onClick={() => handleSelectTab('split')}
                   className={`px-3 py-1.5 rounded-xl border text-xs font-extrabold inline-flex items-center gap-1.5 transition ${
                     darkMode
-                      ? 'bg-[#0A141D] border-slate-700 text-slate-200 hover:border-[#00D296] hover:text-[#00D296]'
-                      : 'bg-slate-100 border-slate-300 text-slate-700 hover:border-[#0D5C56]'
+                      ? 'bg-vetaro-bg border-slate-700 text-slate-200 hover:border-vetaro-accent hover:text-vetaro-accent'
+                      : 'bg-slate-100 border-slate-300 text-slate-700 hover:border-vetaro-accent'
                   }`}
                 >
-                  <Edit3 className="w-3.5 h-3.5 text-[#00D296]" />
+                  <Edit3 className="w-3.5 h-3.5 text-vetaro-accent" />
                   <span>Abrir Editor Lado a Lado</span>
                 </button>
               ) : null
             ) : (
               <div
                 className={`p-1 rounded-xl border flex items-center gap-1 ${
-                  darkMode ? 'bg-[#0A141D] border-slate-800' : 'bg-slate-100 border-slate-200'
+                  darkMode ? 'bg-vetaro-bg border-slate-800' : 'bg-slate-100 border-slate-200'
                 }`}
               >
                 {!isSurgery && imagensUltrassom.length > 0 && (
@@ -1560,7 +1531,7 @@ export default function ReportPreviewModal({
                     }}
                     className={`px-2.5 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1.5 transition ${
                       activeTab === 'analise'
-                        ? 'bg-[#00D296] text-[#062E2B] shadow-xs'
+                        ? 'bg-vetaro-accent text-white dark:text-[#05241D] shadow-xs'
                         : 'text-slate-400 hover:text-white'
                     }`}
                   >
@@ -1573,7 +1544,7 @@ export default function ReportPreviewModal({
                   onClick={() => handleSelectTab('split')}
                   className={`hidden md:flex px-2.5 py-1.5 rounded-lg text-xs font-extrabold items-center gap-1.5 transition ${
                     activeTab === 'split'
-                      ? 'bg-[#00D296] text-[#062E2B] shadow-xs'
+                      ? 'bg-vetaro-accent text-white dark:text-[#05241D] shadow-xs'
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
@@ -1585,7 +1556,7 @@ export default function ReportPreviewModal({
                   onClick={() => handleSelectTab('edit')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1.5 transition ${
                     activeTab === 'edit'
-                      ? 'bg-[#00D296] text-[#062E2B] shadow-xs'
+                      ? 'bg-vetaro-accent text-white dark:text-[#05241D] shadow-xs'
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
@@ -1597,7 +1568,7 @@ export default function ReportPreviewModal({
                   onClick={() => handleSelectTab('preview')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1.5 transition ${
                     activeTab === 'preview'
-                      ? 'bg-[#00D296] text-[#062E2B] shadow-xs'
+                      ? 'bg-vetaro-accent text-white dark:text-[#05241D] shadow-xs'
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
@@ -1635,8 +1606,8 @@ export default function ReportPreviewModal({
                     onClick={handleAbrirCompartilhamento}
                     className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border inline-flex items-center gap-1.5 transition disabled:opacity-50 ${
                       darkMode
-                        ? 'border-[#00D296]/40 bg-[#00D296]/10 text-[#00D296] hover:bg-[#00D296]/20'
-                        : 'border-teal-300 bg-teal-50 text-[#0D5C56] hover:bg-teal-100'
+                        ? 'border-vetaro-accent/35 bg-vetaro-accent-soft text-vetaro-accent hover:bg-vetaro-accent-soft'
+                        : 'border-teal-300 bg-teal-50 text-vetaro-accent hover:bg-teal-100'
                     }`}
                   >
                     <Share2 className="w-3.5 h-3.5" />
@@ -1650,7 +1621,7 @@ export default function ReportPreviewModal({
                     rel="noreferrer"
                     onClick={handleBaixarPdf}
                     title={hasUnsavedChanges ? 'Salva as alterações e baixa o PDF oficial atualizado' : 'Baixar PDF oficial'}
-                    className="px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-[#00D296] text-[#062E2B] inline-flex items-center gap-1.5 hover:brightness-110 shadow-xs"
+                    className="px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-vetaro-accent text-white dark:text-[#05241D] inline-flex items-center gap-1.5 hover:brightness-110 shadow-xs"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>{isRecompiling ? 'Gerando PDF...' : 'Baixar PDF'}</span>
@@ -1666,9 +1637,9 @@ export default function ReportPreviewModal({
                     aria-label="Mais opções"
                     className={`p-2 rounded-xl border transition ${
                       moreMenuOpen
-                        ? 'border-[#00D296] text-[#00D296] bg-[#00D296]/10'
+                        ? 'border-vetaro-accent text-vetaro-accent bg-vetaro-accent-soft'
                         : darkMode
-                        ? 'border-slate-800 bg-[#0A141D] text-slate-300 hover:border-slate-600 hover:text-white'
+                        ? 'border-slate-800 bg-vetaro-bg text-slate-300 hover:border-slate-600 hover:text-white'
                         : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 hover:text-slate-900'
                     }`}
                   >
@@ -1679,7 +1650,7 @@ export default function ReportPreviewModal({
                     <div
                       className={`absolute right-0 mt-1.5 w-56 rounded-xl border shadow-2xl py-1.5 z-50 text-xs ${
                         darkMode
-                          ? 'bg-[#0F1C26] border-slate-700 text-slate-200'
+                          ? 'bg-vetaro-surface border-slate-700 text-slate-200'
                           : 'bg-white border-slate-200 text-slate-800'
                       }`}
                     >
@@ -1696,7 +1667,7 @@ export default function ReportPreviewModal({
                             darkMode ? 'hover:bg-white/5' : 'hover:bg-slate-100'
                           }`}
                         >
-                          <FileCheck className="w-3.5 h-3.5 text-[#00D296]" />
+                          <FileCheck className="w-3.5 h-3.5 text-vetaro-accent" />
                           <span>Baixar Word (.docx)</span>
                         </a>
                       )}
@@ -1762,7 +1733,7 @@ export default function ReportPreviewModal({
                 onClick={onClose}
                 className={`p-2 rounded-xl border text-slate-400 hover:text-white transition ${
                   darkMode
-                    ? 'border-slate-800 bg-[#0A141D] hover:bg-slate-800'
+                    ? 'border-slate-800 bg-vetaro-bg hover:bg-slate-800'
                     : 'border-slate-200 bg-white hover:bg-slate-100'
                 }`}
               >
@@ -1784,7 +1755,7 @@ export default function ReportPreviewModal({
           {isStudioMode && (activeTab === 'edit' || activeTab === 'split') && (
             <aside
               className={`hidden md:flex w-[76px] shrink-0 border-r flex-col items-center py-4 gap-2 ${
-                darkMode ? 'bg-[#0C1720] border-slate-800' : 'bg-white border-slate-200'
+                darkMode ? 'bg-vetaro-surface border-slate-800' : 'bg-white border-slate-200'
               }`}
             >
               {[
@@ -1805,15 +1776,15 @@ export default function ReportPreviewModal({
                     className={`w-14 py-2.5 rounded-xl flex flex-col items-center justify-center gap-1 text-[10px] font-extrabold transition relative ${
                       ativo
                         ? darkMode
-                          ? 'bg-[#0D3131] text-[#00D296]'
-                          : 'bg-[#DDF7F0] text-[#0D5C56]'
+                          ? 'bg-vetaro-accent-soft text-vetaro-accent'
+                          : 'bg-vetaro-accent-soft text-vetaro-accent'
                         : darkMode
                         ? 'text-slate-400 hover:bg-white/5 hover:text-slate-200'
                         : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'
                     }`}
                   >
                     {ativo && (
-                      <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-[#00D296]" />
+                      <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-vetaro-accent" />
                     )}
                     <Icon className="w-4 h-4" />
                     <span>{nav.label}</span>
@@ -1858,7 +1829,7 @@ export default function ReportPreviewModal({
               }`}
             >
               {loadingData && (
-                <div className="p-3 rounded-xl bg-teal-500/15 border border-[#00D296]/30 flex items-center gap-2.5 text-xs text-[#00D296] animate-pulse">
+                <div className="p-3 rounded-xl bg-teal-500/15 border border-vetaro-accent/30 flex items-center gap-2.5 text-xs text-vetaro-accent animate-pulse">
                   <RefreshCw className="w-4 h-4 animate-spin shrink-0" />
                   <span>Carregando órgãos e dados completos do exame direto do banco de dados...</span>
                 </div>
@@ -1868,7 +1839,7 @@ export default function ReportPreviewModal({
               {mostrarCardPaciente && (
               <div
                 className={`rounded-2xl border transition ${
-                  darkMode ? 'bg-[#0F1C26] border-slate-800' : 'bg-white border-slate-200'
+                  darkMode ? 'bg-vetaro-surface border-slate-800' : 'bg-white border-slate-200'
                 }`}
               >
                 <div
@@ -1880,7 +1851,7 @@ export default function ReportPreviewModal({
                   }`}
                 >
                   <div className="flex items-center gap-2.5">
-                    <div className="w-7 h-7 rounded-lg bg-[#00D296]/15 text-[#00D296] flex items-center justify-center">
+                    <div className="w-7 h-7 rounded-lg bg-vetaro-accent-soft text-vetaro-accent flex items-center justify-center">
                       <FileText className="w-4 h-4" />
                     </div>
                     <div>
@@ -1915,8 +1886,8 @@ export default function ReportPreviewModal({
                         onChange={(e) => handlePacienteChange('nome', e.target.value)}
                         className={`w-full px-3 py-2 rounded-xl border font-bold text-xs ${
                           darkMode
-                            ? 'bg-[#0A141D] border-slate-700 text-white focus:border-[#00D296]'
-                            : 'bg-slate-50 border-slate-300 text-[#0A141D] focus:border-[#0D5C56]'
+                            ? 'bg-vetaro-bg border-slate-700 text-white focus:border-vetaro-accent'
+                            : 'bg-slate-50 border-slate-300 text-vetaro-ink focus:border-vetaro-accent'
                         }`}
                       />
                     </div>
@@ -1930,8 +1901,8 @@ export default function ReportPreviewModal({
                         onChange={(e) => handlePacienteChange('especie', e.target.value)}
                         className={`w-full px-3 py-2 rounded-xl border font-bold text-xs ${
                           darkMode
-                            ? 'bg-[#0A141D] border-slate-700 text-white focus:border-[#00D296]'
-                            : 'bg-slate-50 border-slate-300 text-[#0A141D] focus:border-[#0D5C56]'
+                            ? 'bg-vetaro-bg border-slate-700 text-white focus:border-vetaro-accent'
+                            : 'bg-slate-50 border-slate-300 text-vetaro-ink focus:border-vetaro-accent'
                         }`}
                       >
                         <option value="Canina">Canina</option>
@@ -1951,8 +1922,8 @@ export default function ReportPreviewModal({
                         onChange={(e) => handlePacienteChange('raca', e.target.value)}
                         className={`w-full px-3 py-2 rounded-xl border font-bold text-xs ${
                           darkMode
-                            ? 'bg-[#0A141D] border-slate-700 text-white'
-                            : 'bg-slate-50 border-slate-300 text-[#0A141D]'
+                            ? 'bg-vetaro-bg border-slate-700 text-white'
+                            : 'bg-slate-50 border-slate-300 text-vetaro-ink'
                         }`}
                       />
                     </div>
@@ -1968,8 +1939,8 @@ export default function ReportPreviewModal({
                         onChange={(e) => handlePacienteChange('idade', e.target.value)}
                         className={`w-full px-3 py-2 rounded-xl border font-bold text-xs ${
                           darkMode
-                            ? 'bg-[#0A141D] border-slate-700 text-white'
-                            : 'bg-slate-50 border-slate-300 text-[#0A141D]'
+                            ? 'bg-vetaro-bg border-slate-700 text-white'
+                            : 'bg-slate-50 border-slate-300 text-vetaro-ink'
                         }`}
                       />
                     </div>
@@ -1983,8 +1954,8 @@ export default function ReportPreviewModal({
                         onChange={(e) => handlePacienteChange('sexo', e.target.value)}
                         className={`w-full px-3 py-2 rounded-xl border font-bold text-xs ${
                           darkMode
-                            ? 'bg-[#0A141D] border-slate-700 text-white'
-                            : 'bg-slate-50 border-slate-300 text-[#0A141D]'
+                            ? 'bg-vetaro-bg border-slate-700 text-white'
+                            : 'bg-slate-50 border-slate-300 text-vetaro-ink'
                         }`}
                       >
                         <option value="Macho">Macho</option>
@@ -2003,8 +1974,8 @@ export default function ReportPreviewModal({
                         onChange={(e) => handlePacienteChange('peso', e.target.value)}
                         className={`w-full px-3 py-2 rounded-xl border font-bold text-xs ${
                           darkMode
-                            ? 'bg-[#0A141D] border-slate-700 text-white focus:border-[#00D296]'
-                            : 'bg-slate-50 border-slate-300 text-[#0A141D] focus:border-[#0D5C56]'
+                            ? 'bg-vetaro-bg border-slate-700 text-white focus:border-vetaro-accent'
+                            : 'bg-slate-50 border-slate-300 text-vetaro-ink focus:border-vetaro-accent'
                         }`}
                       />
                     </div>
@@ -2019,8 +1990,8 @@ export default function ReportPreviewModal({
                         onChange={(e) => handlePacienteChange('tutor', e.target.value)}
                         className={`w-full px-3 py-2 rounded-xl border font-bold text-xs ${
                           darkMode
-                            ? 'bg-[#0A141D] border-slate-700 text-white'
-                            : 'bg-slate-50 border-slate-300 text-[#0A141D]'
+                            ? 'bg-vetaro-bg border-slate-700 text-white'
+                            : 'bg-slate-50 border-slate-300 text-vetaro-ink'
                         }`}
                       />
                     </div>
@@ -2036,8 +2007,8 @@ export default function ReportPreviewModal({
                         onChange={(e) => handlePacienteChange('requisitante', e.target.value)}
                         className={`w-full px-3 py-2 rounded-xl border font-bold text-xs ${
                           darkMode
-                            ? 'bg-[#0A141D] border-slate-700 text-white'
-                            : 'bg-slate-50 border-slate-300 text-[#0A141D]'
+                            ? 'bg-vetaro-bg border-slate-700 text-white'
+                            : 'bg-slate-50 border-slate-300 text-vetaro-ink'
                         }`}
                       />
                     </div>
@@ -2053,8 +2024,8 @@ export default function ReportPreviewModal({
                         onChange={(e) => handlePacienteChange('data', e.target.value)}
                         className={`w-full px-3 py-2 rounded-xl border font-bold text-xs ${
                           darkMode
-                            ? 'bg-[#0A141D] border-slate-700 text-white'
-                            : 'bg-slate-50 border-slate-300 text-[#0A141D]'
+                            ? 'bg-vetaro-bg border-slate-700 text-white'
+                            : 'bg-slate-50 border-slate-300 text-vetaro-ink'
                         }`}
                       />
                     </div>
@@ -2071,7 +2042,7 @@ export default function ReportPreviewModal({
                   {mostrarCardEstilo && (
                   <div
                     className={`rounded-2xl border transition ${
-                      darkMode ? 'bg-[#0F1C26] border-slate-800' : 'bg-white border-slate-200'
+                      darkMode ? 'bg-vetaro-surface border-slate-800' : 'bg-white border-slate-200'
                     }`}
                   >
                     <div
@@ -2083,7 +2054,7 @@ export default function ReportPreviewModal({
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-7 h-7 rounded-lg bg-[#00D296]/15 text-[#00D296] flex items-center justify-center shrink-0">
+                        <div className="w-7 h-7 rounded-lg bg-vetaro-accent-soft text-vetaro-accent flex items-center justify-center shrink-0">
                           <Palette className="w-4 h-4" />
                         </div>
                         <div className="min-w-0">
@@ -2092,7 +2063,7 @@ export default function ReportPreviewModal({
                               Estilo deste Relatório
                             </h4>
                             {temEstiloCustomizado && (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#00D296]/15 text-[#00D296] border border-[#00D296]/30">
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-vetaro-accent-soft text-vetaro-accent border border-vetaro-accent/30">
                                 Customizado
                               </span>
                             )}
@@ -2112,8 +2083,8 @@ export default function ReportPreviewModal({
                             }}
                             className={`px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 border transition ${
                               darkMode
-                                ? 'border-slate-700 bg-[#0A141D] text-slate-300 hover:border-[#00D296] hover:text-[#00D296]'
-                                : 'border-slate-300 bg-slate-50 text-slate-700 hover:border-[#0D5C56]'
+                                ? 'border-slate-700 bg-vetaro-bg text-slate-300 hover:border-vetaro-accent hover:text-vetaro-accent'
+                                : 'border-slate-300 bg-slate-50 text-slate-700 hover:border-vetaro-accent'
                             }`}
                           >
                             <RotateCcw className="w-3 h-3" />
@@ -2142,7 +2113,7 @@ export default function ReportPreviewModal({
                               value={estiloCirurgiaForm.tipoCabecalho}
                               onChange={(e) => handleEstiloCirurgiaChange('tipoCabecalho', e.target.value)}
                               className={`w-full px-3 py-2 rounded-xl border font-bold text-xs ${
-                                darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
+                                darkMode ? 'bg-vetaro-bg border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-vetaro-ink'
                               }`}
                             >
                               <option value="logo-esquerda-dados-direita">Logo à esquerda com dados à direita</option>
@@ -2160,7 +2131,7 @@ export default function ReportPreviewModal({
                               value={estiloCirurgiaForm.tipoDadosPaciente}
                               onChange={(e) => handleEstiloCirurgiaChange('tipoDadosPaciente', e.target.value)}
                               className={`w-full px-3 py-2 rounded-xl border font-bold text-xs ${
-                                darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
+                                darkMode ? 'bg-vetaro-bg border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-vetaro-ink'
                               }`}
                             >
                               <option value="duas-colunas-limpo">Duas colunas limpas</option>
@@ -2177,7 +2148,7 @@ export default function ReportPreviewModal({
                               value={estiloCirurgiaForm.estiloSecoes}
                               onChange={(e) => handleEstiloCirurgiaChange('estiloSecoes', e.target.value)}
                               className={`w-full px-3 py-2 rounded-xl border font-bold text-xs ${
-                                darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
+                                darkMode ? 'bg-vetaro-bg border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-vetaro-ink'
                               }`}
                             >
                               <option value="negrito-inline">Negrito inline clássico (SEÇÃO: texto)</option>
@@ -2195,7 +2166,7 @@ export default function ReportPreviewModal({
                               value={estiloCirurgiaForm.decoracaoTitulo}
                               onChange={(e) => handleEstiloCirurgiaChange('decoracaoTitulo', e.target.value)}
                               className={`w-full px-3 py-2 rounded-xl border font-bold text-xs ${
-                                darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
+                                darkMode ? 'bg-vetaro-bg border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-vetaro-ink'
                               }`}
                             >
                               <option value="nenhuma">Limpo (sem borda ou faixa)</option>
@@ -2212,7 +2183,7 @@ export default function ReportPreviewModal({
                               value={estiloCirurgiaForm.posicaoAssinatura}
                               onChange={(e) => handleEstiloCirurgiaChange('posicaoAssinatura', e.target.value)}
                               className={`w-full px-3 py-2 rounded-xl border font-bold text-xs ${
-                                darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
+                                darkMode ? 'bg-vetaro-bg border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-vetaro-ink'
                               }`}
                             >
                               <option value="centro">Centralizada</option>
@@ -2229,7 +2200,7 @@ export default function ReportPreviewModal({
                               value={estiloCirurgiaForm.rotuloResponsavel}
                               onChange={(e) => handleEstiloCirurgiaChange('rotuloResponsavel', e.target.value)}
                               className={`w-full px-3 py-2 rounded-xl border font-bold text-xs ${
-                                darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
+                                darkMode ? 'bg-vetaro-bg border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-vetaro-ink'
                               }`}
                             >
                               <option value="Responsável">Responsável</option>
@@ -2248,7 +2219,7 @@ export default function ReportPreviewModal({
                               value={estiloCirurgiaForm.tituloDocumento}
                               onChange={(e) => handleEstiloCirurgiaChange('tituloDocumento', e.target.value)}
                               className={`w-full px-3 py-2 rounded-xl border font-bold text-xs ${
-                                darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
+                                darkMode ? 'bg-vetaro-bg border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-vetaro-ink'
                               }`}
                             />
                           </div>
@@ -2262,7 +2233,7 @@ export default function ReportPreviewModal({
                               placeholder="Ex: Centro Cirúrgico Veterinário"
                               onChange={(e) => handleEstiloCirurgiaChange('subtituloDocumento', e.target.value)}
                               className={`w-full px-3 py-2 rounded-xl border font-bold text-xs ${
-                                darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
+                                darkMode ? 'bg-vetaro-bg border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-vetaro-ink'
                               }`}
                             />
                           </div>
@@ -2307,7 +2278,7 @@ export default function ReportPreviewModal({
                               value={estiloCirurgiaForm.fontFamily}
                               onChange={(e) => handleEstiloCirurgiaChange('fontFamily', e.target.value)}
                               className={`w-full px-3 py-2 rounded-xl border font-bold text-xs ${
-                                darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
+                                darkMode ? 'bg-vetaro-bg border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-vetaro-ink'
                               }`}
                             >
                               {FONTES_CIRURGIA.map((f) => (
@@ -2326,7 +2297,7 @@ export default function ReportPreviewModal({
                               value={estiloCirurgiaForm.fontSizeCabecalho || estiloCirurgiaForm.fontSizeBody || '11pt'}
                               onChange={(e) => handleEstiloCirurgiaChange('fontSizeCabecalho', e.target.value)}
                               className={`w-full px-3 py-2 rounded-xl border font-bold text-xs ${
-                                darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
+                                darkMode ? 'bg-vetaro-bg border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-vetaro-ink'
                               }`}
                             >
                               {TAMANHOS_FONTE_CORPO.map((sz) => (
@@ -2346,7 +2317,7 @@ export default function ReportPreviewModal({
                               value={estiloCirurgiaForm.fontSizeBody || '11pt'}
                               onChange={(e) => handleEstiloCirurgiaChange('fontSizeBody', e.target.value)}
                               className={`w-full px-3 py-2 rounded-xl border font-bold text-xs ${
-                                darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
+                                darkMode ? 'bg-vetaro-bg border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-vetaro-ink'
                               }`}
                             >
                               {TAMANHOS_FONTE_CORPO.map((sz) => (
@@ -2366,7 +2337,7 @@ export default function ReportPreviewModal({
                               value={estiloCirurgiaForm.fontSizeTitulo || '13.5pt'}
                               onChange={(e) => handleEstiloCirurgiaChange('fontSizeTitulo', e.target.value)}
                               className={`w-full px-3 py-2 rounded-xl border font-bold text-xs ${
-                                darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
+                                darkMode ? 'bg-vetaro-bg border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-vetaro-ink'
                               }`}
                             >
                               {TAMANHOS_FONTE_TITULO.map((sz) => (
@@ -2386,7 +2357,7 @@ export default function ReportPreviewModal({
                               value={estiloCirurgiaForm.paragraphSpacing || '8pt'}
                               onChange={(e) => handleEstiloCirurgiaChange('paragraphSpacing', e.target.value)}
                               className={`w-full px-3 py-2 rounded-xl border font-bold text-xs ${
-                                darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
+                                darkMode ? 'bg-vetaro-bg border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-vetaro-ink'
                               }`}
                             >
                               {ESPACAMENTOS_TOPICOS.map((sp) => (
@@ -2408,7 +2379,7 @@ export default function ReportPreviewModal({
                               type="checkbox"
                               checked={estiloCirurgiaForm.mostrarAssinaturaImagem !== false}
                               onChange={(e) => handleEstiloCirurgiaChange('mostrarAssinaturaImagem', e.target.checked)}
-                              className="rounded border-slate-600 accent-[#00D296]"
+                              className="rounded border-slate-600 accent-[var(--vetaro-accent)]"
                             />
                             <span className="text-slate-300">Exibir imagem da assinatura</span>
                           </label>
@@ -2417,7 +2388,7 @@ export default function ReportPreviewModal({
                               type="checkbox"
                               checked={estiloCirurgiaForm.mostrarAssinaturaTexto !== false}
                               onChange={(e) => handleEstiloCirurgiaChange('mostrarAssinaturaTexto', e.target.checked)}
-                              className="rounded border-slate-600 accent-[#00D296]"
+                              className="rounded border-slate-600 accent-[var(--vetaro-accent)]"
                             />
                             <span className="text-slate-300">Exibir nome e CRMV</span>
                           </label>
@@ -2430,10 +2401,10 @@ export default function ReportPreviewModal({
                   <>
                   <div
                     className={`p-4 sm:p-5 rounded-2xl border space-y-3 ${
-                      darkMode ? 'bg-[#0F1C26] border-slate-800' : 'bg-white border-slate-200'
+                      darkMode ? 'bg-vetaro-surface border-slate-800' : 'bg-white border-slate-200'
                     }`}
                   >
-                    <label className="block text-xs font-extrabold uppercase text-[#00D296]">
+                    <label className="block text-xs font-extrabold uppercase text-vetaro-accent">
                       Nome do Procedimento Cirúrgico
                     </label>
                     <input
@@ -2442,8 +2413,8 @@ export default function ReportPreviewModal({
                       onChange={(e) => handleCirurgiaChange('procedimento', e.target.value)}
                       className={`w-full px-3.5 py-2.5 rounded-xl border font-bold text-sm ${
                         darkMode
-                          ? 'bg-[#0A141D] border-slate-700 text-white focus:border-[#00D296]'
-                          : 'bg-slate-50 border-slate-300 text-[#0A141D] focus:border-[#0D5C56]'
+                          ? 'bg-vetaro-bg border-slate-700 text-white focus:border-vetaro-accent'
+                          : 'bg-slate-50 border-slate-300 text-vetaro-ink focus:border-vetaro-accent'
                       }`}
                     />
                   </div>
@@ -2501,13 +2472,13 @@ export default function ReportPreviewModal({
                         }}
                         className={`p-4 sm:p-5 rounded-2xl border space-y-2.5 transition-all duration-150 ${
                           isDragging
-                            ? 'opacity-50 scale-[0.99] ring-1 ring-[#00D296]/40 border-[#00D296]/50'
+                            ? 'opacity-50 scale-[0.99] ring-1 ring-vetaro-accent/35 border-vetaro-accent/45'
                             : isDragOver
-                            ? 'border-[#00D296] ring-2 ring-[#00D296]/30 shadow-lg shadow-[#00D296]/10'
+                            ? 'border-vetaro-accent ring-2 ring-vetaro-accent/25 shadow-lg shadow-sm'
                             : darkMode
-                            ? 'bg-[#0F1C26] border-slate-800 hover:border-slate-700'
+                            ? 'bg-vetaro-surface border-slate-800 hover:border-slate-700'
                             : 'bg-white border-slate-200 hover:border-slate-300'
-                        } ${isDragging || isDragOver ? (darkMode ? 'bg-[#0F1C26]' : 'bg-white') : ''}`}
+                        } ${isDragging || isDragOver ? (darkMode ? 'bg-vetaro-surface' : 'bg-white') : ''}`}
                       >
                         <div className="flex items-center justify-between gap-2">
                           <div
@@ -2519,16 +2490,16 @@ export default function ReportPreviewModal({
                             <div
                               className={`p-1 -ml-1 rounded-lg transition shrink-0 ${
                                 darkMode
-                                  ? 'text-slate-500 hover:text-[#00D296] hover:bg-[#00D296]/10'
-                                  : 'text-slate-400 hover:text-[#0D5C56] hover:bg-slate-100'
+                                  ? 'text-slate-500 hover:text-vetaro-accent hover:bg-vetaro-accent-soft'
+                                  : 'text-slate-400 hover:text-vetaro-accent hover:bg-slate-100'
                               }`}
                             >
                               <GripVertical className="w-4 h-4" />
                             </div>
-                            <span className="w-5 h-5 rounded-full bg-[#00D296]/15 text-[#00D296] text-[10px] font-extrabold flex items-center justify-center shrink-0">
+                            <span className="w-5 h-5 rounded-full bg-vetaro-accent-soft text-vetaro-accent text-[10px] font-extrabold flex items-center justify-center shrink-0">
                               {idx + 1}
                             </span>
-                            <label className="text-xs font-extrabold uppercase text-[#00D296] cursor-grab active:cursor-grabbing truncate">
+                            <label className="text-xs font-extrabold uppercase text-vetaro-accent cursor-grab active:cursor-grabbing truncate">
                               {metaSec.titulo}
                             </label>
                           </div>
@@ -2536,7 +2507,7 @@ export default function ReportPreviewModal({
                           <div
                             className={`inline-flex items-center rounded-lg border overflow-hidden shrink-0 ${
                               darkMode
-                                ? 'bg-[#0A141D] border-slate-700/80'
+                                ? 'bg-vetaro-bg border-slate-700/80'
                                 : 'bg-slate-100 border-slate-200'
                             }`}
                           >
@@ -2549,8 +2520,8 @@ export default function ReportPreviewModal({
                                 idx === 0
                                   ? 'opacity-25 cursor-not-allowed text-slate-500'
                                   : darkMode
-                                  ? 'text-slate-300 hover:bg-[#00D296]/15 hover:text-[#00D296]'
-                                  : 'text-slate-600 hover:bg-[#00D296]/15 hover:text-[#0D5C56]'
+                                  ? 'text-slate-300 hover:bg-vetaro-accent-soft hover:text-vetaro-accent'
+                                  : 'text-slate-600 hover:bg-vetaro-accent-soft hover:text-vetaro-accent'
                               }`}
                             >
                               <ChevronUp className="w-3.5 h-3.5" />
@@ -2565,8 +2536,8 @@ export default function ReportPreviewModal({
                                 idx === ordemSecoesCirurgia.length - 1
                                   ? 'opacity-25 cursor-not-allowed text-slate-500'
                                   : darkMode
-                                  ? 'text-slate-300 hover:bg-[#00D296]/15 hover:text-[#00D296]'
-                                  : 'text-slate-600 hover:bg-[#00D296]/15 hover:text-[#0D5C56]'
+                                  ? 'text-slate-300 hover:bg-vetaro-accent-soft hover:text-vetaro-accent'
+                                  : 'text-slate-600 hover:bg-vetaro-accent-soft hover:text-vetaro-accent'
                               }`}
                             >
                               <ChevronDown className="w-3.5 h-3.5" />
@@ -2595,8 +2566,8 @@ export default function ReportPreviewModal({
                           onChange={(e) => handleCirurgiaChange(metaSec.campo, e.target.value)}
                           className={`w-full p-3 rounded-xl border text-xs leading-relaxed ${metaSec.extraClass} ${
                             darkMode
-                              ? 'bg-[#0A141D] border-slate-700 text-slate-100 focus:border-[#00D296]'
-                              : 'bg-slate-50 border-slate-300 text-[#0A141D] focus:border-[#0D5C56]'
+                              ? 'bg-vetaro-bg border-slate-700 text-slate-100 focus:border-vetaro-accent'
+                              : 'bg-slate-50 border-slate-300 text-vetaro-ink focus:border-vetaro-accent'
                           }`}
                         />
                       </div>
@@ -2607,11 +2578,11 @@ export default function ReportPreviewModal({
                   {fotosCirurgia.length > 0 && (
                     <div
                       className={`p-4 sm:p-5 rounded-2xl border space-y-3 ${
-                        darkMode ? 'bg-[#0F1C26] border-slate-800' : 'bg-white border-slate-200'
+                        darkMode ? 'bg-vetaro-surface border-slate-800' : 'bg-white border-slate-200'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <label className="text-xs font-extrabold uppercase text-[#00D296] flex items-center gap-1.5">
+                        <label className="text-xs font-extrabold uppercase text-vetaro-accent flex items-center gap-1.5">
                           <Camera className="w-3.5 h-3.5" />
                           <span>4. Legendas das Imagens Intraoperatórias ({fotosCirurgia.length})</span>
                         </label>
@@ -2626,7 +2597,7 @@ export default function ReportPreviewModal({
                             key={foto.nome || idx}
                             className={`p-3 rounded-xl border flex flex-col sm:flex-row items-start sm:items-center gap-3 ${
                               darkMode
-                                ? 'bg-[#0A141D] border-slate-800'
+                                ? 'bg-vetaro-bg border-slate-800'
                                 : 'bg-slate-50 border-slate-200'
                             }`}
                           >
@@ -2639,7 +2610,7 @@ export default function ReportPreviewModal({
                             )}
                             <div className="flex-1 w-full space-y-1">
                               <div className="flex items-center justify-between">
-                                <span className="text-[11px] font-extrabold text-[#00D296]">
+                                <span className="text-[11px] font-extrabold text-vetaro-accent">
                                   Figura {idx + 1}
                                 </span>
                                 <span className="text-[10px] text-slate-500 truncate max-w-[160px]">
@@ -2653,8 +2624,8 @@ export default function ReportPreviewModal({
                                 placeholder={`Figura ${idx + 1} - Descreva a imagem intraoperatória...`}
                                 className={`w-full px-3 py-2 rounded-lg border text-xs font-medium ${
                                   darkMode
-                                    ? 'bg-[#0F1C26] border-slate-700 text-slate-100 focus:border-[#00D296]'
-                                    : 'bg-white border-slate-300 text-slate-800 focus:border-[#0D5C56]'
+                                    ? 'bg-vetaro-surface border-slate-700 text-slate-100 focus:border-vetaro-accent'
+                                    : 'bg-white border-slate-300 text-slate-800 focus:border-vetaro-accent'
                                 }`}
                               />
                             </div>
@@ -2673,7 +2644,7 @@ export default function ReportPreviewModal({
                   {mostrarCardEstilo && (
                   <div
                     className={`rounded-2xl border transition ${
-                      darkMode ? 'bg-[#0F1C26] border-slate-800' : 'bg-white border-slate-200'
+                      darkMode ? 'bg-vetaro-surface border-slate-800' : 'bg-white border-slate-200'
                     }`}
                   >
                     <div
@@ -2685,7 +2656,7 @@ export default function ReportPreviewModal({
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-7 h-7 rounded-lg bg-[#00D296]/15 text-[#00D296] flex items-center justify-center shrink-0">
+                        <div className="w-7 h-7 rounded-lg bg-vetaro-accent-soft text-vetaro-accent flex items-center justify-center shrink-0">
                           <Palette className="w-4 h-4" />
                         </div>
                         <div className="min-w-0">
@@ -2694,7 +2665,7 @@ export default function ReportPreviewModal({
                               Estilo deste Laudo
                             </h4>
                             {temEstiloUltrassomCustom && (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#00D296]/15 text-[#00D296] border border-[#00D296]/30">
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-vetaro-accent-soft text-vetaro-accent border border-vetaro-accent/30">
                                 Customizado
                               </span>
                             )}
@@ -2714,8 +2685,8 @@ export default function ReportPreviewModal({
                             }}
                             className={`px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 border transition ${
                               darkMode
-                                ? 'border-slate-700 bg-[#0A141D] text-slate-300 hover:border-[#00D296] hover:text-[#00D296]'
-                                : 'border-slate-300 bg-slate-50 text-slate-700 hover:border-[#0D5C56]'
+                                ? 'border-slate-700 bg-vetaro-bg text-slate-300 hover:border-vetaro-accent hover:text-vetaro-accent'
+                                : 'border-slate-300 bg-slate-50 text-slate-700 hover:border-vetaro-accent'
                             }`}
                           >
                             <RotateCcw className="w-3 h-3" />
@@ -2748,7 +2719,7 @@ export default function ReportPreviewModal({
                                 value={estiloUltrassomForm.fontFamily}
                                 onChange={(e) => handleEstiloUltrassomChange('fontFamily', e.target.value)}
                                 className={`w-full px-3 py-2 rounded-xl border font-bold text-xs ${
-                                  darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
+                                  darkMode ? 'bg-vetaro-bg border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-vetaro-ink'
                                 }`}
                               >
                                 {FONTES_CIRURGIA.map((f) => (
@@ -2764,7 +2735,7 @@ export default function ReportPreviewModal({
                                 value={estiloUltrassomForm.fontSizeCabecalho || '10pt'}
                                 onChange={(e) => handleEstiloUltrassomChange('fontSizeCabecalho', e.target.value)}
                                 className={`w-full px-3 py-2 rounded-xl border font-bold text-xs ${
-                                  darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
+                                  darkMode ? 'bg-vetaro-bg border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-vetaro-ink'
                                 }`}
                               >
                                 {TAMANHOS_FONTE_CORPO.map((sz) => (
@@ -2783,7 +2754,7 @@ export default function ReportPreviewModal({
                                 value={estiloUltrassomForm.fontSizeBody || '11pt'}
                                 onChange={(e) => handleEstiloUltrassomChange('fontSizeBody', e.target.value)}
                                 className={`w-full px-3 py-2 rounded-xl border font-bold text-xs ${
-                                  darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
+                                  darkMode ? 'bg-vetaro-bg border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-vetaro-ink'
                                 }`}
                               >
                                 {TAMANHOS_FONTE_CORPO.map((sz) => (
@@ -2802,7 +2773,7 @@ export default function ReportPreviewModal({
                                 value={estiloUltrassomForm.fontSizeTitulo || '14pt'}
                                 onChange={(e) => handleEstiloUltrassomChange('fontSizeTitulo', e.target.value)}
                                 className={`w-full px-3 py-2 rounded-xl border font-bold text-xs ${
-                                  darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
+                                  darkMode ? 'bg-vetaro-bg border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-vetaro-ink'
                                 }`}
                               >
                                 {TAMANHOS_FONTE_TITULO.map((sz) => (
@@ -2824,7 +2795,7 @@ export default function ReportPreviewModal({
                                 value={estiloUltrassomForm.paragraphSpacing || '8pt'}
                                 onChange={(e) => handleEstiloUltrassomChange('paragraphSpacing', e.target.value)}
                                 className={`w-full px-3 py-2 rounded-xl border font-bold text-xs ${
-                                  darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
+                                  darkMode ? 'bg-vetaro-bg border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-vetaro-ink'
                                 }`}
                               >
                                 {ESPACAMENTOS_TOPICOS.map((sp) => (
@@ -2846,7 +2817,7 @@ export default function ReportPreviewModal({
                                 value={String(estiloUltrassomForm.lineHeight || '1.35')}
                                 onChange={(e) => handleEstiloUltrassomChange('lineHeight', e.target.value)}
                                 className={`w-full px-3 py-2 rounded-xl border font-bold text-xs ${
-                                  darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
+                                  darkMode ? 'bg-vetaro-bg border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-vetaro-ink'
                                 }`}
                               >
                                 {['1.15', '1.2', '1.25', '1.3', '1.35', '1.4', '1.5', '1.6'].map((lh) => (
@@ -2865,7 +2836,7 @@ export default function ReportPreviewModal({
                                 value={estiloUltrassomForm.paginacaoTexto || 'preencher'}
                                 onChange={(e) => handleEstiloUltrassomChange('paginacaoTexto', e.target.value)}
                                 className={`w-full px-3 py-2 rounded-xl border font-bold text-xs ${
-                                  darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
+                                  darkMode ? 'bg-vetaro-bg border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-vetaro-ink'
                                 }`}
                               >
                                 <option value="preencher">Preencher máximo</option>
@@ -2885,7 +2856,7 @@ export default function ReportPreviewModal({
                               <label className="block text-[11px] font-bold text-slate-400 mb-1">
                                 Cor Primária
                               </label>
-                              <div className={`flex items-center gap-2 px-2.5 py-1.5 rounded-xl border ${darkMode ? 'bg-[#0A141D] border-slate-700' : 'bg-slate-50 border-slate-300'}`}>
+                              <div className={`flex items-center gap-2 px-2.5 py-1.5 rounded-xl border ${darkMode ? 'bg-vetaro-bg border-slate-700' : 'bg-slate-50 border-slate-300'}`}>
                                 <input
                                   type="color"
                                   value={estiloUltrassomForm.corPrimaria || '#1B365D'}
@@ -2899,7 +2870,7 @@ export default function ReportPreviewModal({
                               <label className="block text-[11px] font-bold text-slate-400 mb-1">
                                 Cor Secundária
                               </label>
-                              <div className={`flex items-center gap-2 px-2.5 py-1.5 rounded-xl border ${darkMode ? 'bg-[#0A141D] border-slate-700' : 'bg-slate-50 border-slate-300'}`}>
+                              <div className={`flex items-center gap-2 px-2.5 py-1.5 rounded-xl border ${darkMode ? 'bg-vetaro-bg border-slate-700' : 'bg-slate-50 border-slate-300'}`}>
                                 <input
                                   type="color"
                                   value={estiloUltrassomForm.corSecundaria || '#4A777A'}
@@ -2926,7 +2897,7 @@ export default function ReportPreviewModal({
                             ].map((m) => (
                               <div key={m.key}>
                                 <label className="block text-[11px] font-bold text-slate-400 mb-1">{m.label}</label>
-                                <div className={`flex items-center rounded-xl border overflow-hidden ${darkMode ? 'bg-[#0A141D] border-slate-700 focus-within:border-[#00D296]' : 'bg-slate-50 border-slate-300 focus-within:border-[#0D5C56]'}`}>
+                                <div className={`flex items-center rounded-xl border overflow-hidden ${darkMode ? 'bg-vetaro-bg border-slate-700 focus-within:border-vetaro-accent' : 'bg-slate-50 border-slate-300 focus-within:border-vetaro-accent'}`}>
                                   <input
                                     type="number"
                                     min={0}
@@ -2937,7 +2908,7 @@ export default function ReportPreviewModal({
                                       const v = Math.max(0, Math.min(60, Number(e.target.value) || 0));
                                       handleEstiloUltrassomChange(m.key, `${v}mm`);
                                     }}
-                                    className={`w-full px-2.5 py-1.5 bg-transparent font-bold text-xs outline-none ${darkMode ? 'text-white' : 'text-[#0A141D]'}`}
+                                    className={`w-full px-2.5 py-1.5 bg-transparent font-bold text-xs outline-none ${darkMode ? 'text-white' : 'text-vetaro-ink'}`}
                                   />
                                   <span className="pr-2.5 text-[10px] font-bold text-slate-500 select-none">mm</span>
                                 </div>
@@ -2951,7 +2922,7 @@ export default function ReportPreviewModal({
                                 type="checkbox"
                                 checked={estiloUltrassomForm.mostrarAssinaturaImagem !== false}
                                 onChange={(e) => handleEstiloUltrassomChange('mostrarAssinaturaImagem', e.target.checked)}
-                                className="rounded border-slate-600 accent-[#00D296]"
+                                className="rounded border-slate-600 accent-[var(--vetaro-accent)]"
                               />
                               <span className={darkMode ? 'text-slate-300' : 'text-slate-700'}>Imagem da assinatura</span>
                             </label>
@@ -2960,7 +2931,7 @@ export default function ReportPreviewModal({
                                 type="checkbox"
                                 checked={estiloUltrassomForm.mostrarAssinaturaTexto !== false}
                                 onChange={(e) => handleEstiloUltrassomChange('mostrarAssinaturaTexto', e.target.checked)}
-                                className="rounded border-slate-600 accent-[#00D296]"
+                                className="rounded border-slate-600 accent-[var(--vetaro-accent)]"
                               />
                               <span className={darkMode ? 'text-slate-300' : 'text-slate-700'}>Nome e CRMV</span>
                             </label>
@@ -2986,7 +2957,7 @@ export default function ReportPreviewModal({
                     <button
                       type="button"
                       onClick={() => setAdicionandoOrgao(!adicionandoOrgao)}
-                      className="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-[#00D296]/15 text-[#00D296] hover:bg-[#00D296]/25 transition flex items-center gap-1.5"
+                      className="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-vetaro-accent-soft text-vetaro-accent hover:bg-vetaro-accent-soft transition flex items-center gap-1.5"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>Adicionar Órgão</span>
@@ -2997,11 +2968,11 @@ export default function ReportPreviewModal({
                   {adicionandoOrgao && (
                     <div
                       className={`p-4 rounded-2xl border space-y-3 animate-in fade-in ${
-                        darkMode ? 'bg-[#0F232D] border-[#00D296]/40' : 'bg-emerald-50 border-emerald-300'
+                        darkMode ? 'bg-vetaro-subtle border-vetaro-accent/35' : 'bg-emerald-50 border-emerald-300'
                       }`}
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-extrabold text-[#00D296]">
+                        <span className="text-xs font-extrabold text-vetaro-accent">
                           Escolha ou digite o nome do órgão a incluir:
                         </span>
                         <button
@@ -3021,8 +2992,8 @@ export default function ReportPreviewModal({
                             onClick={() => handleAdicionarNovoOrgao(sug)}
                             className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${
                               darkMode
-                                ? 'bg-[#0B1622] border-slate-700 text-slate-300 hover:border-[#00D296] hover:text-[#00D296]'
-                                : 'bg-white border-slate-300 text-slate-700 hover:border-[#0D5C56]'
+                                ? 'bg-vetaro-subtle border-slate-700 text-slate-300 hover:border-vetaro-accent hover:text-vetaro-accent'
+                                : 'bg-white border-slate-300 text-slate-700 hover:border-vetaro-accent'
                             }`}
                           >
                             + {sug}
@@ -3041,14 +3012,14 @@ export default function ReportPreviewModal({
                           }}
                           className={`flex-1 px-3 py-2 rounded-xl border text-xs font-bold ${
                             darkMode
-                              ? 'bg-[#0A141D] border-slate-700 text-white'
-                              : 'bg-white border-slate-300 text-[#0A141D]'
+                              ? 'bg-vetaro-bg border-slate-700 text-white'
+                              : 'bg-white border-slate-300 text-vetaro-ink'
                           }`}
                         />
                         <button
                           type="button"
                           onClick={() => handleAdicionarNovoOrgao(novoOrgaoNome)}
-                          className="px-4 py-2 rounded-xl text-xs font-extrabold bg-[#00D296] text-[#062E2B]"
+                          className="px-4 py-2 rounded-xl text-xs font-extrabold bg-vetaro-accent text-white dark:text-[#05241D]"
                         >
                           Incluir
                         </button>
@@ -3062,11 +3033,11 @@ export default function ReportPreviewModal({
                       className={`rounded-2xl border p-3.5 transition ${
                         (metadadosAudio.orgaosComConflito || []).length > 0
                           ? darkMode
-                            ? 'bg-[#171A1F] border-amber-500/40'
+                            ? 'bg-vetaro-bg border-amber-500/40'
                             : 'bg-amber-50/70 border-amber-300'
                           : darkMode
-                          ? 'bg-[#0B1823] border-[#00D296]/30'
-                          : 'bg-emerald-50/60 border-[#0D5C56]/25'
+                          ? 'bg-vetaro-subtle border-vetaro-accent/30'
+                          : 'bg-emerald-50/60 border-vetaro-accent/25'
                       }`}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -3075,7 +3046,7 @@ export default function ReportPreviewModal({
                           onClick={() => setAudioDrawerAberto((v) => !v)}
                           className="flex items-center gap-2 text-left text-xs font-extrabold"
                         >
-                          <Mic className="w-3.5 h-3.5 text-[#00D296] shrink-0" />
+                          <Mic className="w-3.5 h-3.5 text-vetaro-accent shrink-0" />
                           <span>
                             Áudio clínico auxiliar
                             {metadadosAudio.utilizado ? ' · integrado ao laudo' : ' · aviso'}
@@ -3129,11 +3100,11 @@ export default function ReportPreviewModal({
                             <div
                               className={`p-2.5 rounded-xl border text-[11px] leading-relaxed ${
                                 darkMode
-                                  ? 'bg-[#0A141D] border-slate-800 text-slate-300'
+                                  ? 'bg-vetaro-bg border-slate-800 text-slate-300'
                                   : 'bg-white border-slate-200 text-slate-700'
                               }`}
                             >
-                              <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#00A878] mb-1">
+                              <p className="text-[10px] font-extrabold uppercase tracking-wider text-vetaro-accent mb-1">
                                 Transcrição do áudio
                               </p>
                               <p className="italic">“{metadadosAudio.transcricao}”</p>
@@ -3142,14 +3113,14 @@ export default function ReportPreviewModal({
 
                           {metadadosAudio.suspeitaClinica && (
                             <p className={`text-[11px] ${darkMode ? 'text-slate-300' : 'text-slate-700'}`}>
-                              <strong className="text-[#00A878]">Suspeita clínica:</strong>{' '}
+                              <strong className="text-vetaro-accent">Suspeita clínica:</strong>{' '}
                               {metadadosAudio.suspeitaClinica}
                             </p>
                           )}
 
                           {metadadosAudio.observacoesGerais && (
                             <p className={`text-[11px] ${darkMode ? 'text-slate-300' : 'text-slate-700'}`}>
-                              <strong className="text-[#00A878]">Observações gerais:</strong>{' '}
+                              <strong className="text-vetaro-accent">Observações gerais:</strong>{' '}
                               {metadadosAudio.observacoesGerais}
                             </p>
                           )}
@@ -3158,22 +3129,16 @@ export default function ReportPreviewModal({
                     </div>
                   )}
 
-                  {/* Sprint 3 — Comparativo de Exames Anteriores do Mesmo Paciente */}
+                  {/* Comparativo de Exames Anteriores do Mesmo Paciente */}
                   {examesAnteriores.length > 0 && (
-                    <div
-                      className={`rounded-2xl border p-3.5 transition ${
-                        darkMode
-                          ? 'bg-[#0B1823] border-[#00D296]/30'
-                          : 'bg-emerald-50/60 border-[#0D5C56]/25'
-                      }`}
-                    >
+                    <div className="rounded-xl border border-vetaro-accent/30 bg-vetaro-accent-soft/50 p-3.5 transition">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <button
                           type="button"
                           onClick={() => setEvolucaoAberta((v) => !v)}
-                          className="flex items-center gap-2 text-left text-xs font-extrabold"
+                          className="flex items-center gap-2 text-left text-xs font-semibold text-vetaro-ink"
                         >
-                          <Sparkles className="w-3.5 h-3.5 text-[#00D296] shrink-0" />
+                          <FileText className="w-3.5 h-3.5 text-vetaro-accent shrink-0" />
                           <span>
                             Evolução clínica · {examesAnteriores.length}{' '}
                             {examesAnteriores.length === 1 ? 'exame anterior' : 'exames anteriores'} de{' '}
@@ -3195,7 +3160,7 @@ export default function ReportPreviewModal({
                                 onClick={() => setExameAnteriorIdx(aIdx)}
                                 className={`px-2 py-0.5 rounded-lg text-[11px] font-bold transition ${
                                   exameAnteriorIdx === aIdx
-                                    ? 'bg-[#00D296] text-[#062E2B]'
+                                    ? 'bg-vetaro-accent text-white dark:text-[#05241D]'
                                     : darkMode
                                     ? 'bg-slate-800 text-slate-300 hover:text-white'
                                     : 'bg-white text-slate-600 border border-slate-200'
@@ -3217,11 +3182,11 @@ export default function ReportPreviewModal({
                                 key={`${examesAnteriores[exameAnteriorIdx].id}-${oIdx}`}
                                 className={`p-2.5 rounded-xl border text-[11px] leading-relaxed ${
                                   darkMode
-                                    ? 'bg-[#0A141D] border-slate-800 text-slate-300'
+                                    ? 'bg-vetaro-bg border-slate-800 text-slate-300'
                                     : 'bg-white border-slate-200 text-slate-700'
                                 }`}
                               >
-                                <span className="font-extrabold text-[#00A878] mr-1.5">
+                                <span className="font-extrabold text-vetaro-accent mr-1.5">
                                   {org.orgao || 'ÓRGÃO'}:
                                 </span>
                                 <span>{org.texto || org.achados || ''}</span>
@@ -3246,11 +3211,11 @@ export default function ReportPreviewModal({
                       className={`rounded-2xl border p-3.5 transition ${
                         (auditoriaCoerencia.totalAlertas || 0) > 0
                           ? darkMode
-                            ? 'bg-[#171B22] border-amber-500/40'
+                            ? 'bg-vetaro-bg border-amber-500/40'
                             : 'bg-amber-50/75 border-amber-300'
                           : darkMode
-                          ? 'bg-[#0B1823] border-[#00D296]/30'
-                          : 'bg-emerald-50/60 border-[#0D5C56]/25'
+                          ? 'bg-vetaro-subtle border-vetaro-accent/30'
+                          : 'bg-emerald-50/60 border-vetaro-accent/25'
                       }`}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -3263,7 +3228,7 @@ export default function ReportPreviewModal({
                             className={`w-4 h-4 shrink-0 ${
                               (auditoriaCoerencia.totalAlertas || 0) > 0
                                 ? darkMode ? 'text-amber-400' : 'text-amber-600'
-                                : darkMode ? 'text-[#00D296]' : 'text-[#0D5C56]'
+                                : darkMode ? 'text-vetaro-accent' : 'text-vetaro-accent'
                             }`}
                           />
                           <span>Auditoria de Assertividade · Biometria & Coerência</span>
@@ -3294,7 +3259,7 @@ export default function ReportPreviewModal({
                               key={`coer-${aIdx}`}
                               className={`p-2 rounded-xl border text-[11px] leading-relaxed flex items-start gap-2 ${
                                 darkMode
-                                  ? 'bg-[#0A141D] border-amber-500/25 text-slate-200'
+                                  ? 'bg-vetaro-bg border-amber-500/25 text-slate-200'
                                   : 'bg-white border-amber-200 text-slate-700'
                               }`}
                             >
@@ -3313,7 +3278,7 @@ export default function ReportPreviewModal({
                               key={`bio-${bIdx}`}
                               className={`p-2 rounded-xl border text-[11px] leading-relaxed flex items-start gap-2 ${
                                 darkMode
-                                  ? 'bg-[#0A141D] border-sky-500/25 text-slate-200'
+                                  ? 'bg-vetaro-bg border-sky-500/25 text-slate-200'
                                   : 'bg-white border-sky-200 text-slate-700'
                               }`}
                             >
@@ -3332,11 +3297,11 @@ export default function ReportPreviewModal({
                               key={`fix-${cIdx}`}
                               className={`p-2 rounded-xl border text-[11px] leading-relaxed flex items-start gap-2 ${
                                 darkMode
-                                  ? 'bg-[#0A141D] border-[#00D296]/25 text-slate-300'
+                                  ? 'bg-vetaro-bg border-vetaro-accent/25 text-slate-300'
                                   : 'bg-white border-emerald-200 text-slate-600'
                               }`}
                             >
-                              <CheckCircle2 className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${darkMode ? 'text-[#00D296]' : 'text-[#0D5C56]'}`} />
+                              <CheckCircle2 className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${darkMode ? 'text-vetaro-accent' : 'text-vetaro-accent'}`} />
                               <span>{cor.mensagem}</span>
                             </div>
                           ))}
@@ -3421,17 +3386,17 @@ export default function ReportPreviewModal({
                       }}
                       className={`p-3.5 rounded-2xl border transition-all duration-200 group ${
                         isDragging
-                          ? 'opacity-50 scale-[0.99] ring-1 ring-[#00D296]/40 border-[#00D296]/50'
+                          ? 'opacity-50 scale-[0.99] ring-1 ring-vetaro-accent/35 border-vetaro-accent/45'
                           : isDragOver || isSyncedFocus
-                          ? 'border-[#00D296] ring-2 ring-[#00D296]/35 shadow-lg shadow-[#00D296]/15'
+                          ? 'border-vetaro-accent ring-2 ring-vetaro-accent/30 shadow-lg shadow-sm'
                           : isActiveCard
                           ? darkMode
-                            ? 'bg-[#0F1C26] border-[#00D296]/45 shadow-sm shadow-[#00D296]/10'
-                            : 'bg-white border-[#0D5C56]/45 shadow-sm'
+                            ? 'bg-vetaro-surface border-vetaro-accent/40 shadow-sm shadow-sm'
+                            : 'bg-white border-vetaro-accent/40 shadow-sm'
                           : darkMode
-                          ? 'bg-[#0F1C26]/85 border-slate-800/80 hover:border-slate-700'
+                          ? 'bg-vetaro-surface/90 border-slate-800/80 hover:border-slate-700'
                           : 'bg-white border-slate-200 hover:border-slate-300'
-                      } ${isDragging || isDragOver || isSyncedFocus ? (darkMode ? 'bg-[#0F1C26]' : 'bg-white') : ''}`}
+                      } ${isDragging || isDragOver || isSyncedFocus ? (darkMode ? 'bg-vetaro-surface' : 'bg-white') : ''}`}
                     >
                       <div className="flex items-center justify-between gap-2 mb-2.5">
                         <div className="flex items-center gap-2 min-w-0 flex-1">
@@ -3441,21 +3406,21 @@ export default function ReportPreviewModal({
                             title="Arraste para reorganizar"
                             className={`p-1.5 -ml-1 rounded-lg cursor-grab active:cursor-grabbing transition shrink-0 ${
                               darkMode
-                                ? 'text-slate-500 hover:text-[#00D296] hover:bg-[#00D296]/10'
-                                : 'text-slate-400 hover:text-[#0D5C56] hover:bg-slate-100'
+                                ? 'text-slate-500 hover:text-vetaro-accent hover:bg-vetaro-accent-soft'
+                                : 'text-slate-400 hover:text-vetaro-accent hover:bg-slate-100'
                             }`}
                           >
                             <GripVertical className="w-4 h-4" />
                           </div>
-                          <span className="w-5 h-5 rounded-full bg-[#00D296]/15 text-[#00D296] text-[10px] font-extrabold flex items-center justify-center shrink-0">
+                          <span className="w-5 h-5 rounded-full bg-vetaro-accent-soft text-vetaro-accent text-[10px] font-extrabold flex items-center justify-center shrink-0">
                             {idx + 1}
                           </span>
                           <input
                             type="text"
                             value={item.orgao}
                             onChange={(e) => handleAlterarOrgao(idx, 'orgao', e.target.value)}
-                            className={`font-extrabold text-xs uppercase tracking-wide px-2 py-0.5 rounded-lg border border-transparent focus:border-[#00D296] bg-transparent min-w-0 flex-1 ${
-                              darkMode ? 'text-white' : 'text-[#0A141D]'
+                            className={`font-extrabold text-xs uppercase tracking-wide px-2 py-0.5 rounded-lg border border-transparent focus:border-vetaro-accent bg-transparent min-w-0 flex-1 ${
+                              darkMode ? 'text-white' : 'text-vetaro-ink'
                             }`}
                           />
                         </div>
@@ -3486,8 +3451,8 @@ export default function ReportPreviewModal({
                               title={`Complementado pelo áudio: ${audioOrigemInfo.resumoAudio || ''}`}
                               className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${
                                 darkMode
-                                  ? 'bg-[#00D296]/15 text-[#00D296] border-[#00D296]/30'
-                                  : 'bg-emerald-50 text-[#0D5C56] border-emerald-200'
+                                  ? 'bg-vetaro-accent-soft text-vetaro-accent border-vetaro-accent/30'
+                                  : 'bg-emerald-50 text-vetaro-accent border-emerald-200'
                               }`}
                             >
                               <Mic className="w-3 h-3" />
@@ -3521,7 +3486,7 @@ export default function ReportPreviewModal({
                             </span>
                           )}
                           {isSyncedFocus && (
-                            <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#00D296]/15 text-[#00D296]">
+                            <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-vetaro-accent-soft text-vetaro-accent">
                               Foto {activeImageIdx + 1}/{imagensUltrassom.length}
                             </span>
                           )}
@@ -3532,8 +3497,8 @@ export default function ReportPreviewModal({
                               title={`Ir para a foto de ${item.orgao}`}
                               className={`px-2 py-1 rounded-lg text-[10px] font-extrabold border inline-flex items-center gap-1 transition ${
                                 darkMode
-                                  ? 'border-[#00D296]/40 bg-[#00D296]/10 text-[#00D296] hover:bg-[#00D296]/20'
-                                  : 'border-teal-300 bg-teal-50 text-[#0D5C56] hover:bg-teal-100'
+                                  ? 'border-vetaro-accent/35 bg-vetaro-accent-soft text-vetaro-accent hover:bg-vetaro-accent-soft'
+                                  : 'border-teal-300 bg-teal-50 text-vetaro-accent hover:bg-teal-100'
                               }`}
                             >
                               <Camera className="w-3 h-3" />
@@ -3543,7 +3508,7 @@ export default function ReportPreviewModal({
                           <div
                             className={`inline-flex items-center rounded-lg border overflow-hidden ${
                               darkMode
-                                ? 'bg-[#0A141D] border-slate-700/80'
+                                ? 'bg-vetaro-bg border-slate-700/80'
                                 : 'bg-slate-100 border-slate-200'
                             }`}
                           >
@@ -3556,8 +3521,8 @@ export default function ReportPreviewModal({
                                 idx === 0
                                   ? 'opacity-25 cursor-not-allowed text-slate-500'
                                   : darkMode
-                                  ? 'text-slate-300 hover:bg-[#00D296]/15 hover:text-[#00D296]'
-                                  : 'text-slate-600 hover:bg-[#00D296]/15 hover:text-[#0D5C56]'
+                                  ? 'text-slate-300 hover:bg-vetaro-accent-soft hover:text-vetaro-accent'
+                                  : 'text-slate-600 hover:bg-vetaro-accent-soft hover:text-vetaro-accent'
                               }`}
                             >
                               <ChevronUp className="w-3.5 h-3.5" />
@@ -3572,8 +3537,8 @@ export default function ReportPreviewModal({
                                 idx === laudoForm.length - 1
                                   ? 'opacity-25 cursor-not-allowed text-slate-500'
                                   : darkMode
-                                  ? 'text-slate-300 hover:bg-[#00D296]/15 hover:text-[#00D296]'
-                                  : 'text-slate-600 hover:bg-[#00D296]/15 hover:text-[#0D5C56]'
+                                  ? 'text-slate-300 hover:bg-vetaro-accent-soft hover:text-vetaro-accent'
+                                  : 'text-slate-600 hover:bg-vetaro-accent-soft hover:text-vetaro-accent'
                               }`}
                             >
                               <ChevronDown className="w-3.5 h-3.5" />
@@ -3598,8 +3563,8 @@ export default function ReportPreviewModal({
                         placeholder="Descrição ultrassonográfica do órgão..."
                         className={`w-full p-3 rounded-xl border text-xs leading-relaxed font-sans ${
                           darkMode
-                            ? 'bg-[#0A141D] border-slate-800 text-slate-200 focus:border-[#00D296]'
-                            : 'bg-slate-50 border-slate-200 text-slate-800 focus:border-[#0D5C56]'
+                            ? 'bg-vetaro-bg border-slate-800 text-slate-200 focus:border-vetaro-accent'
+                            : 'bg-slate-50 border-slate-200 text-slate-800 focus:border-vetaro-accent'
                         }`}
                       />
 
@@ -3628,7 +3593,7 @@ export default function ReportPreviewModal({
                         {obterTemplatesParaOrgao(templatesUsuario, item.orgao).slice(0, 7).map((tpl) => {
                           const dotColor =
                             tpl.categoria === 'NORMAL'
-                              ? 'bg-[#00D296]'
+                              ? 'bg-vetaro-accent'
                               : tpl.categoria === 'OBSERVACAO'
                               ? 'bg-sky-400'
                               : 'bg-amber-400';
@@ -3661,8 +3626,8 @@ export default function ReportPreviewModal({
                               title={`${tpl.texto}${tpl.diagDif ? `\nDIAG. DIF.: ${tpl.diagDif}` : ''}`}
                               className={`px-2 py-1 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1.5 transition ${
                                 darkMode
-                                  ? 'bg-[#0A141D] border-slate-800 text-slate-300 hover:border-[#00D296] hover:text-[#00D296]'
-                                  : 'bg-white border-slate-200 text-slate-600 hover:border-[#0D5C56] hover:text-[#0D5C56]'
+                                  ? 'bg-vetaro-bg border-slate-800 text-slate-300 hover:border-vetaro-accent hover:text-vetaro-accent'
+                                  : 'bg-white border-slate-200 text-slate-600 hover:border-vetaro-accent hover:text-vetaro-accent'
                               }`}
                             >
                               <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotColor}`} />
@@ -3696,7 +3661,7 @@ export default function ReportPreviewModal({
                             })
                           }
                           title={`Criar novo template para ${item.orgao || 'este órgão'}`}
-                          className="px-2 py-1 rounded-lg border border-dashed border-[#00D296]/50 text-[#00D296] hover:bg-[#00D296]/15 text-[11px] font-extrabold inline-flex items-center gap-1 transition"
+                          className="px-2 py-1 rounded-lg border border-dashed border-vetaro-accent/45 text-vetaro-accent hover:bg-vetaro-accent-soft text-[11px] font-extrabold inline-flex items-center gap-1 transition"
                         >
                           <Plus className="w-3 h-3" />
                           <span>Template</span>
@@ -3717,8 +3682,8 @@ export default function ReportPreviewModal({
                             onChange={(e) => handleAlterarOrgao(idx, 'diagDif', e.target.value)}
                             className={`w-full px-2.5 py-1 rounded-lg border text-[11px] ${
                               darkMode
-                                ? 'bg-[#0A141D] border-slate-700 text-slate-200 focus:border-[#00D296]'
-                                : 'bg-slate-50 border-slate-200 text-slate-700 focus:border-[#0D5C56]'
+                                ? 'bg-vetaro-bg border-slate-700 text-slate-200 focus:border-vetaro-accent'
+                                : 'bg-slate-50 border-slate-200 text-slate-700 focus:border-vetaro-accent'
                             }`}
                           />
                           {!(item.diagDif || '').trim() && (
@@ -3743,12 +3708,12 @@ export default function ReportPreviewModal({
                   {mostrarCardFotos && (
                     <div
                       className={`rounded-2xl border p-4 sm:p-5 space-y-3.5 transition ${
-                        darkMode ? 'bg-[#0F1C26] border-slate-800' : 'bg-white border-slate-200'
+                        darkMode ? 'bg-vetaro-surface border-slate-800' : 'bg-white border-slate-200'
                       }`}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-xl bg-[#00D296]/15 text-[#00D296] flex items-center justify-center shrink-0">
+                          <div className="w-8 h-8 rounded-xl bg-vetaro-accent-soft text-vetaro-accent flex items-center justify-center shrink-0">
                             <Camera className="w-4 h-4" />
                           </div>
                           <div>
@@ -3790,11 +3755,11 @@ export default function ReportPreviewModal({
                               }}
                               className={`rounded-xl border overflow-hidden transition cursor-grab active:cursor-grabbing ${
                                 isDragging
-                                  ? 'opacity-45 border-[#00D296] scale-[0.98]'
+                                  ? 'opacity-45 border-vetaro-accent scale-[0.98]'
                                   : isDragOver
-                                  ? 'border-[#00D296] ring-2 ring-[#00D296]/40'
+                                  ? 'border-vetaro-accent ring-2 ring-vetaro-accent/35'
                                   : darkMode
-                                  ? 'bg-[#0A141D] border-slate-800 hover:border-slate-600'
+                                  ? 'bg-vetaro-bg border-slate-800 hover:border-slate-600'
                                   : 'bg-slate-50 border-slate-200 hover:border-slate-400'
                               }`}
                             >
@@ -3805,10 +3770,10 @@ export default function ReportPreviewModal({
                                   loading="lazy"
                                   className="w-full h-full object-contain pointer-events-none select-none"
                                 />
-                                <span className="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full text-[10px] font-black bg-[#0A141D]/85 text-[#00D296] border border-[#00D296]/40">
+                                <span className="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full text-[10px] font-black bg-vetaro-bg/90 text-vetaro-accent border border-vetaro-accent/35">
                                   #{idx + 1}
                                 </span>
-                                <span className="absolute top-1.5 right-1.5 p-1 rounded-md bg-[#0A141D]/75 text-slate-300">
+                                <span className="absolute top-1.5 right-1.5 p-1 rounded-md bg-vetaro-bg/85 text-slate-300">
                                   <GripVertical className="w-3.5 h-3.5" />
                                 </span>
                               </div>
@@ -3822,7 +3787,7 @@ export default function ReportPreviewModal({
                                     disabled={idx === 0}
                                     onClick={() => handleMoverFotoUs(idx, 'antes')}
                                     title="Mover para antes"
-                                    className="px-2 py-1 rounded-lg text-[11px] font-extrabold border border-slate-700/80 text-slate-300 hover:border-[#00D296] hover:text-[#00D296] disabled:opacity-25 disabled:cursor-not-allowed transition"
+                                    className="px-2 py-1 rounded-lg text-[11px] font-extrabold border border-slate-700/80 text-slate-300 hover:border-vetaro-accent hover:text-vetaro-accent disabled:opacity-25 disabled:cursor-not-allowed transition"
                                   >
                                     ←
                                   </button>
@@ -3831,7 +3796,7 @@ export default function ReportPreviewModal({
                                     disabled={idx === imagensUltrassom.length - 1}
                                     onClick={() => handleMoverFotoUs(idx, 'depois')}
                                     title="Mover para depois"
-                                    className="px-2 py-1 rounded-lg text-[11px] font-extrabold border border-slate-700/80 text-slate-300 hover:border-[#00D296] hover:text-[#00D296] disabled:opacity-25 disabled:cursor-not-allowed transition"
+                                    className="px-2 py-1 rounded-lg text-[11px] font-extrabold border border-slate-700/80 text-slate-300 hover:border-vetaro-accent hover:text-vetaro-accent disabled:opacity-25 disabled:cursor-not-allowed transition"
                                   >
                                     →
                                   </button>
@@ -3858,10 +3823,10 @@ export default function ReportPreviewModal({
               title="Arraste para redimensionar editor e PDF"
               className={`w-1.5 shrink-0 cursor-col-resize flex items-center justify-center transition-colors group ${
                 isResizingSplit
-                  ? 'bg-[#00D296]'
+                  ? 'bg-vetaro-accent'
                   : darkMode
-                  ? 'bg-slate-800 hover:bg-[#00D296]/70'
-                  : 'bg-slate-200 hover:bg-[#00D296]/70'
+                  ? 'bg-slate-800 hover:bg-vetaro-accent/70'
+                  : 'bg-slate-200 hover:bg-vetaro-accent/70'
               }`}
             >
               <div className="w-0.5 h-10 rounded-full bg-slate-500/60 group-hover:bg-white" />
@@ -3872,7 +3837,7 @@ export default function ReportPreviewModal({
           {(activeTab === 'preview' || activeTab === 'split') && (
             <div
               className={`h-full min-h-0 flex flex-col relative ${
-                darkMode ? 'bg-[#111c27]' : 'bg-slate-200'
+                darkMode ? 'bg-vetaro-bg' : 'bg-slate-200'
               } ${
                 activeTab === 'split' ? (isStudioMode ? 'flex-1 min-w-0' : 'w-1/2') : 'w-full'
               }`}
@@ -3900,8 +3865,8 @@ export default function ReportPreviewModal({
                           title={hasUnsavedChanges ? 'Salvar e abrir PDF oficial em nova aba' : 'Abrir PDF oficial em nova aba'}
                           className={`px-2 py-0.5 rounded-md text-[10px] font-bold border transition inline-flex items-center gap-1 ${
                             darkMode
-                              ? 'border-slate-700/80 hover:border-[#00D296] text-slate-300 hover:text-white'
-                              : 'border-slate-300 hover:border-[#0D5C56] text-slate-700 hover:text-slate-900'
+                              ? 'border-slate-700/80 hover:border-vetaro-accent text-slate-300 hover:text-white'
+                              : 'border-slate-300 hover:border-vetaro-accent text-slate-700 hover:text-slate-900'
                           }`}
                         >
                           <ExternalLink className="w-3 h-3" />
@@ -3914,10 +3879,10 @@ export default function ReportPreviewModal({
                         title={activeTab === 'preview' ? 'Voltar para editor lado a lado' : 'Expandir preview em tela cheia'}
                         className={`hidden md:inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-[10px] font-bold transition ${
                           activeTab === 'preview'
-                            ? 'border-[#00D296]/50 bg-[#00D296]/15 text-[#00D296]'
+                            ? 'border-vetaro-accent/45 bg-vetaro-accent-soft text-vetaro-accent'
                             : darkMode
-                            ? 'border-slate-700/80 hover:border-[#00D296] text-slate-300 hover:text-white'
-                            : 'border-slate-300 hover:border-[#0D5C56] text-slate-700 hover:text-slate-900'
+                            ? 'border-slate-700/80 hover:border-vetaro-accent text-slate-300 hover:text-white'
+                            : 'border-slate-300 hover:border-vetaro-accent text-slate-700 hover:text-slate-900'
                         }`}
                       >
                         {activeTab === 'preview' ? (
@@ -3962,8 +3927,8 @@ export default function ReportPreviewModal({
               onClick={(e) => e.stopPropagation()}
               className={`w-full max-h-[82vh] rounded-t-3xl border-t flex flex-col overflow-hidden shadow-2xl ${
                 darkMode
-                  ? 'bg-[#0F1C26] border-slate-700/80 text-white'
-                  : 'bg-white border-slate-200 text-[#0A141D]'
+                  ? 'bg-vetaro-surface border-slate-700/80 text-white'
+                  : 'bg-white border-slate-200 text-vetaro-ink'
               }`}
             >
               {/* Alça (drag handle) */}
@@ -3974,7 +3939,7 @@ export default function ReportPreviewModal({
               {/* Cabeçalho do Bottom Sheet */}
               <div className="px-4 py-2.5 border-b border-slate-700/40 flex items-center justify-between gap-2 shrink-0">
                 <div className="flex items-center gap-2 min-w-0">
-                  <div className="w-8 h-8 rounded-xl bg-[#00D296]/15 text-[#00D296] flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-xl bg-vetaro-accent-soft text-vetaro-accent flex items-center justify-center shrink-0">
                     <Palette className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
@@ -4005,7 +3970,7 @@ export default function ReportPreviewModal({
                           value={estiloCirurgiaForm.fontFamily}
                           onChange={(e) => handleEstiloCirurgiaChange('fontFamily', e.target.value)}
                           className={`w-full px-3 py-2.5 rounded-xl border font-bold text-xs ${
-                            darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
+                            darkMode ? 'bg-vetaro-bg border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-vetaro-ink'
                           }`}
                         >
                           {FONTES_CIRURGIA.map((f) => (
@@ -4019,7 +3984,7 @@ export default function ReportPreviewModal({
                           value={estiloCirurgiaForm.fontSizeBody}
                           onChange={(e) => handleEstiloCirurgiaChange('fontSizeBody', e.target.value)}
                           className={`w-full px-3 py-2.5 rounded-xl border font-bold text-xs ${
-                            darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
+                            darkMode ? 'bg-vetaro-bg border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-vetaro-ink'
                           }`}
                         >
                           {TAMANHOS_FONTE_CORPO.map((s) => <option key={s} value={s}>{s}</option>)}
@@ -4031,7 +3996,7 @@ export default function ReportPreviewModal({
                           value={estiloCirurgiaForm.fontSizeTitulo}
                           onChange={(e) => handleEstiloCirurgiaChange('fontSizeTitulo', e.target.value)}
                           className={`w-full px-3 py-2.5 rounded-xl border font-bold text-xs ${
-                            darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
+                            darkMode ? 'bg-vetaro-bg border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-vetaro-ink'
                           }`}
                         >
                           {TAMANHOS_FONTE_TITULO.map((s) => <option key={s} value={s}>{s}</option>)}
@@ -4043,7 +4008,7 @@ export default function ReportPreviewModal({
                           value={estiloCirurgiaForm.fontSizeCabecalho}
                           onChange={(e) => handleEstiloCirurgiaChange('fontSizeCabecalho', e.target.value)}
                           className={`w-full px-3 py-2.5 rounded-xl border font-bold text-xs ${
-                            darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
+                            darkMode ? 'bg-vetaro-bg border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-vetaro-ink'
                           }`}
                         >
                           {TAMANHOS_FONTE_CORPO.map((s) => <option key={s} value={s}>{s}</option>)}
@@ -4055,7 +4020,7 @@ export default function ReportPreviewModal({
                           value={estiloCirurgiaForm.paragraphSpacing}
                           onChange={(e) => handleEstiloCirurgiaChange('paragraphSpacing', e.target.value)}
                           className={`w-full px-3 py-2.5 rounded-xl border font-bold text-xs ${
-                            darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
+                            darkMode ? 'bg-vetaro-bg border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-vetaro-ink'
                           }`}
                         >
                           {ESPACAMENTOS_TOPICOS.map((s) => <option key={s} value={s}>{s}</option>)}
@@ -4065,25 +4030,25 @@ export default function ReportPreviewModal({
 
                     <div className="grid grid-cols-2 gap-2.5 pt-1">
                       <label className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border cursor-pointer ${
-                        darkMode ? 'bg-[#0A141D] border-slate-800' : 'bg-slate-50 border-slate-200'
+                        darkMode ? 'bg-vetaro-bg border-slate-800' : 'bg-slate-50 border-slate-200'
                       }`}>
                         <span className="font-bold text-[11px]">Imagem Assinatura</span>
                         <input
                           type="checkbox"
                           checked={estiloCirurgiaForm.mostrarAssinaturaImagem !== false}
                           onChange={(e) => handleEstiloCirurgiaChange('mostrarAssinaturaImagem', e.target.checked)}
-                          className="accent-[#00D296] w-4 h-4"
+                          className="accent-[var(--vetaro-accent)] w-4 h-4"
                         />
                       </label>
                       <label className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border cursor-pointer ${
-                        darkMode ? 'bg-[#0A141D] border-slate-800' : 'bg-slate-50 border-slate-200'
+                        darkMode ? 'bg-vetaro-bg border-slate-800' : 'bg-slate-50 border-slate-200'
                       }`}>
                         <span className="font-bold text-[11px]">Nome + CRMV</span>
                         <input
                           type="checkbox"
                           checked={estiloCirurgiaForm.mostrarAssinaturaTexto !== false}
                           onChange={(e) => handleEstiloCirurgiaChange('mostrarAssinaturaTexto', e.target.checked)}
-                          className="accent-[#00D296] w-4 h-4"
+                          className="accent-[var(--vetaro-accent)] w-4 h-4"
                         />
                       </label>
                     </div>
@@ -4097,7 +4062,7 @@ export default function ReportPreviewModal({
                           value={estiloUltrassomForm.fontFamily}
                           onChange={(e) => handleEstiloUltrassomChange('fontFamily', e.target.value)}
                           className={`w-full px-3 py-2.5 rounded-xl border font-bold text-xs ${
-                            darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
+                            darkMode ? 'bg-vetaro-bg border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-vetaro-ink'
                           }`}
                         >
                           {FONTES_CIRURGIA.map((f) => (
@@ -4111,7 +4076,7 @@ export default function ReportPreviewModal({
                           value={estiloUltrassomForm.fontSizeBody}
                           onChange={(e) => handleEstiloUltrassomChange('fontSizeBody', e.target.value)}
                           className={`w-full px-3 py-2.5 rounded-xl border font-bold text-xs ${
-                            darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
+                            darkMode ? 'bg-vetaro-bg border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-vetaro-ink'
                           }`}
                         >
                           {TAMANHOS_FONTE_CORPO.map((s) => <option key={s} value={s}>{s}</option>)}
@@ -4123,7 +4088,7 @@ export default function ReportPreviewModal({
                           value={estiloUltrassomForm.fontSizeTitulo}
                           onChange={(e) => handleEstiloUltrassomChange('fontSizeTitulo', e.target.value)}
                           className={`w-full px-3 py-2.5 rounded-xl border font-bold text-xs ${
-                            darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
+                            darkMode ? 'bg-vetaro-bg border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-vetaro-ink'
                           }`}
                         >
                           {TAMANHOS_FONTE_TITULO.map((s) => <option key={s} value={s}>{s}</option>)}
@@ -4135,7 +4100,7 @@ export default function ReportPreviewModal({
                           value={estiloUltrassomForm.fontSizeCabecalho}
                           onChange={(e) => handleEstiloUltrassomChange('fontSizeCabecalho', e.target.value)}
                           className={`w-full px-3 py-2.5 rounded-xl border font-bold text-xs ${
-                            darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
+                            darkMode ? 'bg-vetaro-bg border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-vetaro-ink'
                           }`}
                         >
                           {TAMANHOS_FONTE_CORPO.map((s) => <option key={s} value={s}>{s}</option>)}
@@ -4147,7 +4112,7 @@ export default function ReportPreviewModal({
                           value={estiloUltrassomForm.paragraphSpacing}
                           onChange={(e) => handleEstiloUltrassomChange('paragraphSpacing', e.target.value)}
                           className={`w-full px-3 py-2.5 rounded-xl border font-bold text-xs ${
-                            darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
+                            darkMode ? 'bg-vetaro-bg border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-vetaro-ink'
                           }`}
                         >
                           {ESPACAMENTOS_TOPICOS.map((s) => <option key={s} value={s}>{s}</option>)}
@@ -4159,7 +4124,7 @@ export default function ReportPreviewModal({
                           value={estiloUltrassomForm.paginacaoTexto || 'preencher'}
                           onChange={(e) => handleEstiloUltrassomChange('paginacaoTexto', e.target.value)}
                           className={`w-full px-3 py-2.5 rounded-xl border font-bold text-xs ${
-                            darkMode ? 'bg-[#0A141D] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-[#0A141D]'
+                            darkMode ? 'bg-vetaro-bg border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-vetaro-ink'
                           }`}
                         >
                           <option value="preencher">Preencher máximo por página</option>
@@ -4170,25 +4135,25 @@ export default function ReportPreviewModal({
 
                     <div className="grid grid-cols-2 gap-2.5 pt-1">
                       <label className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border cursor-pointer ${
-                        darkMode ? 'bg-[#0A141D] border-slate-800' : 'bg-slate-50 border-slate-200'
+                        darkMode ? 'bg-vetaro-bg border-slate-800' : 'bg-slate-50 border-slate-200'
                       }`}>
                         <span className="font-bold text-[11px]">Imagem Assinatura</span>
                         <input
                           type="checkbox"
                           checked={estiloUltrassomForm.mostrarAssinaturaImagem !== false}
                           onChange={(e) => handleEstiloUltrassomChange('mostrarAssinaturaImagem', e.target.checked)}
-                          className="accent-[#00D296] w-4 h-4"
+                          className="accent-[var(--vetaro-accent)] w-4 h-4"
                         />
                       </label>
                       <label className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border cursor-pointer ${
-                        darkMode ? 'bg-[#0A141D] border-slate-800' : 'bg-slate-50 border-slate-200'
+                        darkMode ? 'bg-vetaro-bg border-slate-800' : 'bg-slate-50 border-slate-200'
                       }`}>
                         <span className="font-bold text-[11px]">Nome + CRMV</span>
                         <input
                           type="checkbox"
                           checked={estiloUltrassomForm.mostrarAssinaturaTexto !== false}
                           onChange={(e) => handleEstiloUltrassomChange('mostrarAssinaturaTexto', e.target.checked)}
-                          className="accent-[#00D296] w-4 h-4"
+                          className="accent-[var(--vetaro-accent)] w-4 h-4"
                         />
                       </label>
                     </div>
@@ -4203,7 +4168,7 @@ export default function ReportPreviewModal({
                   onClick={() => (isSurgery ? handleResetarEstiloCirurgia() : handleResetarEstiloUltrassom())}
                   className={`px-3.5 py-2.5 rounded-xl text-xs font-extrabold border inline-flex items-center gap-1.5 shrink-0 ${
                     darkMode
-                      ? 'border-slate-700 bg-[#0A141D] text-slate-300'
+                      ? 'border-slate-700 bg-vetaro-bg text-slate-300'
                       : 'border-slate-300 bg-slate-50 text-slate-700'
                   }`}
                 >
@@ -4213,7 +4178,7 @@ export default function ReportPreviewModal({
                 <button
                   type="button"
                   onClick={() => setMobileStyleSheetOpen(false)}
-                  className="flex-1 py-2.5 rounded-xl text-xs font-extrabold bg-[#00D296] text-[#052925] shadow-sm active:scale-[0.98] transition"
+                  className="flex-1 py-2.5 rounded-xl text-xs font-extrabold bg-vetaro-accent text-white dark:text-[#05241D] shadow-sm active:scale-[0.98] transition"
                 >
                   Aplicar e Fechar
                 </button>
@@ -4226,7 +4191,7 @@ export default function ReportPreviewModal({
         {isStudioMobile ? (
           <div
             className={`px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t flex items-center gap-2 shrink-0 relative ${
-              darkMode ? 'bg-[#0C1720] border-slate-800' : 'bg-white border-slate-200'
+              darkMode ? 'bg-vetaro-surface border-slate-800' : 'bg-white border-slate-200'
             }`}
           >
             {hasUnsavedChanges && (
@@ -4253,8 +4218,8 @@ export default function ReportPreviewModal({
                 aria-label="Compartilhar no WhatsApp"
                 className={`min-h-[42px] px-3 py-2 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition active:scale-[0.98] disabled:opacity-50 ${
                   darkMode
-                    ? 'border-[#00D296]/40 bg-[#00D296]/12 text-[#00D296]'
-                    : 'border-teal-300 bg-teal-50 text-[#0D5C56]'
+                    ? 'border-vetaro-accent/35 bg-vetaro-accent-soft text-vetaro-accent'
+                    : 'border-teal-300 bg-teal-50 text-vetaro-accent'
                 }`}
               >
                 <Share2 className="w-3.5 h-3.5 shrink-0" />
@@ -4268,7 +4233,7 @@ export default function ReportPreviewModal({
                 target="_blank"
                 rel="noreferrer"
                 onClick={handleBaixarPdf}
-                className="flex-1 min-h-[42px] px-3.5 py-2 rounded-xl text-xs font-extrabold bg-[#00D296] text-[#052925] flex items-center justify-center gap-1.5 whitespace-nowrap shadow-sm active:scale-[0.98] transition"
+                className="flex-1 min-h-[42px] px-3.5 py-2 rounded-xl text-xs font-extrabold bg-vetaro-accent text-white dark:text-[#05241D] flex items-center justify-center gap-1.5 whitespace-nowrap shadow-sm active:scale-[0.98] transition"
               >
                 <Download className="w-4 h-4 shrink-0" />
                 <span>{isRecompiling ? 'Gerando...' : 'Baixar PDF'}</span>
@@ -4283,9 +4248,9 @@ export default function ReportPreviewModal({
                 aria-label="Mais opções"
                 className={`w-[42px] h-[42px] rounded-xl border flex items-center justify-center transition active:scale-[0.96] ${
                   mobileMoreOpen
-                    ? 'border-[#00D296] bg-[#00D296]/15 text-[#00D296]'
+                    ? 'border-vetaro-accent bg-vetaro-accent-soft text-vetaro-accent'
                     : darkMode
-                    ? 'border-slate-700 bg-[#0F1C26] text-slate-300'
+                    ? 'border-slate-700 bg-vetaro-surface text-slate-300'
                     : 'border-slate-200 bg-slate-100 text-slate-700'
                 }`}
               >
@@ -4296,7 +4261,7 @@ export default function ReportPreviewModal({
                 <div
                   className={`absolute bottom-full right-0 mb-2 w-56 rounded-2xl border shadow-2xl py-1.5 z-50 text-xs ${
                     darkMode
-                      ? 'bg-[#0F1C26] border-slate-700 text-slate-200'
+                      ? 'bg-vetaro-surface border-slate-700 text-slate-200'
                       : 'bg-white border-slate-200 text-slate-800'
                   }`}
                 >
@@ -4313,7 +4278,7 @@ export default function ReportPreviewModal({
                         darkMode ? 'active:bg-white/10' : 'active:bg-slate-100'
                       }`}
                     >
-                      <FileCheck className="w-4 h-4 text-[#00D296]" />
+                      <FileCheck className="w-4 h-4 text-vetaro-accent" />
                       <span>Baixar Word (.docx)</span>
                     </a>
                   )}
@@ -4370,10 +4335,8 @@ export default function ReportPreviewModal({
           </div>
         ) : (
         <div
-          className={`px-4 sm:px-6 py-3.5 border-t flex flex-wrap items-center justify-between gap-3 shrink-0 ${
+          className={`px-4 sm:px-6 py-3.5 border-t border-vetaro-border bg-vetaro-surface flex flex-wrap items-center justify-between gap-3 shrink-0 ${
             isStudioMode ? 'xl:hidden ' : ''
-          }${
-            darkMode ? 'bg-[#0F1C26] border-slate-800' : 'bg-white border-slate-200'
           }`}
         >
           {/* Lado Esquerdo: Restaurar ou Descartar */}
@@ -4382,10 +4345,10 @@ export default function ReportPreviewModal({
               <button
                 type="button"
                 onClick={handleRestaurar}
-                className="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-400 hover:text-rose-400 flex items-center gap-1.5 transition"
+                className="px-3 py-1.5 rounded-lg text-xs font-medium text-vetaro-muted hover:text-rose-500 flex items-center gap-1.5 transition"
               >
                 <Undo2 className="w-3.5 h-3.5" />
-                <span>Restaurar Original da IA</span>
+                <span>Restaurar Original</span>
               </button>
             )}
           </div>
@@ -4397,14 +4360,10 @@ export default function ReportPreviewModal({
               type="button"
               onClick={handleSalvarERecompilar}
               disabled={isRecompiling}
-              className={`px-4 sm:px-5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-2 shadow-md transition ${
+              className={`px-4 py-2 rounded-lg text-xs font-semibold flex items-center gap-2 transition ${
                 isRecompiling
-                  ? 'bg-slate-700 text-slate-400 cursor-wait'
-                  : hasUnsavedChanges
-                  ? 'bg-gradient-to-r from-[#00D296] to-[#00B884] text-[#052925] hover:brightness-110 ring-2 ring-[#00D296]/50 animate-pulse'
-                  : darkMode
-                  ? 'bg-[#00D296] text-[#062E2B] hover:brightness-110'
-                  : 'bg-[#0D5C56] text-white hover:brightness-110'
+                  ? 'bg-vetaro-border text-vetaro-muted cursor-wait'
+                  : 'bg-vetaro-accent text-white dark:text-[#05241D] hover:bg-vetaro-accent-hover'
               }`}
             >
               {isRecompiling ? (
@@ -4414,7 +4373,7 @@ export default function ReportPreviewModal({
                 </>
               ) : (
                 <>
-                  <Sparkles className="w-3.5 h-3.5" />
+                  <Save className="w-3.5 h-3.5" />
                   <span>{hasUnsavedChanges ? 'Salvar e Gerar Novo PDF' : 'Regerar PDF'}</span>
                 </>
               )}
@@ -4427,13 +4386,9 @@ export default function ReportPreviewModal({
                 target="_blank"
                 rel="noreferrer"
                 onClick={handleBaixarWord}
-                className={`px-3.5 py-2 rounded-xl text-xs font-extrabold border flex items-center gap-1.5 transition ${
-                  darkMode
-                    ? 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
-                    : 'border-slate-200 bg-slate-100 text-[#0A141D] hover:bg-slate-200'
-                }`}
+                className="px-3.5 py-2 rounded-lg text-xs font-medium border border-vetaro-border bg-vetaro-subtle text-vetaro-ink hover:border-vetaro-accent flex items-center gap-1.5 transition"
               >
-                <FileCheck className="w-3.5 h-3.5 text-[#00D296]" />
+                <FileCheck className="w-3.5 h-3.5 text-vetaro-accent" />
                 <span className="hidden sm:inline">Baixar</span> Word
               </a>
             )}
@@ -4443,11 +4398,7 @@ export default function ReportPreviewModal({
                 type="button"
                 disabled={isRecompiling}
                 onClick={handleAbrirCompartilhamento}
-                className={`px-3.5 py-2 rounded-xl text-xs font-extrabold border flex items-center gap-1.5 transition disabled:opacity-50 ${
-                  darkMode
-                    ? 'border-[#00D296]/40 bg-[#00D296]/10 text-[#00D296] hover:bg-[#00D296]/20'
-                    : 'border-teal-300 bg-teal-50 text-[#0D5C56] hover:bg-teal-100'
-                }`}
+                className="px-3.5 py-2 rounded-lg text-xs font-medium border border-vetaro-accent/35 bg-vetaro-accent-soft text-vetaro-accent hover:border-vetaro-accent flex items-center gap-1.5 transition disabled:opacity-50"
               >
                 <Share2 className="w-3.5 h-3.5" />
                 <span>WhatsApp</span>
@@ -4460,7 +4411,7 @@ export default function ReportPreviewModal({
                 target="_blank"
                 rel="noreferrer"
                 onClick={handleBaixarPdf}
-                className="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-[#00D296] text-[#062E2B] flex items-center gap-1.5 hover:brightness-110 shadow-xs"
+                className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-vetaro-accent text-white dark:text-[#05241D] hover:bg-vetaro-accent-hover flex items-center gap-1.5 transition"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">{isRecompiling ? 'Gerando' : 'Baixar'}</span> PDF

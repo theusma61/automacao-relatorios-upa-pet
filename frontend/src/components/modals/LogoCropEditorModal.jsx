@@ -310,59 +310,50 @@ export default function LogoCropEditorModal({
     }
   };
 
-  const btnSecClass = darkMode
-    ? 'bg-slate-800 border-slate-700 text-slate-200 hover:border-[#00D296] hover:text-[#00D296]'
-    : 'bg-white border-slate-300 text-slate-700 hover:border-[#0D5C56] hover:text-[#0D5C56]';
+  const btnSecClass =
+    'bg-vetaro-surface border-vetaro-border text-vetaro-ink hover:border-vetaro-accent hover:text-vetaro-accent';
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto">
-      <div
-        className={`w-full max-w-2xl rounded-2xl border shadow-2xl overflow-hidden my-auto ${
-          darkMode ? 'bg-[#0F1C26] border-slate-700 text-slate-100' : 'bg-white border-slate-200 text-slate-900'
-        }`}
-      >
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/65 backdrop-blur-xs p-3 sm:p-5 overflow-y-auto">
+      <div className="w-full max-w-2xl rounded-xl border border-vetaro-border bg-vetaro-surface text-vetaro-ink shadow-xl overflow-hidden my-auto">
         {/* Cabeçalho do Modal */}
-        <div
-          className={`flex items-center justify-between px-5 py-3.5 border-b ${
-            darkMode ? 'border-slate-700/80 bg-[#0A141D]' : 'border-slate-200 bg-slate-50'
-          }`}
-        >
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-vetaro-border bg-vetaro-subtle">
           <div>
-            <h3 className="text-sm sm:text-base font-extrabold flex items-center gap-2">
-              <Move className="w-4 h-4 text-[#00D296]" />
+            <h3 className="font-serif text-base font-medium tracking-tight flex items-center gap-2 text-vetaro-ink">
+              <Move className="w-4 h-4 text-vetaro-accent" />
               <span>Ajustar Posição e Enquadramento da Logo</span>
             </h3>
-            <p className="text-[11px] text-slate-400 mt-0.5">
+            <p className="text-xs text-vetaro-muted mt-0.5">
               Arraste e dê zoom para encaixar sua logo inteira no espaço exato do cabeçalho dos relatórios (PDF e Word).
             </p>
           </div>
           <button
             type="button"
             onClick={onCancel}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-700/60 transition"
+            className="p-1.5 rounded-lg text-vetaro-muted hover:text-vetaro-ink hover:bg-vetaro-surface transition"
             aria-label="Fechar"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Corpo */}
         <div className="p-4 sm:p-5 space-y-4">
           {loadError && (
-            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-semibold">
+            <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs font-medium">
               {loadError}
             </div>
           )}
 
           {/* Área de Edição Interativa (Proporção 2.4:1) */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between text-[11px] text-slate-400">
-              <span className="font-bold uppercase tracking-wider">Área do Logotipo no Cabeçalho (Arraste para mover)</span>
-              <span className="font-mono text-[#00D296] font-bold">{Math.round(zoom * 100)}%</span>
+            <div className="flex items-center justify-between text-[11px] text-vetaro-muted">
+              <span className="font-medium uppercase tracking-wider">Área do Logotipo no Cabeçalho (Arraste para mover)</span>
+              <span className="font-mono tabular-nums text-vetaro-accent font-semibold">{Math.round(zoom * 100)}%</span>
             </div>
 
             <div
-              className="relative w-full rounded-xl overflow-hidden border-2 border-[#00D296]/50 shadow-inner select-none touch-none"
+              className="relative w-full rounded-xl overflow-hidden border border-vetaro-accent/50 shadow-inner select-none touch-none"
               style={{
                 aspectRatio: `${EXPORT_WIDTH} / ${EXPORT_HEIGHT}`,
                 backgroundImage: transparentBg
@@ -406,7 +397,7 @@ export default function LogoCropEditorModal({
                 step="0.02"
                 value={zoom}
                 onChange={(e) => setZoom(parseFloat(e.target.value))}
-                className="flex-1 accent-[#00D296] cursor-pointer"
+                className="flex-1 accent-[var(--vetaro-accent)] cursor-pointer"
               />
               <button
                 type="button"
@@ -423,16 +414,16 @@ export default function LogoCropEditorModal({
               <button
                 type="button"
                 onClick={() => alignLogo('fit')}
-                className={`px-2.5 py-1.5 rounded-lg border text-xs font-bold flex items-center gap-1.5 transition ${btnSecClass}`}
+                className={`px-2.5 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition ${btnSecClass}`}
               >
-                <Maximize2 className="w-3.5 h-3.5 text-[#00D296]" />
+                <Maximize2 className="w-3.5 h-3.5 text-vetaro-accent" />
                 <span>Ajustar Inteira</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => alignLogo('left')}
-                className={`px-2.5 py-1.5 rounded-lg border text-xs font-bold flex items-center gap-1.5 transition ${btnSecClass}`}
+                className={`px-2.5 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition ${btnSecClass}`}
                 title="Alinhar à esquerda"
               >
                 <AlignLeft className="w-3.5 h-3.5" />
@@ -442,7 +433,7 @@ export default function LogoCropEditorModal({
               <button
                 type="button"
                 onClick={() => alignLogo('center')}
-                className={`px-2.5 py-1.5 rounded-lg border text-xs font-bold flex items-center gap-1.5 transition ${btnSecClass}`}
+                className={`px-2.5 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition ${btnSecClass}`}
                 title="Centralizar"
               >
                 <AlignCenter className="w-3.5 h-3.5" />
@@ -452,7 +443,7 @@ export default function LogoCropEditorModal({
               <button
                 type="button"
                 onClick={() => alignLogo('right')}
-                className={`px-2.5 py-1.5 rounded-lg border text-xs font-bold flex items-center gap-1.5 transition ${btnSecClass}`}
+                className={`px-2.5 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition ${btnSecClass}`}
                 title="Alinhar à direita"
               >
                 <AlignRight className="w-3.5 h-3.5" />
@@ -462,23 +453,23 @@ export default function LogoCropEditorModal({
               <button
                 type="button"
                 onClick={handleAutoTrim}
-                className={`px-2.5 py-1.5 rounded-lg border text-xs font-bold flex items-center gap-1.5 transition ${
+                className={`px-2.5 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition ${
                   isTrimmed
-                    ? 'bg-[#00D296]/20 border-[#00D296] text-[#00D296]'
+                    ? 'bg-vetaro-accent-soft border-vetaro-accent text-vetaro-accent'
                     : btnSecClass
                 }`}
                 title="Remove automaticamente espaços brancos sobrando nas bordas da imagem"
               >
-                {isTrimmed ? <RotateCcw className="w-3.5 h-3.5" /> : <Scissors className="w-3.5 h-3.5 text-[#00D296]" />}
+                {isTrimmed ? <RotateCcw className="w-3.5 h-3.5" /> : <Scissors className="w-3.5 h-3.5 text-vetaro-accent" />}
                 <span>{isTrimmed ? 'Desfazer Aparo' : 'Aparar Bordas Brancas'}</span>
               </button>
 
-              <label className="ml-auto flex items-center gap-1.5 text-xs font-semibold text-slate-400 cursor-pointer select-none">
+              <label className="ml-auto flex items-center gap-1.5 text-xs font-medium text-vetaro-muted cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={transparentBg}
                   onChange={(e) => setTransparentBg(e.target.checked)}
-                  className="rounded accent-[#00D296]"
+                  className="rounded accent-[var(--vetaro-accent)]"
                 />
                 <span>Fundo transparente</span>
               </label>
@@ -487,10 +478,10 @@ export default function LogoCropEditorModal({
 
           {/* Prévia Real do Cabeçalho do Relatório A4 */}
           <div className="space-y-1.5">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Prévia exata no cabeçalho do relatório (PDF e Word)
+            <p className="text-[11px] font-medium uppercase tracking-wider text-vetaro-muted">
+              Prévia no cabeçalho do relatório (PDF e Word)
             </p>
-            <div className="bg-white text-slate-900 rounded-xl border border-slate-300 p-3.5 shadow-sm">
+            <div className="bg-white text-slate-900 rounded-xl border border-vetaro-border p-3.5">
               <div className="grid grid-cols-12 items-center gap-3 pb-2.5 border-b border-slate-200">
                 <div className="col-span-4 flex items-center">
                   <canvas
@@ -511,23 +502,19 @@ export default function LogoCropEditorModal({
                   <div><strong>Peso:</strong> 33,000 kg</div>
                 </div>
               </div>
-              <div className="text-center text-[11px] font-extrabold tracking-wide text-slate-900 pt-2 uppercase">
-                RELATÓRIO CIRÚRGICO • {clinicName || 'SUA CLÍNICA'}
+              <div className="text-center text-[11px] font-bold tracking-wide text-slate-900 pt-2 uppercase">
+                RELATÓRIO CIRÚRGICO · {clinicName || 'SUA CLÍNICA'}
               </div>
             </div>
           </div>
         </div>
 
         {/* Rodapé */}
-        <div
-          className={`flex items-center justify-end gap-2.5 px-5 py-3.5 border-t ${
-            darkMode ? 'border-slate-700/80 bg-[#0A141D]' : 'border-slate-200 bg-slate-50'
-          }`}
-        >
+        <div className="flex items-center justify-end gap-2 px-5 py-3.5 border-t border-vetaro-border bg-vetaro-subtle">
           <button
             type="button"
             onClick={onCancel}
-            className={`px-4 py-2 rounded-xl border text-xs font-bold transition ${btnSecClass}`}
+            className={`px-4 py-2 rounded-lg border text-xs font-medium transition ${btnSecClass}`}
           >
             Cancelar
           </button>
@@ -535,7 +522,7 @@ export default function LogoCropEditorModal({
             type="button"
             disabled={!imgObj || exporting}
             onClick={handleConfirm}
-            className="px-5 py-2 rounded-xl bg-[#00D296] hover:bg-[#00b883] disabled:opacity-50 text-[#062E2B] text-xs font-extrabold flex items-center gap-1.5 shadow-md transition"
+            className="px-4 py-2 rounded-lg bg-vetaro-accent hover:bg-vetaro-accent-hover disabled:opacity-50 text-white dark:text-[#05241D] text-xs font-semibold flex items-center gap-1.5 transition"
           >
             <Check className="w-4 h-4" />
             <span>{exporting ? 'Aplicando...' : 'Aplicar Enquadramento'}</span>

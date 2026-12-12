@@ -4,7 +4,9 @@ import {
   Maximize2,
   ChevronLeft,
   ChevronRight,
-  Sparkles,
+  ScanSearch,
+  SlidersHorizontal,
+  Loader2,
   ImagePlus,
   CheckCircle2,
   AlertCircle,
@@ -66,11 +68,11 @@ export default function UltrasoundImageSelector({
     return (
       <div className="relative z-10 py-10 space-y-4">
         <div className="max-w-lg mx-auto text-center space-y-2">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#00D296]/15 border border-[#00D296]/30 text-[#00D296] text-xs font-extrabold">
-            <Sparkles className="w-3.5 h-3.5 animate-pulse" />
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-vetaro-accent-soft border border-vetaro-accent/25 text-vetaro-accent text-xs font-medium">
+            <Loader2 className="w-3.5 h-3.5 animate-spin" />
             <span>Organizando suas capturas...</span>
           </div>
-          <p className={`text-xs ${darkMode ? 'text-slate-400' : 'text-slate-600'}`}>
+          <p className="text-xs text-vetaro-muted">
             Identificando automaticamente os órgãos e ordenando na sequência padrão do exame.
           </p>
         </div>
@@ -78,9 +80,7 @@ export default function UltrasoundImageSelector({
           {[0, 1, 2, 3].map((n) => (
             <div
               key={n}
-              className={`aspect-[4/3] rounded-xl border animate-pulse ${
-                darkMode ? 'bg-[#132330] border-[#1E3545]' : 'bg-slate-200 border-slate-300'
-              }`}
+              className="aspect-[4/3] rounded-xl border border-vetaro-border bg-vetaro-subtle animate-pulse"
             />
           ))}
         </div>
@@ -123,22 +123,16 @@ export default function UltrasoundImageSelector({
         }
       }}
     >
-      {/* Barra de pré-seleção em 2 linhas organizadas (sem corte nos filtros nem botão órfão em nenhum dispositivo) */}
-      <div
-        className={`rounded-xl border divide-y ${
-          darkMode
-            ? 'bg-[#0B1620] border-[#1E3545] divide-[#1E3545]/80'
-            : 'bg-slate-50/90 border-slate-200 divide-slate-200/80'
-        }`}
-      >
+      {/* Barra de pré-seleção em 2 linhas organizadas */}
+      <div className="rounded-xl border border-vetaro-border bg-vetaro-subtle divide-y divide-vetaro-border-subtle">
         {/* Linha 1: Filtros de status + Adicionar fotos */}
         <div className="p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar min-w-0 pb-0.5 sm:pb-0">
             {[
               { id: 'all', label: `Todas (${images.length})`, dot: null },
-              { id: 'selected', label: `Selecionadas (${selectedImgs.length})`, dot: 'bg-[#00D296]' },
-              { id: 'annotated', label: `Com obs. (${annotatedImgs.length})`, dot: 'bg-amber-400' },
-              { id: 'excluded', label: `Fora (${excludedImgs.length})`, dot: 'bg-slate-400' }
+              { id: 'selected', label: `Selecionadas (${selectedImgs.length})`, dot: 'bg-vetaro-signal' },
+              { id: 'annotated', label: `Com obs. (${annotatedImgs.length})`, dot: 'bg-amber-500' },
+              { id: 'excluded', label: `Fora (${excludedImgs.length})`, dot: 'bg-vetaro-muted' }
             ].map((pill) => {
               const active = filter === pill.id;
               return (
@@ -146,20 +140,16 @@ export default function UltrasoundImageSelector({
                   key={pill.id}
                   type="button"
                   onClick={() => setFilter(pill.id)}
-                  className={`px-2.5 py-1.5 rounded-lg text-xs transition inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
+                  className={`px-2.5 py-1.5 rounded-lg text-xs tabular-nums transition inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                     active
-                      ? darkMode
-                        ? 'font-extrabold bg-[#00D296] text-[#052925]'
-                        : 'font-extrabold bg-[#0D5C56] text-white shadow-xs'
-                      : darkMode
-                      ? 'font-bold text-slate-300 hover:bg-slate-800/60'
-                      : 'font-bold text-slate-600 hover:bg-white'
+                      ? 'font-semibold bg-vetaro-accent text-white dark:text-[#05241D]'
+                      : 'font-medium text-vetaro-muted hover:text-vetaro-ink hover:bg-vetaro-surface'
                   }`}
                 >
                   {pill.dot && (
                     <span
-                      className={`w-2 h-2 rounded-full shrink-0 ${
-                        active && !darkMode ? 'bg-white/90' : pill.dot
+                      className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                        active ? 'bg-current opacity-85' : pill.dot
                       }`}
                     />
                   )}
@@ -173,11 +163,7 @@ export default function UltrasoundImageSelector({
             <button
               type="button"
               onClick={() => onAddMoreFiles(null)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-extrabold border border-dashed inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap shrink-0 self-start sm:self-auto ${
-                darkMode
-                  ? 'border-[#00D296]/50 text-[#00D296] hover:bg-[#00D296]/15'
-                  : 'border-[#0D5C56]/45 text-[#0D5C56] bg-white hover:bg-[#DDF7F0]/60'
-              }`}
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-dashed border-vetaro-accent/50 bg-vetaro-surface text-vetaro-accent hover:bg-vetaro-accent-soft inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap shrink-0 self-start sm:self-auto"
             >
               <ImagePlus className="w-3.5 h-3.5 shrink-0" />
               <span>+ Fotos</span>
@@ -193,32 +179,22 @@ export default function UltrasoundImageSelector({
               role="switch"
               aria-checked={autoOrganOrder}
               onClick={onToggleOrganOrder}
-              className={`px-2.5 py-1.5 rounded-lg text-xs font-extrabold border inline-flex items-center gap-2 transition select-none whitespace-nowrap ${
+              className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border inline-flex items-center gap-2 transition select-none whitespace-nowrap ${
                 autoOrganOrder
-                  ? darkMode
-                    ? 'border-[#00D296]/40 bg-[#00D296]/15 text-[#00D296]'
-                    : 'border-[#0D5C56]/30 bg-[#DDF7F0] text-[#0D5C56]'
-                  : darkMode
-                  ? 'border-[#1E3545] bg-[#132330] text-slate-300'
-                  : 'border-slate-300 bg-white text-slate-700'
+                  ? 'border-vetaro-accent/35 bg-vetaro-accent-soft text-vetaro-accent'
+                  : 'border-vetaro-border bg-vetaro-surface text-vetaro-muted'
               }`}
             >
               <span
                 className={`w-7 h-4 rounded-full relative transition-colors flex items-center shrink-0 ${
-                  autoOrganOrder
-                    ? darkMode
-                      ? 'bg-[#00D296]'
-                      : 'bg-[#0D5C56]'
-                    : 'bg-slate-400 dark:bg-slate-600'
+                  autoOrganOrder ? 'bg-vetaro-accent' : 'bg-vetaro-border'
                 }`}
               >
                 <span
-                  className={`w-3 h-3 rounded-full shadow transform transition-transform ${
+                  className={`w-3 h-3 rounded-full shadow-xs transform transition-transform ${
                     autoOrganOrder
-                      ? darkMode
-                        ? 'bg-[#052925] translate-x-3.5'
-                        : 'bg-white translate-x-3.5'
-                      : 'bg-white translate-x-0.5'
+                      ? 'bg-white dark:bg-[#05241D] translate-x-3.5'
+                      : 'bg-vetaro-surface translate-x-0.5'
                   }`}
                 />
               </span>
@@ -230,13 +206,9 @@ export default function UltrasoundImageSelector({
                 type="button"
                 onClick={onRetriage}
                 title="Identifica automaticamente os órgãos das capturas"
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-extrabold border inline-flex items-center gap-1.5 transition whitespace-nowrap ${
-                  darkMode
-                    ? 'border-[#00D296]/40 bg-[#00D296]/15 text-[#00D296] hover:bg-[#00D296]/25'
-                    : 'border-[#0D5C56]/30 bg-[#DDF7F0] text-[#0D5C56] hover:bg-[#c8f2e6]'
-                }`}
+                className="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-vetaro-accent/35 bg-vetaro-accent-soft text-vetaro-accent hover:border-vetaro-accent inline-flex items-center gap-1.5 transition whitespace-nowrap"
               >
-                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <ScanSearch className="w-3.5 h-3.5 shrink-0" />
                 <span>Identificar órgãos</span>
               </button>
             )}
@@ -245,13 +217,9 @@ export default function UltrasoundImageSelector({
               type="button"
               onClick={onSmartClean}
               title="Desmarca automaticamente fotos borradas ou duplicadas"
-              className={`px-2.5 py-1.5 rounded-lg text-xs font-bold border inline-flex items-center gap-1.5 transition whitespace-nowrap ${
-                darkMode
-                  ? 'border-[#1E3545] bg-[#132330] text-slate-200 hover:border-[#00D296]/50 hover:text-[#00D296]'
-                  : 'border-slate-300 bg-white text-slate-700 hover:border-[#0D5C56] hover:text-[#0D5C56]'
-              }`}
+              className="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-vetaro-border bg-vetaro-surface text-vetaro-ink hover:border-vetaro-accent hover:text-vetaro-accent inline-flex items-center gap-1.5 transition whitespace-nowrap"
             >
-              <Sparkles className={`w-3.5 h-3.5 shrink-0 ${darkMode ? 'text-[#00D296]' : 'text-[#0D5C56]'}`} />
+              <SlidersHorizontal className="w-3.5 h-3.5 shrink-0 text-vetaro-accent" />
               <span>Tirar borradas</span>
             </button>
           </div>
@@ -259,11 +227,7 @@ export default function UltrasoundImageSelector({
           <button
             type="button"
             onClick={onToggleSelectAll}
-            className={`px-2.5 py-1.5 rounded-lg text-xs font-bold border transition whitespace-nowrap shrink-0 ${
-              darkMode
-                ? 'border-[#1E3545] bg-[#132330] text-slate-300 hover:text-white hover:border-slate-500'
-                : 'border-slate-300 bg-white text-slate-700 hover:text-slate-900 hover:border-slate-400'
-            }`}
+            className="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-vetaro-border bg-vetaro-surface text-vetaro-muted hover:text-vetaro-ink hover:border-vetaro-muted transition whitespace-nowrap shrink-0"
           >
             {allSelected ? 'Desmarcar todas' : 'Selecionar todas'}
           </button>
@@ -274,24 +238,12 @@ export default function UltrasoundImageSelector({
       <div className="flex flex-wrap items-center justify-between gap-2 px-0.5 text-xs">
         <div className="flex items-center gap-2 flex-wrap">
           {selectedImgs.length === 0 ? (
-            <span
-              className={`px-2.5 py-1 rounded-lg border font-bold flex items-center gap-1.5 ${
-                darkMode
-                  ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
-                  : 'bg-rose-50 text-rose-700 border-rose-200'
-              }`}
-            >
+            <span className="px-2.5 py-1 rounded-md border font-medium flex items-center gap-1.5 bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/30">
               <AlertCircle className="w-3.5 h-3.5 shrink-0" />
               <span>Selecione ao menos 1 imagem para gerar o laudo</span>
             </span>
           ) : remainder === 0 || remainder % gridCfg.cols === 0 ? (
-            <span
-              className={`px-2.5 py-1 rounded-lg border font-bold flex items-center gap-1.5 ${
-                darkMode
-                  ? 'bg-[#00D296]/15 text-[#00D296] border-[#00D296]/30'
-                  : 'bg-[#DDF7F0] text-[#0D5C56] border-[#0D5C56]/25'
-              }`}
-            >
+            <span className="px-2.5 py-1 rounded-md border font-medium flex items-center gap-1.5 bg-vetaro-accent-soft text-vetaro-accent border-vetaro-accent/25 font-mono tabular-nums text-[11px]">
               <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
               <span>
                 {selectedImgs.length} selecionadas → {pagesCount}{' '}
@@ -299,47 +251,35 @@ export default function UltrasoundImageSelector({
               </span>
             </span>
           ) : (
-            <span
-              className={`px-2.5 py-1 rounded-lg border font-bold flex items-center gap-1.5 ${
-                darkMode
-                  ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
-                  : 'bg-amber-50 text-amber-800 border-amber-200'
-              }`}
-            >
+            <span className="px-2.5 py-1 rounded-md border font-medium flex items-center gap-1.5 bg-amber-500/10 text-amber-800 dark:text-amber-300 border-amber-500/30 font-mono tabular-nums text-[11px]">
               <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
               <span>
-                {selectedImgs.length} selecionadas → {pagesCount} págs A4 (última linha incompleta: +
-                {gridCfg.cols - (remainder % gridCfg.cols)} ou -1 para alinhar)
+                {selectedImgs.length} selecionadas → {pagesCount} págs A4 (última linha: +
+                {gridCfg.cols - (remainder % gridCfg.cols)} ou -1 p/ alinhar)
               </span>
             </span>
           )}
 
           {selectedWithObs.length > 0 && (
-            <span
-              className={`px-2.5 py-1 rounded-lg border font-bold flex items-center gap-1.5 ${
-                darkMode
-                  ? 'bg-amber-400/15 text-amber-300 border-amber-400/30'
-                  : 'bg-amber-50 text-amber-800 border-amber-200'
-              }`}
-            >
+            <span className="px-2.5 py-1 rounded-md border font-medium flex items-center gap-1.5 bg-amber-500/10 text-amber-800 dark:text-amber-300 border-amber-500/30 text-[11px] tabular-nums">
               <FileText className="w-3.5 h-3.5 shrink-0" />
               <span>
                 {selectedWithObs.length}{' '}
-                {selectedWithObs.length === 1 ? 'imagem com observação' : 'imagens com observações'} para a IA
+                {selectedWithObs.length === 1 ? 'imagem com observação' : 'imagens com observações'}
               </span>
             </span>
           )}
 
-          <span className={`text-[11px] ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+          <span className="text-[11px] text-vetaro-muted">
             {autoOrganOrder
-              ? '• Ordem anatômica ativa (arraste p/ manual)'
-              : '• Ordem manual ativa'}
+              ? '· Ordem anatômica ativa (arraste p/ manual)'
+              : '· Ordem manual ativa'}
           </span>
         </div>
 
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-1">
-            <span className={`text-[11px] font-semibold mr-1 ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+            <span className="text-[11px] font-medium mr-1 text-vetaro-muted">
               Grade:
             </span>
             {['sm', 'md', 'lg'].map((sz) => (
@@ -347,14 +287,10 @@ export default function UltrasoundImageSelector({
                 key={sz}
                 type="button"
                 onClick={() => setThumbSize(sz)}
-                className={`px-2 py-0.5 rounded text-[11px] font-extrabold transition ${
+                className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-medium transition ${
                   thumbSize === sz
-                    ? darkMode
-                      ? 'bg-[#00D296]/20 text-[#00D296]'
-                      : 'bg-[#DDF7F0] text-[#0D5C56]'
-                    : darkMode
-                    ? 'text-slate-400 hover:text-white'
-                    : 'text-slate-500 hover:text-slate-900'
+                    ? 'bg-vetaro-accent-soft text-vetaro-accent'
+                    : 'text-vetaro-muted hover:text-vetaro-ink'
                 }`}
               >
                 {sz === 'sm' ? 'P' : sz === 'md' ? 'M' : 'G'}
@@ -365,7 +301,7 @@ export default function UltrasoundImageSelector({
           <button
             type="button"
             onClick={onClearAll}
-            className="text-[11px] font-bold text-rose-500 hover:text-rose-400 hover:underline transition"
+            className="text-[11px] font-medium text-rose-600 dark:text-rose-400 hover:underline transition"
           >
             Limpar fotos
           </button>
@@ -374,7 +310,7 @@ export default function UltrasoundImageSelector({
 
       {/* Grade de capturas */}
       {visibleImgs.length === 0 ? (
-        <div className="py-12 text-center rounded-xl border border-dashed border-[#1E3545] text-slate-400 text-xs">
+        <div className="py-12 text-center rounded-xl border border-dashed border-vetaro-border text-vetaro-muted text-xs">
           Nenhuma captura encontrada neste filtro.
         </div>
       ) : (
@@ -417,55 +353,51 @@ export default function UltrasoundImageSelector({
                     setDragOverId(null);
                   }
                 }}
-                className={`group relative rounded-xl border overflow-hidden transition duration-150 select-none flex flex-col ${
-                  darkMode ? 'bg-[#0B1620]' : 'bg-white'
-                } ${
+                className={`group relative rounded-xl border bg-vetaro-surface overflow-hidden transition duration-150 select-none flex flex-col ${
                   isSel
-                    ? 'border-[#00D296] ring-1 ring-[#00D296]/35 shadow-md shadow-[#00D296]/5'
-                    : darkMode
-                    ? 'border-[#1E3545] opacity-55 hover:opacity-90'
-                    : 'border-slate-200 opacity-60 hover:opacity-95'
+                    ? 'border-vetaro-accent ring-1 ring-vetaro-accent/25'
+                    : 'border-vetaro-border opacity-60 hover:opacity-95'
                 } ${isDragging ? 'opacity-35 scale-95' : ''} ${
-                  isDragOver ? 'ring-2 ring-[#00D296] shadow-lg' : ''
+                  isDragOver ? 'ring-2 ring-vetaro-accent' : ''
                 }`}
               >
                 {/* Imagem clicável */}
                 <div
                   onClick={() => onToggleSelected(img.id)}
-                  className="relative aspect-[4/3] bg-black cursor-pointer overflow-hidden"
+                  className="relative aspect-[4/3] bg-[#080D11] cursor-pointer overflow-hidden"
                 >
                   <img
                     src={img.previewUrl}
                     alt={img.name}
                     className={`w-full h-full object-cover transition duration-200 ${
-                      isSel ? 'group-hover:scale-[1.03]' : 'grayscale-[55%] brightness-75'
+                      isSel ? 'group-hover:scale-[1.02]' : 'grayscale-[55%] brightness-75'
                     }`}
                   />
 
-                  {/* Badges de status / alertas (quando selecionada, apenas borda verde sem #numero) */}
+                  {/* Badges de status / alertas */}
                   {(!isSel || img.quality === 'borrada' || img.quality === 'duplicada' || hasObs) && (
                     <div className="absolute top-2 left-2 flex items-center gap-1.5 flex-wrap max-w-[78%]">
                       {!isSel && (
-                        <span className="w-6 h-6 rounded-lg bg-black/70 border border-slate-400/60 flex items-center justify-center text-slate-300 group-hover:border-[#00D296] transition">
+                        <span className="w-6 h-6 rounded-md bg-[#0D1317]/80 border border-[#94A6B0]/50 flex items-center justify-center text-[#EEF3F2] group-hover:border-[#18C496] transition">
                           <Plus className="w-3.5 h-3.5" />
                         </span>
                       )}
 
                       {img.quality === 'borrada' && (
-                        <span className="px-1.5 py-0.5 rounded-md bg-rose-500/90 text-white text-[9px] font-extrabold flex items-center gap-0.5 shadow">
+                        <span className="px-1.5 py-0.5 rounded-md bg-rose-600/95 text-white text-[10px] font-semibold flex items-center gap-0.5">
                           <AlertTriangle className="w-2.5 h-2.5" />
                           <span>Borrada</span>
                         </span>
                       )}
                       {img.quality === 'duplicada' && (
-                        <span className="px-1.5 py-0.5 rounded-md bg-amber-400 text-slate-950 text-[9px] font-extrabold shadow">
+                        <span className="px-1.5 py-0.5 rounded-md bg-amber-400 text-slate-950 text-[10px] font-semibold">
                           Duplicada
                         </span>
                       )}
                       {hasObs && (
-                        <span className="px-1.5 py-0.5 rounded-md bg-amber-400 text-slate-950 text-[9px] font-black flex items-center gap-0.5 shadow">
+                        <span className="px-1.5 py-0.5 rounded-md bg-amber-400 text-slate-950 text-[10px] font-semibold flex items-center gap-0.5">
                           <FileText className="w-2.5 h-2.5" />
-                          <span>Obs. IA</span>
+                          <span>Obs.</span>
                         </span>
                       )}
                     </div>
@@ -479,14 +411,14 @@ export default function UltrasoundImageSelector({
                       onOpenLightbox(img.id);
                     }}
                     title="Inspecionar em tela cheia"
-                    className="absolute top-2 right-2 p-1.5 rounded-lg bg-black/75 text-white opacity-85 group-hover:opacity-100 hover:bg-[#00D296] hover:text-[#052925] transition shadow"
+                    className="absolute top-2 right-2 p-1.5 rounded-md bg-[#0D1317]/80 text-[#EEF3F2] opacity-85 group-hover:opacity-100 hover:bg-vetaro-accent hover:text-white dark:hover:text-[#05241D] transition"
                   >
                     <Maximize2 className="w-3.5 h-3.5" />
                   </button>
 
                   {/* Medida se detectada */}
                   {img.measure && (
-                    <div className="absolute bottom-2 left-2 px-1.5 py-0.5 rounded bg-black/80 text-amber-300 font-mono text-[10px] font-bold border border-amber-400/25">
+                    <div className="absolute bottom-2 left-2 px-1.5 py-0.5 rounded-md bg-[#0D1317]/88 text-amber-300 font-mono tabular-nums text-[10px] font-medium border border-amber-400/25">
                       {img.measure}
                     </div>
                   )}
@@ -499,11 +431,7 @@ export default function UltrasoundImageSelector({
                       value={img.organ || 'Sem identificação'}
                       onChange={(e) => onChangeOrgan(img.id, e.target.value)}
                       title="Alterar órgão identificado"
-                      className={`w-full truncate text-[11px] sm:text-xs font-extrabold rounded-lg px-1.5 sm:px-2 py-1 border focus:outline-none focus:border-[#00D296] cursor-pointer ${
-                        darkMode
-                          ? 'bg-[#122230] border-[#1E3545] text-slate-100'
-                          : 'bg-slate-100 border-slate-300 text-slate-800'
-                      }`}
+                      className="w-full truncate text-[11px] sm:text-xs font-medium rounded-lg px-1.5 sm:px-2 py-1 border border-vetaro-border bg-vetaro-subtle text-vetaro-ink focus:outline-none focus:border-vetaro-accent cursor-pointer"
                     >
                       {ORGAOS_PRE_SELECAO.map((org) => (
                         <option key={org} value={org}>
@@ -513,20 +441,18 @@ export default function UltrasoundImageSelector({
                     </select>
                   </div>
 
-                  <div className="flex items-center shrink-0 gap-0.5 text-slate-400">
+                  <div className="flex items-center shrink-0 gap-0.5 text-vetaro-muted">
                     {onChangeObservation && (
                       <button
                         type="button"
                         onClick={() => setEditingObsId(isEditingObs ? null : img.id)}
-                        title={hasObs ? 'Editar observação para a IA' : 'Adicionar observação para a IA'}
-                        className={`p-1 rounded-lg border transition ${
+                        title={hasObs ? 'Editar observação para a análise' : 'Adicionar observação para a análise'}
+                        className={`p-1 rounded-md border transition ${
                           isEditingObs
-                            ? 'bg-[#00D296] text-[#052925] border-[#00D296]'
+                            ? 'bg-vetaro-accent text-white dark:text-[#05241D] border-vetaro-accent'
                             : hasObs
-                            ? 'bg-amber-400/15 text-amber-300 border-amber-400/40 hover:bg-amber-400/25'
-                            : darkMode
-                            ? 'bg-[#122230] text-slate-400 border-[#1E3545] hover:text-amber-300 hover:border-amber-400/40'
-                            : 'bg-slate-100 text-slate-500 border-slate-300 hover:text-amber-600 hover:border-amber-400'
+                            ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40 hover:bg-amber-500/25'
+                            : 'bg-vetaro-subtle text-vetaro-muted border-vetaro-border hover:text-amber-600 dark:hover:text-amber-300 hover:border-amber-500/40'
                         }`}
                       >
                         {hasObs ? (
@@ -540,7 +466,7 @@ export default function UltrasoundImageSelector({
                       type="button"
                       onClick={() => onMoveImage(img.id, -1)}
                       title="Mover antes"
-                      className="p-0.5 sm:p-1 rounded hover:bg-slate-700/50 hover:text-white transition"
+                      className="p-0.5 sm:p-1 rounded-md hover:bg-vetaro-subtle hover:text-vetaro-ink transition"
                     >
                       <ChevronLeft className="w-3.5 h-3.5" />
                     </button>
@@ -548,7 +474,7 @@ export default function UltrasoundImageSelector({
                       type="button"
                       onClick={() => onMoveImage(img.id, 1)}
                       title="Mover depois"
-                      className="p-0.5 sm:p-1 rounded hover:bg-slate-700/50 hover:text-white transition"
+                      className="p-0.5 sm:p-1 rounded-md hover:bg-vetaro-subtle hover:text-vetaro-ink transition"
                     >
                       <ChevronRight className="w-3.5 h-3.5" />
                     </button>
@@ -561,35 +487,25 @@ export default function UltrasoundImageSelector({
                     type="button"
                     onClick={() => setEditingObsId(img.id)}
                     title="Clique para editar observação"
-                    className={`mx-2 mb-2 px-2 py-1.5 rounded-lg border text-left transition flex items-start gap-1.5 ${
-                      darkMode
-                        ? 'bg-amber-400/10 border-amber-400/25 hover:bg-amber-400/15 text-amber-100/95'
-                        : 'bg-amber-50 border-amber-300 hover:bg-amber-100/80 text-amber-950'
-                    }`}
+                    className="mx-2 mb-2 px-2 py-1.5 rounded-lg border text-left transition flex items-start gap-1.5 bg-amber-500/10 border-amber-500/30 hover:bg-amber-500/15 text-amber-900 dark:text-amber-200"
                   >
-                    <Sparkles className="w-3 h-3 text-amber-400 shrink-0 mt-0.5" />
+                    <FileText className="w-3 h-3 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                     <span className="text-[11px] line-clamp-2 leading-snug">{obsAtual}</span>
                   </button>
                 )}
 
                 {/* Editor inline rápido no card */}
                 {onChangeObservation && isEditingObs && (
-                  <div
-                    className={`mx-2 mb-2.5 p-2.5 rounded-xl border space-y-2 ${
-                      darkMode
-                        ? 'bg-[#09121A] border-[#00D296]/40'
-                        : 'bg-slate-50 border-[#0D5C56]/40'
-                    }`}
-                  >
+                  <div className="mx-2 mb-2.5 p-2.5 rounded-lg border border-vetaro-accent/40 bg-vetaro-subtle space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-extrabold uppercase tracking-wide text-amber-400 flex items-center gap-1">
-                        <Sparkles className="w-3 h-3" />
-                        <span>Observação para a IA</span>
+                      <span className="text-[10px] font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-400 flex items-center gap-1">
+                        <FileText className="w-3 h-3" />
+                        <span>Observação clínica</span>
                       </span>
                       <button
                         type="button"
                         onClick={() => setEditingObsId(null)}
-                        className="text-[10px] font-bold text-slate-400 hover:text-white"
+                        className="text-[10px] font-medium text-vetaro-muted hover:text-vetaro-ink"
                       >
                         Fechar
                       </button>
@@ -601,11 +517,7 @@ export default function UltrasoundImageSelector({
                           key={chip}
                           type="button"
                           onClick={() => onChangeObservation(img.id, anexarTrechoObservacao(obsAtual, chip))}
-                          className={`px-1.5 py-0.5 rounded-md border text-[10px] font-semibold transition ${
-                            darkMode
-                              ? 'bg-[#122230] border-[#1E3545] text-slate-300 hover:border-[#00D296]/60 hover:text-[#00D296]'
-                              : 'bg-white border-slate-300 text-slate-700 hover:border-[#0D5C56] hover:text-[#0D5C56]'
-                          }`}
+                          className="px-1.5 py-0.5 rounded-md border border-vetaro-border bg-vetaro-surface text-vetaro-muted hover:border-vetaro-accent hover:text-vetaro-accent text-[10px] font-medium transition"
                         >
                           + {chip}
                         </button>
@@ -618,25 +530,21 @@ export default function UltrasoundImageSelector({
                       value={obsAtual}
                       onChange={(e) => onChangeObservation(img.id, e.target.value)}
                       placeholder="Ex.: parede espessada e irregular, sedimento ecogênico..."
-                      className={`w-full rounded-lg border p-2 text-[11px] focus:outline-none focus:border-[#00D296] resize-none ${
-                        darkMode
-                          ? 'bg-[#0B1620] border-[#1E3545] text-slate-100 placeholder:text-slate-500'
-                          : 'bg-white border-slate-300 text-slate-800 placeholder:text-slate-400'
-                      }`}
+                      className="w-full rounded-lg border border-vetaro-border bg-vetaro-surface text-vetaro-ink placeholder:text-vetaro-muted/70 p-2 text-[11px] focus:outline-none focus:border-vetaro-accent resize-none"
                     />
 
                     <div className="flex items-center justify-between gap-2">
                       <button
                         type="button"
                         onClick={() => onChangeObservation(img.id, '')}
-                        className="text-[10px] font-bold text-rose-400 hover:text-rose-300"
+                        className="text-[10px] font-medium text-rose-600 dark:text-rose-400 hover:underline"
                       >
                         Limpar
                       </button>
                       <button
                         type="button"
                         onClick={() => setEditingObsId(null)}
-                        className="px-2.5 py-1 rounded-lg bg-[#00D296] text-[#052925] text-[10px] font-black hover:brightness-110 transition"
+                        className="px-2.5 py-1 rounded-md bg-vetaro-accent text-white dark:text-[#05241D] text-[10px] font-semibold hover:bg-vetaro-accent-hover transition"
                       >
                         Concluir
                       </button>

@@ -16,105 +16,105 @@ export default function Sidebar({
   activeNav,
   setActiveNav,
   compact = false,
-  showWindowDots = true,
   newUiEnabled = false,
   onHelpClick
 }) {
-  const navItems = [
+  const emissionItems = [
     { id: 'inicio', label: 'Início', icon: Home },
     { id: 'ultrassom', label: 'Ultrassom', icon: UltrasoundIcon },
-    { id: 'relatorio', label: 'Relatório', icon: FileText },
+    { id: 'relatorio', label: 'Cirurgia', icon: FileText }
+  ];
+
+  const managementItems = [
     { id: 'historico', label: 'Histórico', icon: Clock },
     ...(newUiEnabled ? [{ id: 'meus-padroes', label: 'Meus Padrões', icon: Palette }] : []),
-    { id: 'volante', label: 'Volante', icon: Wallet, badge: 'Novo' },
+    { id: 'volante', label: 'Modo Volante', icon: Wallet },
     { id: 'configuracoes', label: 'Configurações', icon: Settings }
   ];
 
+  const renderGroup = (title, items) => (
+    <div className="space-y-1">
+      {!compact && (
+        <p className="px-3 pb-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-vetaro-muted">
+          {title}
+        </p>
+      )}
+      {items.map((item) => {
+        const Icon = item.icon;
+        const active = activeNav === item.id;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            aria-current={active ? 'page' : undefined}
+            onClick={() => setActiveNav(item.id)}
+            className={`w-full flex items-center ${
+              compact ? 'gap-2.5 px-3 py-2 text-xs' : 'gap-3 px-3 py-2.5 text-sm'
+            } rounded-lg font-medium transition-colors relative focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vetaro-accent ${
+              active
+                ? 'bg-vetaro-accent-soft text-vetaro-accent font-semibold'
+                : 'text-vetaro-muted hover:text-vetaro-ink hover:bg-vetaro-subtle'
+            }`}
+          >
+            {active && (
+              <span
+                aria-hidden="true"
+                className="absolute left-0 top-2 bottom-2 w-0.5 rounded-r bg-vetaro-accent"
+              />
+            )}
+            <Icon className={compact ? 'w-4 h-4 shrink-0' : 'w-[18px] h-[18px] shrink-0'} />
+            <span className="flex-1 text-left truncate">{item.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+
   return (
     <aside
+      aria-label="Menu lateral"
       className={`${
-        compact ? 'w-52 p-5' : 'w-64 p-6'
-      } shrink-0 border-r flex flex-col justify-between transition-colors sticky top-0 h-screen overflow-y-auto ${
-        darkMode ? 'bg-[#0C1720] border-slate-800' : 'bg-white border-slate-200'
-      }`}
+        compact ? 'w-52 px-4 py-5' : 'w-64 px-5 py-6'
+      } shrink-0 border-r border-vetaro-border bg-vetaro-surface flex flex-col justify-between transition-colors sticky top-0 h-screen overflow-y-auto vetaro-scrollbar`}
     >
-      <div>
-        {showWindowDots && !compact && (
-          <div className="flex items-center gap-2 mb-6">
-            <span className="w-3 h-3 rounded-full bg-[#FF5F56]" />
-            <span className="w-3 h-3 rounded-full bg-[#FFBD2E]" />
-            <span className="w-3 h-3 rounded-full bg-[#27C93F]" />
-          </div>
-        )}
-
-        <div
+      <div className="space-y-7">
+        <button
+          type="button"
           onClick={() => setActiveNav('inicio')}
-          className={`cursor-pointer ${compact ? 'mb-7' : 'mb-8'} inline-block`}
+          aria-label="Ir para a página inicial"
+          className="px-1 inline-flex items-center rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-vetaro-accent"
         >
           <VetaroLogo
-            size={compact ? 26 : 34}
+            size={compact ? 24 : 28}
             dark={darkMode}
-            textSize={compact ? 'text-xl' : 'text-2xl'}
+            textSize={compact ? 'text-lg' : 'text-xl'}
           />
-        </div>
+        </button>
 
-        <nav className="space-y-1.5">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = activeNav === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setActiveNav(item.id)}
-                className={`w-full flex items-center ${
-                  compact ? 'gap-3 px-3.5 py-2.5 text-xs font-bold' : 'gap-3.5 px-4 py-3 text-sm font-semibold'
-                } rounded-xl transition relative ${
-                  active
-                    ? darkMode
-                      ? 'bg-[#0D3131] text-[#00D296]'
-                      : 'bg-[#DDF7F0] text-[#0D5C56]'
-                    : darkMode
-                    ? 'text-slate-300 hover:bg-white/5'
-                    : 'text-slate-600 hover:bg-slate-100'
-                }`}
-              >
-                {active && (
-                  <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-[#00D296]" />
-                )}
-                <Icon className={compact ? 'w-4 h-4' : 'w-5 h-5'} />
-                <span className="flex-1 text-left">{item.label}</span>
-                {item.badge && !compact && (
-                  <span className="px-1.5 py-0.5 rounded-md text-[9px] font-black uppercase bg-[#00D296]/20 text-[#00D296] border border-[#00D296]/30">
-                    {item.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
+        <nav aria-label="Navegação principal" className="space-y-6">
+          {renderGroup('Emissão', emissionItems)}
+          <div className="border-t border-vetaro-border-subtle pt-5">
+            {renderGroup('Gestão', managementItems)}
+          </div>
         </nav>
       </div>
 
-      <div>
+      <div className="pt-6 border-t border-vetaro-border-subtle space-y-2.5">
         <button
           type="button"
           onClick={onHelpClick}
           className={`w-full flex items-center justify-between ${
-            compact ? 'px-3 py-2.5 text-[11px]' : 'px-4 py-3 text-xs'
-          } rounded-xl border font-semibold transition ${
-            darkMode
-              ? 'border-slate-800 bg-[#0F1C26] text-slate-300 hover:border-slate-700'
-              : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
-          }`}
+            compact ? 'px-3 py-2 text-xs' : 'px-3 py-2.5 text-xs'
+          } rounded-lg border border-vetaro-border bg-vetaro-subtle text-vetaro-ink hover:bg-vetaro-bg font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vetaro-accent`}
         >
           <span className="flex items-center gap-2">
-            <HelpCircle className={compact ? 'w-3.5 h-3.5 text-slate-400' : 'w-4 h-4 text-slate-400'} />
+            <HelpCircle className="w-4 h-4 text-vetaro-muted shrink-0" />
             <span>Ajuda e suporte</span>
           </span>
-          <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
+          <ArrowUpRight className="w-3.5 h-3.5 text-vetaro-muted shrink-0" />
         </button>
-        <p className={`${compact ? 'text-[10px] mt-2' : 'text-[11px] mt-3'} text-slate-500 px-1`}>
-          v1.0.0
+        <p className="font-mono text-[11px] text-vetaro-muted px-1 tabular-nums">
+          Vetaro Studio · v2.1
         </p>
       </div>
     </aside>

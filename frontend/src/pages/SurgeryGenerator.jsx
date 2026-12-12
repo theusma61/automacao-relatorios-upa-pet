@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import {
   User,
   CheckCircle2,
-  Wand2,
   Download,
   FileCheck,
   Eye,
@@ -11,7 +10,6 @@ import {
   Search,
   Lock,
   FileText,
-  Sparkles,
   X,
   Clock,
   Loader2,
@@ -727,10 +725,14 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
   );
 
   return (
-    <div className="space-y-4">
-      {/* Barra superior integrada: Abas Multi-Laudo + Ações de Contexto (Modelos, Padrão, Timbre) */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex items-center gap-1.5 overflow-x-auto max-w-full pb-0.5" role="tablist">
+    <div className="space-y-5">
+      {/* Barra unificada: Abas Multi-Laudo + Ações de Contexto (mesmo padrão do Ultrassom) */}
+      <div className="rounded-xl p-1.5 border border-vetaro-border bg-vetaro-surface flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+        <div
+          className="flex items-center gap-1.5 overflow-x-auto no-scrollbar min-w-0 flex-1"
+          role="tablist"
+          aria-label="Relatórios cirúrgicos abertos"
+        >
           {tabs.map((tab) => {
             const isActive = tab.id === activeTab?.id;
             const label = getTabLabel(tab);
@@ -747,36 +749,32 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
                 role="tab"
                 tabIndex={0}
                 aria-selected={isActive}
-                className={`group flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition shrink-0 border select-none focus:outline-none focus:ring-2 focus:ring-[#00D296]/40 ${
+                className={`group flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium cursor-pointer transition-colors shrink-0 border select-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-vetaro-accent ${
                   isActive
-                    ? darkMode
-                      ? 'bg-[#0F1C26] text-white border-[#00D296]/55 shadow-sm'
-                      : 'bg-white text-[#0A141D] border-slate-200 shadow-sm'
-                    : darkMode
-                    ? 'bg-transparent text-slate-400 border-transparent hover:bg-white/5 hover:text-slate-200'
-                    : 'bg-transparent text-slate-500 border-transparent hover:bg-slate-200/60 hover:text-slate-800'
+                    ? 'bg-vetaro-accent-soft text-vetaro-ink border-vetaro-accent/50 font-semibold'
+                    : 'bg-transparent text-vetaro-muted border-transparent hover:bg-vetaro-subtle hover:text-vetaro-ink'
                 }`}
               >
                 {tab.status === 'generating' ? (
-                  <Loader2 className="w-3.5 h-3.5 text-[#00D296] animate-spin shrink-0" />
+                  <Loader2 className="w-3.5 h-3.5 text-vetaro-accent animate-spin shrink-0" />
                 ) : tab.status === 'queued' ? (
-                  <Clock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                  <Clock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
                 ) : tab.status === 'done' ? (
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#00A878] dark:text-[#00D296] shrink-0" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-vetaro-accent shrink-0" />
                 ) : tab.status === 'error' ? (
-                  <AlertCircle className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                  <AlertCircle className="w-3.5 h-3.5 text-rose-500 shrink-0" />
                 ) : (
                   <FileText
                     className={`w-3.5 h-3.5 shrink-0 ${
-                      isActive ? 'text-[#0D5C56] dark:text-[#00D296]' : 'opacity-60'
+                      isActive ? 'text-vetaro-accent' : 'opacity-65'
                     }`}
                   />
                 )}
 
-                <span className="max-w-[125px] truncate">{label}</span>
+                <span className="max-w-[140px] truncate">{label}</span>
 
                 {tab.status === 'queued' && (
-                  <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400">
+                  <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300">
                     Fila
                   </span>
                 )}
@@ -785,15 +783,16 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
                   type="button"
                   onClick={(e) => handleCloseTab(e, tab.id)}
                   disabled={tab.status === 'generating'}
+                  aria-label={`Fechar ${label}`}
                   title={
                     tab.status === 'generating'
                       ? 'Aguarde a geração terminar para fechar'
                       : 'Fechar aba'
                   }
-                  className={`p-0.5 rounded transition ${
+                  className={`p-0.5 rounded transition-colors ${
                     tab.status === 'generating'
                       ? 'opacity-30 cursor-not-allowed'
-                      : 'opacity-45 group-hover:opacity-100 hover:bg-rose-500/15 hover:text-rose-500'
+                      : 'opacity-50 group-hover:opacity-100 hover:bg-rose-500/15 hover:text-rose-600 dark:hover:text-rose-400'
                   }`}
                 >
                   <X className="w-3 h-3" />
@@ -802,7 +801,6 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
             );
           })}
 
-          {/* Nova Aba */}
           <button
             type="button"
             onClick={handleAddTab}
@@ -812,51 +810,39 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
                 ? `Máximo de ${MAX_SURGERY_TABS} abas simultâneas`
                 : 'Abrir nova aba para outro relatório cirúrgico'
             }
-            className={`px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 shrink-0 transition ${
+            className={`px-3 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 shrink-0 border border-dashed transition-colors ${
               tabs.length >= MAX_SURGERY_TABS
-                ? 'opacity-40 cursor-not-allowed text-slate-400'
-                : darkMode
-                ? 'text-slate-400 hover:text-[#00D296] hover:bg-white/5'
-                : 'text-slate-500 hover:text-[#0D5C56] hover:bg-slate-200/60'
+                ? 'opacity-40 cursor-not-allowed border-vetaro-border text-vetaro-muted'
+                : 'border-vetaro-border text-vetaro-accent hover:border-vetaro-accent hover:bg-vetaro-accent-soft'
             }`}
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Nova aba</span>
-            <span className="text-[10px] opacity-60">
-              ({tabs.length}/{MAX_SURGERY_TABS})
+            <span className="font-mono text-[10px] tabular-nums text-vetaro-muted">
+              {tabs.length}/{MAX_SURGERY_TABS}
             </span>
           </button>
 
           {(generatingCount > 0 || queuedCount > 0) && (
-            <span className="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-[#00D296]/15 text-[#0D5C56] dark:text-[#00D296] border border-[#00D296]/30 flex items-center gap-1.5 shrink-0">
+            <span className="px-2.5 py-1.5 rounded-md font-mono text-[11px] tabular-nums bg-vetaro-accent-soft text-vetaro-accent border border-vetaro-accent/30 flex items-center gap-1.5 shrink-0">
               <Loader2 className="w-3 h-3 animate-spin" />
               <span>
-                {generatingCount} gerando{queuedCount > 0 ? ` • ${queuedCount} na fila` : ''}
+                {generatingCount} gerando{queuedCount > 0 ? ` · ${queuedCount} na fila` : ''}
               </span>
             </span>
           )}
         </div>
 
-        {/* Ações secundárias discretas (Modelos sob demanda + Padrão + Timbre) */}
-        <div className="flex items-center gap-2 shrink-0 flex-wrap">
+        {/* Ações secundárias integradas na mesma barra */}
+        <div className="flex items-center gap-1 shrink-0 pt-1.5 border-t border-vetaro-border-subtle sm:pt-0 sm:border-t-0 sm:pl-2 sm:border-l sm:border-vetaro-border-subtle">
           <button
             type="button"
             onClick={() => setModelsDrawerOpen(true)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition ${
-              darkMode
-                ? 'bg-[#0F1C26] border-slate-700 text-[#00D296] hover:border-[#00D296]'
-                : 'bg-white border-slate-200 text-[#0D5C56] hover:border-[#0D5C56] shadow-xs'
-            }`}
+            className="px-2.5 py-2 rounded-lg text-xs font-medium text-vetaro-ink hover:bg-vetaro-subtle flex items-center gap-1.5 transition-colors whitespace-nowrap"
           >
-            <BookOpen className="w-3.5 h-3.5" />
+            <BookOpen className="w-3.5 h-3.5 text-vetaro-accent" />
             <span>Modelos</span>
-            <span
-              className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${
-                darkMode
-                  ? 'bg-[#0D3131] text-[#00D296]'
-                  : 'bg-[#DDF7F0] text-[#0D5C56]'
-              }`}
-            >
+            <span className="px-1.5 py-0.5 rounded font-mono text-[10px] font-semibold tabular-nums bg-vetaro-accent-soft text-vetaro-accent">
               {modelos.length}
             </span>
           </button>
@@ -865,13 +851,9 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
             type="button"
             onClick={() => onOpenProfile && onOpenProfile('estilo_cirurgia')}
             title="Configurar padrão de escrita cirúrgica"
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition ${
-              darkMode
-                ? 'bg-[#0F1C26] border-slate-700 text-slate-300 hover:border-slate-500'
-                : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
-            }`}
+            className="px-2.5 py-2 rounded-lg text-xs font-medium text-vetaro-muted hover:text-vetaro-ink hover:bg-vetaro-subtle flex items-center gap-1.5 transition-colors whitespace-nowrap"
           >
-            <SlidersHorizontal className="w-3.5 h-3.5 text-slate-400" />
+            <SlidersHorizontal className="w-3.5 h-3.5" />
             <span>Padrão</span>
           </button>
 
@@ -880,13 +862,9 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
               type="button"
               onClick={() => onOpenProfile && onOpenProfile('perfil')}
               title="Editar dados do timbre e assinatura"
-              className={`hidden sm:inline-flex px-3 py-1.5 rounded-xl text-xs font-bold border items-center gap-1.5 transition ${
-                darkMode
-                  ? 'bg-[#0F1C26] border-slate-700 text-slate-300 hover:border-[#00D296]/50'
-                  : 'bg-white border-slate-200 text-slate-600 hover:border-[#0D5C56]/50'
-              }`}
+              className="hidden md:inline-flex px-2.5 py-2 rounded-lg font-mono text-xs text-vetaro-muted hover:text-vetaro-ink hover:bg-vetaro-subtle items-center gap-1.5 transition-colors whitespace-nowrap"
             >
-              <User className="w-3.5 h-3.5 text-[#00A878] dark:text-[#00D296]" />
+              <User className="w-3.5 h-3.5 text-vetaro-accent" />
               <span>{userProfile.crmv}</span>
             </button>
           )}
@@ -910,41 +888,26 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
         onChange={(e) => handlePhotosSelected(e.target.files)}
       />
 
-      {/* CARD PRINCIPAL CLEAN (COMPOSER UNIFICADO) */}
-      <section
-        className={`rounded-2xl border transition shadow-sm ${
-          darkMode
-            ? 'bg-[#0F1C26] border-[#1E3545] text-white'
-            : 'bg-white border-slate-200/90 text-[#0A141D]'
-        }`}
-      >
+      {/* CARD PRINCIPAL (COMPOSER UNIFICADO) */}
+      <section className="rounded-xl border border-vetaro-border bg-vetaro-surface text-vetaro-ink overflow-hidden">
         {/* Toolbar superior do Composer */}
-        <div
-          className={`px-4 sm:px-5 pt-3.5 pb-3 border-b flex flex-wrap items-center justify-between gap-2.5 ${
-            darkMode ? 'border-slate-800/80' : 'border-slate-100'
-          }`}
-        >
-          {/* Segmented Control (padrão Vetaro Studio em Dark e Light Mode) */}
+        <div className="px-4 sm:px-5 py-3.5 border-b border-vetaro-border-subtle bg-vetaro-subtle flex flex-wrap items-center justify-between gap-2.5">
           <div
-            className={`inline-flex items-center gap-1 p-1 rounded-xl border ${
+            role="tablist"
+            aria-label="Modo de entrada da cirurgia"
+            className={`inline-flex items-center gap-1 p-0.5 rounded-lg border border-vetaro-border bg-vetaro-bg ${
               isMobileLayout ? 'w-full grid grid-cols-2' : ''
-            } ${
-              darkMode
-                ? 'bg-[#0A141D] border-slate-800'
-                : 'bg-slate-100 border-slate-200'
             }`}
           >
             <button
               type="button"
+              role="tab"
+              aria-selected={activeTab.inputMode === 'text'}
               onClick={() => updateTabById(activeTab.id, { inputMode: 'text' })}
-              className={`px-3 py-1.5 rounded-lg text-xs font-extrabold flex items-center justify-center gap-1.5 transition ${
+              className={`px-3 py-1.5 rounded-md text-xs font-medium flex items-center justify-center gap-1.5 transition-colors ${
                 activeTab.inputMode === 'text'
-                  ? darkMode
-                    ? 'bg-[#00D296] text-[#062E2B] shadow-xs'
-                    : 'bg-[#0D5C56] text-white shadow-xs'
-                  : darkMode
-                  ? 'text-slate-400 hover:text-white'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-vetaro-accent text-[var(--vetaro-accent-contrast)] font-semibold'
+                  : 'text-vetaro-muted hover:text-vetaro-ink'
               }`}
             >
               <AlignLeft className="w-3.5 h-3.5" />
@@ -952,15 +915,13 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={activeTab.inputMode === 'file'}
               onClick={() => updateTabById(activeTab.id, { inputMode: 'file' })}
-              className={`px-3 py-1.5 rounded-lg text-xs font-extrabold flex items-center justify-center gap-1.5 transition ${
+              className={`px-3 py-1.5 rounded-md text-xs font-medium flex items-center justify-center gap-1.5 transition-colors ${
                 activeTab.inputMode === 'file'
-                  ? darkMode
-                    ? 'bg-[#00D296] text-[#062E2B] shadow-xs'
-                    : 'bg-[#0D5C56] text-white shadow-xs'
-                  : darkMode
-                  ? 'text-slate-400 hover:text-white'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-vetaro-accent text-[var(--vetaro-accent-contrast)] font-semibold'
+                  : 'text-vetaro-muted hover:text-vetaro-ink'
               }`}
             >
               <Paperclip className="w-3.5 h-3.5" />
@@ -968,7 +929,6 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
             </button>
           </div>
 
-          {/* Ações rápidas do editor */}
           <div className="flex items-center gap-2">
             <VoiceDictationButton
               darkMode={darkMode}
@@ -985,20 +945,16 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
             <button
               type="button"
               onClick={handleInsertTemplate}
-              className={`px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 transition ${
-                darkMode
-                  ? 'bg-[#0D3131]/80 text-[#00D296] hover:bg-[#0D3131]'
-                  : 'bg-[#DDF7F0]/75 text-[#0D5C56] hover:bg-[#DDF7F0]'
-              }`}
+              className="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-vetaro-border bg-vetaro-surface hover:border-vetaro-accent text-vetaro-ink flex items-center gap-1.5 transition-colors"
             >
-              <FilePlus2 className="w-3.5 h-3.5" />
+              <FilePlus2 className="w-3.5 h-3.5 text-vetaro-accent" />
               <span>Exemplo</span>
             </button>
             {activeTab.surgeryText && (
               <button
                 type="button"
                 onClick={() => updateTabById(activeTab.id, { surgeryText: '' })}
-                className="px-2 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-rose-500 transition"
+                className="px-2 py-1.5 rounded-lg text-xs font-medium text-vetaro-muted hover:text-rose-600 dark:hover:text-rose-400 transition-colors"
               >
                 Limpar
               </button>
@@ -1017,19 +973,10 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
                 placeholder={
                   'Cole anotações do WhatsApp, prontuário ou descreva o procedimento livremente...\n\nEx: Thor, canino, macho, 5 anos, 14kg. Tutor: Carlos Silva. Orquiectomia eletiva pré-escrotal, ligadura tripla com nylon 2-0, subcutâneo poliglecaprone 3-0, pele nylon 3-0. Recuperação sem intercorrências.'
                 }
-                className={`w-full bg-transparent text-xs sm:text-sm leading-relaxed outline-none resize-y min-h-[170px] ${
-                  darkMode
-                    ? 'text-slate-100 placeholder-slate-500'
-                    : 'text-[#0A141D] placeholder-slate-400'
-                }`}
+                className="w-full bg-transparent text-sm leading-relaxed outline-none resize-y min-h-[170px] text-vetaro-ink placeholder:text-vetaro-muted/70"
               />
 
-              {/* Rodapé inteligente: Detecção de modelo em tempo real + contador */}
-              <div
-                className={`mt-3 pt-3 border-t flex flex-wrap items-center justify-between gap-2 text-xs ${
-                  darkMode ? 'border-slate-800/80' : 'border-slate-100'
-                }`}
-              >
+              <div className="mt-3 pt-3 border-t border-vetaro-border-subtle flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div className="flex items-center gap-2 min-h-[24px]">
                   {modeloDetectado ? (
                     <button
@@ -1038,28 +985,21 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
                         setModeloSelecionado(modeloDetectado);
                         setModalMode('view');
                       }}
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold transition hover:brightness-95 ${
-                        darkMode
-                          ? 'bg-[#0D3131] text-[#00D296]'
-                          : 'bg-[#DDF7F0] text-[#0D5C56]'
-                      }`}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-vetaro-accent-soft text-vetaro-accent hover:opacity-90 transition-opacity"
                     >
-                      <Sparkles className="w-3 h-3 shrink-0" />
+                      <BookOpen className="w-3.5 h-3.5 shrink-0" />
                       <span>
                         Modelo detectado: <strong>{modeloDetectado.nome}</strong>
                       </span>
                     </button>
                   ) : (
-                    <span className="text-slate-400 flex items-center gap-1.5 text-[11px] sm:text-xs">
-                      <Sparkles className="w-3.5 h-3.5 text-[#00A878] dark:text-[#00D296] shrink-0" />
-                      <span>
-                        A IA identifica o procedimento automaticamente entre seus {modelos.length}{' '}
-                        modelos.
-                      </span>
+                    <span className="text-vetaro-muted text-xs">
+                      O procedimento é identificado automaticamente entre seus{' '}
+                      <span className="font-mono tabular-nums">{modelos.length}</span> modelos.
                     </span>
                   )}
                 </div>
-                <span className="text-[11px] font-semibold text-slate-400 tabular-nums">
+                <span className="font-mono text-[11px] text-vetaro-muted tabular-nums">
                   {activeTab.surgeryText.length} caracteres
                 </span>
               </div>
@@ -1067,7 +1007,15 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
           ) : (
             <div className="space-y-3">
               <div
+                role="button"
+                tabIndex={0}
                 onClick={() => docInputRef.current && docInputRef.current.click()}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    docInputRef.current?.click();
+                  }
+                }}
                 onDragOver={(e) => {
                   e.preventDefault();
                   if (!docDragActive) setDocDragActive(true);
@@ -1083,55 +1031,36 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
                     handleDocSelected(e.dataTransfer.files);
                   }
                 }}
-                className={`rounded-xl border-2 border-dashed py-8 px-5 text-center cursor-pointer transition group ${
+                className={`rounded-xl border border-dashed py-9 px-5 text-center cursor-pointer transition-colors ${
                   docDragActive
-                    ? 'border-[#00D296] bg-[#00D296]/10 ring-2 ring-[#00D296]/25'
-                    : darkMode
-                    ? 'bg-[#0A141D]/60 border-slate-700 hover:border-[#00D296]'
-                    : 'bg-slate-50/70 border-slate-300 hover:border-[#0D5C56]'
+                    ? 'border-vetaro-accent bg-vetaro-accent-soft'
+                    : 'bg-vetaro-subtle border-vetaro-border hover:border-vetaro-accent'
                 }`}
               >
-                <div
-                  className={`w-11 h-11 rounded-xl flex items-center justify-center mx-auto mb-3 transition group-hover:scale-105 ${
-                    darkMode
-                      ? 'bg-[#0D3131] text-[#00D296]'
-                      : 'bg-[#DDF7F0] text-[#0D5C56]'
-                  }`}
-                >
-                  <UploadCloud className="w-5 h-5" />
-                </div>
-                <p className="text-sm font-bold">
+                <UploadCloud className="w-7 h-7 text-vetaro-accent mx-auto mb-2.5" />
+                <p className="text-sm font-semibold text-vetaro-ink">
                   Arraste ou clique para selecionar o arquivo da cirurgia
                 </p>
-                <p
-                  className={`text-xs mt-1 ${
-                    darkMode ? 'text-slate-400' : 'text-slate-500'
-                  }`}
-                >
-                  Word (.docx), Pages (.pages), Texto (.txt) ou Áudio gravado (.m4a, .mp3, .wav,
-                  .ogg)
+                <p className="font-mono text-xs mt-1 text-vetaro-muted">
+                  DOCX, PAGES, TXT ou áudio gravado (M4A, MP3, WAV, OGG)
                 </p>
               </div>
 
               {activeTab.surgeryDocFile && (
-                <div
-                  className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl border text-xs ${
-                    darkMode
-                      ? 'bg-[#0D3131]/70 border-[#00D296]/40 text-[#00D296]'
-                      : 'bg-[#E6FAF4] border-[#00D296]/40 text-[#0D5C56]'
-                  }`}
-                >
-                  <div className="flex items-center gap-2 font-bold min-w-0">
+                <div className="flex items-center justify-between px-3.5 py-2.5 rounded-lg border border-vetaro-accent/40 bg-vetaro-accent-soft text-vetaro-accent text-xs">
+                  <div className="flex items-center gap-2 font-medium min-w-0">
                     <CheckCircle2 className="w-4 h-4 shrink-0" />
                     <span className="truncate">{activeTab.surgeryDocFile.name}</span>
-                    <span className="opacity-70 shrink-0">({activeTab.surgeryDocFile.size})</span>
+                    <span className="font-mono text-[11px] opacity-80 shrink-0">
+                      ({activeTab.surgeryDocFile.size})
+                    </span>
                   </div>
                   <button
                     type="button"
                     onClick={() =>
                       updateTabById(activeTab.id, { rawDocFile: null, surgeryDocFile: null })
                     }
-                    className="p-1 rounded text-slate-400 hover:text-rose-500 transition"
+                    className="p-1 rounded text-vetaro-muted hover:text-rose-600 dark:hover:text-rose-400 transition-colors"
                     title="Remover arquivo"
                   >
                     <X className="w-3.5 h-3.5" />
@@ -1144,85 +1073,60 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
                 value={activeTab.surgeryText}
                 onChange={(e) => updateTabById(activeTab.id, { surgeryText: e.target.value })}
                 placeholder="Observação complementar opcional (ex: complicação inesperada, fio alternativo)..."
-                className={`w-full text-xs px-3.5 py-2.5 rounded-xl border outline-none transition ${
-                  darkMode
-                    ? 'bg-[#0A141D] border-slate-700 text-slate-200 placeholder-slate-500 focus:border-[#00D296]'
-                    : 'bg-slate-50 border-slate-200 text-slate-800 placeholder-slate-400 focus:border-[#0D5C56]'
-                }`}
+                className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-lg border border-vetaro-border bg-vetaro-bg text-vetaro-ink placeholder:text-vetaro-muted/70 outline-none focus:border-vetaro-accent transition-colors"
               />
             </div>
           )}
 
-          {/* Alerta de erro desta aba */}
           {activeTab.status === 'error' && activeTab.errorMessage && (
-            <div className="mt-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-500 dark:text-rose-300 text-xs font-semibold flex items-center gap-2">
+            <div className="mt-4 p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs font-medium flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{activeTab.errorMessage}</span>
             </div>
           )}
         </div>
 
-        {/* Barra inferior de Complementos Opcionais (Progressive Disclosure) + CTA Principal */}
-        <div
-          className={`px-4 sm:px-5 py-3.5 border-t rounded-b-2xl space-y-3 ${
-            darkMode
-              ? 'bg-[#0B1620] border-slate-800/80'
-              : 'bg-slate-50/80 border-slate-100'
-          }`}
-        >
+        {/* Barra inferior de complementos + CTA Principal */}
+        <div className="px-4 sm:px-5 py-3.5 border-t border-vetaro-border-subtle bg-vetaro-subtle space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex flex-wrap items-center gap-2">
-              {/* Chip Fotos Intraoperatórias (Pág. 2) */}
               <button
                 type="button"
                 onClick={() =>
                   updateTabById(activeTab.id, (t) => ({ ...t, photosOpen: !t.photosOpen }))
                 }
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium border flex items-center gap-1.5 transition-colors ${
                   activeTab.photosOpen || activeTab.surgeryPhotos.length > 0
-                    ? darkMode
-                      ? 'bg-[#0D3131]/60 border-[#00D296]/40 text-[#00D296]'
-                      : 'bg-[#E6FAF4] border-[#0D5C56]/30 text-[#0D5C56]'
-                    : darkMode
-                    ? 'bg-[#0F1C26] border-slate-700 text-slate-200 hover:border-[#00D296]'
-                    : 'bg-white border-slate-200 text-slate-700 hover:border-[#0D5C56]'
+                    ? 'bg-vetaro-accent-soft border-vetaro-accent/40 text-vetaro-accent'
+                    : 'bg-vetaro-surface border-vetaro-border text-vetaro-ink hover:border-vetaro-accent'
                 }`}
               >
-                <Camera className="w-3.5 h-3.5 text-[#0D5C56] dark:text-[#00D296]" />
+                <Camera className="w-3.5 h-3.5 text-vetaro-accent" />
                 <span>Fotos intraoperatórias</span>
                 {activeTab.surgeryPhotos.length > 0 && (
-                  <span
-                    className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${
-                      darkMode ? 'bg-[#00D296]/20 text-[#00D296]' : 'bg-[#0D5C56] text-white'
-                    }`}
-                  >
+                  <span className="px-1.5 py-0.5 rounded font-mono text-[10px] font-semibold tabular-nums bg-vetaro-accent text-[var(--vetaro-accent-contrast)]">
                     {activeTab.surgeryPhotos.length}
                   </span>
                 )}
               </button>
 
-              {/* Chip Clínica Volante (aparece quando o usuário possui clínicas cadastradas) */}
               {clinicasVolante.length > 0 && (
                 <button
                   type="button"
                   onClick={() =>
                     updateTabById(activeTab.id, (t) => ({ ...t, volanteOpen: !t.volanteOpen }))
                   }
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium border flex items-center gap-1.5 transition-colors ${
                     activeTab.volanteOpen || clinicaVolanteAtual
-                      ? darkMode
-                        ? 'bg-[#0D3131]/60 border-[#00D296]/40 text-[#00D296]'
-                        : 'bg-[#E6FAF4] border-[#0D5C56]/30 text-[#0D5C56]'
-                      : darkMode
-                      ? 'bg-[#0F1C26] border-slate-700 text-slate-200 hover:border-[#00D296]'
-                      : 'bg-white border-slate-200 text-slate-700 hover:border-[#0D5C56]'
+                      ? 'bg-vetaro-accent-soft border-vetaro-accent/40 text-vetaro-accent'
+                      : 'bg-vetaro-surface border-vetaro-border text-vetaro-ink hover:border-vetaro-accent'
                   }`}
                 >
-                  <Building2 className="w-3.5 h-3.5 opacity-75" />
+                  <Building2 className="w-3.5 h-3.5" />
                   <span className="max-w-[180px] truncate">
                     {clinicaVolanteAtual
                       ? `${clinicaVolanteAtual.nome}${
-                          volanteInfo?.valorExame ? ` • R$ ${volanteInfo.valorExame}` : ''
+                          volanteInfo?.valorExame ? ` · R$ ${volanteInfo.valorExame}` : ''
                         }`
                       : 'Clínica volante'}
                   </span>
@@ -1230,41 +1134,42 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
               )}
             </div>
 
-            {/* Botão CTA Principal ancorado à barra de ação (oculto no mobile quando a barra de polegar já está visível) */}
             {!mostrarBarraPolegarMobile && (
               <button
                 type="button"
                 onClick={handleGenerate}
                 disabled={isGenerating || isQueued || !podeEmitir}
-                className={`w-full sm:w-auto px-5 py-2.5 rounded-xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md transition active:scale-[0.99] ${
+                className={`w-full sm:w-auto px-5 py-2.5 rounded-lg font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors ${
                   !podeEmitir
-                    ? 'bg-slate-700 text-slate-400 cursor-not-allowed'
+                    ? 'bg-vetaro-border text-vetaro-muted cursor-not-allowed'
                     : isQueued
-                    ? 'bg-amber-500/20 text-amber-500 dark:text-amber-300 border border-amber-500/40 cursor-wait'
-                    : darkMode
-                    ? 'bg-gradient-to-r from-[#00D296] to-[#00B884] text-[#052925] hover:brightness-110'
-                    : 'bg-gradient-to-r from-[#0D5C56] to-[#00A878] text-white hover:brightness-110'
+                    ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/40 cursor-wait'
+                    : 'bg-vetaro-accent hover:bg-vetaro-accent-hover text-[var(--vetaro-accent-contrast)]'
                 }`}
               >
                 {!podeEmitir ? (
                   <>
                     <Lock className="w-4 h-4" />
-                    <span>Sem Permissão</span>
+                    <span>Sem permissão</span>
                   </>
                 ) : isQueued ? (
                   <>
-                    <Clock className="w-4 h-4 animate-pulse" />
+                    <Clock className="w-4 h-4" />
                     <span>Na fila de processamento...</span>
                   </>
                 ) : (
                   <>
-                    <Wand2 className={`w-4 h-4 ${isGenerating ? 'animate-spin' : ''}`} />
+                    {isGenerating ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <FileCheck className="w-4 h-4" />
+                    )}
                     <span>
                       {isGenerating
-                        ? 'Estruturando relatório com IA...'
+                        ? 'Estruturando relatório...'
                         : activeTab.status === 'done'
-                        ? 'Regerar Relatório'
-                        : 'Gerar Relatório Cirúrgico'}
+                        ? 'Regerar relatório'
+                        : 'Gerar relatório cirúrgico'}
                     </span>
                   </>
                 )}
@@ -1272,7 +1177,6 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
             )}
           </div>
 
-          {/* Painel expansível: Fotos Intraoperatórias (Página 2) */}
           {activeTab.photosOpen && (
             <div
               onDragOver={(e) => {
@@ -1290,26 +1194,20 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
                   handlePhotosSelected(e.dataTransfer.files);
                 }
               }}
-              className={`pt-2.5 border-t space-y-2.5 rounded-xl transition ${
+              className={`pt-3 border-t space-y-2.5 rounded-lg transition-colors ${
                 photoDragActive
-                  ? 'p-2.5 border border-dashed border-[#00D296] bg-[#00D296]/10'
-                  : darkMode
-                  ? 'border-slate-800'
-                  : 'border-slate-200/80'
+                  ? 'p-3 border border-dashed border-vetaro-accent bg-vetaro-accent-soft'
+                  : 'border-vetaro-border-subtle'
               }`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                  Arraste imagens aqui ou clique para anexar — gera Página 2 com legendas automáticas (máx. 5 fotos)
+                <span className="text-xs text-vetaro-muted">
+                  Anexe até 5 fotos intraoperatórias para gerar a Página 2 com legendas.
                 </span>
                 <button
                   type="button"
                   onClick={() => photoInputRef.current && photoInputRef.current.click()}
-                  className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border transition ${
-                    darkMode
-                      ? 'bg-[#0F1C26] border-slate-700 text-[#00D296] hover:border-[#00D296]'
-                      : 'bg-white border-slate-200 text-[#0D5C56] hover:border-[#0D5C56]'
-                  }`}
+                  className="px-3 py-1.5 rounded-lg text-xs font-medium border border-vetaro-border bg-vetaro-surface hover:border-vetaro-accent text-vetaro-ink transition-colors"
                 >
                   + Escolher imagens
                 </button>
@@ -1320,19 +1218,9 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
                   {activeTab.surgeryPhotos.map((photo, idx) => (
                     <div
                       key={photo.previewUrl || `${photo.name}-${idx}`}
-                      className={`flex items-center gap-2 pl-2 pr-2.5 py-1.5 rounded-xl border text-[11px] font-bold ${
-                        darkMode
-                          ? 'bg-[#0F1C26] border-slate-700 text-slate-200'
-                          : 'bg-white border-slate-200 text-slate-700'
-                      }`}
+                      className="flex items-center gap-2 pl-2 pr-2.5 py-1.5 rounded-lg border border-vetaro-border bg-vetaro-surface text-xs font-medium text-vetaro-ink"
                     >
-                      <span
-                        className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 overflow-hidden ${
-                          darkMode
-                            ? 'bg-[#0D3131] text-[#00D296]'
-                            : 'bg-[#DDF7F0] text-[#0D5C56]'
-                        }`}
-                      >
+                      <span className="w-6 h-6 rounded flex items-center justify-center shrink-0 overflow-hidden bg-vetaro-subtle text-vetaro-accent">
                         {photo.previewUrl ? (
                           <img
                             src={photo.previewUrl}
@@ -1347,7 +1235,7 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
                       <button
                         type="button"
                         onClick={() => handleRemovePhoto(idx)}
-                        className="text-slate-400 hover:text-rose-500 transition"
+                        className="text-vetaro-muted hover:text-rose-600 dark:hover:text-rose-400 transition-colors"
                         title="Remover foto"
                       >
                         <X className="w-3 h-3" />
@@ -1359,7 +1247,6 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
             </div>
           )}
 
-          {/* Painel expansível: Modo Volante (montado sempre invisível na 1ª carga para carregar clínicas, visível ao abrir) */}
           <div className={activeTab.volanteOpen ? 'block' : 'hidden'}>
             <VolanteSelectorBar
               tipo="cirurgia"
@@ -1373,100 +1260,86 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
         </div>
       </section>
 
-      {/* Barra flutuante de polegar no mobile */}
+      {/* Barra flutuante mobile */}
       {mostrarBarraPolegarMobile && (
-          <div className="fixed bottom-[76px] left-3 right-3 z-20">
-            <button
-              type="button"
-              onClick={handleGenerate}
-              disabled={isGenerating || isQueued || !podeEmitir}
-              className={`w-full min-h-[48px] py-3 px-4 rounded-2xl font-extrabold text-sm flex items-center justify-center gap-2 shadow-2xl transition active:scale-[0.98] ${
-                !podeEmitir
-                  ? 'bg-slate-700 text-slate-300 cursor-not-allowed'
-                  : isQueued
-                  ? 'bg-amber-500 text-slate-950'
-                  : 'bg-gradient-to-r from-[#00D296] to-[#00B884] text-[#052925] ring-2 ring-[#00D296]/35'
-              }`}
-            >
-              <Wand2 className={`w-4 h-4 ${isGenerating ? 'animate-spin' : ''}`} />
-              <span>
-                {isGenerating
-                  ? 'Gerando relatório cirúrgico...'
-                  : isQueued
-                  ? 'Na fila de geração...'
-                  : 'Gerar Relatório Cirúrgico'}
-              </span>
-            </button>
-          </div>
-        )}
-
-      {/* Resultado Real Gerado pela IA (da aba ativa) */}
-      {activeTab.generatedOutput && (
-        <section
-          className={`p-5 sm:p-6 rounded-2xl border space-y-4 transition shadow-sm ${
-            darkMode ? 'bg-[#0F1C26] border-[#00D296]/40' : 'bg-white border-[#00D296]/40'
-          }`}
-        >
-          <div
-            className={`flex flex-wrap items-center justify-between gap-2 pb-3 border-b ${
-              darkMode ? 'border-slate-800' : 'border-slate-100'
+        <div className="fixed bottom-[76px] left-3 right-3 z-20">
+          <button
+            type="button"
+            onClick={handleGenerate}
+            disabled={isGenerating || isQueued || !podeEmitir}
+            className={`w-full min-h-[46px] py-3 px-4 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 shadow-lg transition-colors ${
+              !podeEmitir
+                ? 'bg-vetaro-border text-vetaro-muted cursor-not-allowed'
+                : isQueued
+                ? 'bg-amber-500 text-slate-950'
+                : 'bg-vetaro-accent hover:bg-vetaro-accent-hover text-[var(--vetaro-accent-contrast)]'
             }`}
           >
+            {isGenerating ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <FileCheck className="w-4 h-4" />
+            )}
+            <span>
+              {isGenerating
+                ? 'Gerando relatório cirúrgico...'
+                : isQueued
+                ? 'Na fila de geração...'
+                : 'Gerar relatório cirúrgico'}
+            </span>
+          </button>
+        </div>
+      )}
+
+      {/* Resultado Gerado */}
+      {activeTab.generatedOutput && (
+        <section className="p-5 sm:p-6 rounded-xl border border-vetaro-accent/60 bg-vetaro-surface space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-vetaro-border-subtle">
             <div className="flex items-center gap-2.5">
               {userProfile?.logoUrl ? (
                 <img
                   src={userProfile.logoUrl}
                   alt={userProfile.clinicName || 'Logo da Clínica'}
-                  className="h-7 max-w-[110px] object-contain rounded bg-white px-1.5 py-0.5"
+                  className="h-7 max-w-[110px] object-contain rounded bg-white px-1.5 py-0.5 border border-vetaro-border-subtle"
                 />
               ) : (
-                <VetaroLogo size={22} dark={darkMode} textSize="text-base" />
+                <VetaroLogo size={20} dark={darkMode} textSize="text-base" />
               )}
-              <span className="text-xs font-extrabold text-[#0D5C56] dark:text-[#00D296]">
-                • Relatório Concluído ({getTabLabel(activeTab)})
+              <span className="font-mono text-xs text-vetaro-accent font-medium">
+                Relatório concluído · {getTabLabel(activeTab)}
               </span>
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="inline-flex p-0.5 rounded-lg border border-vetaro-border bg-vetaro-bg">
               <button
                 type="button"
                 onClick={() => updateTabById(activeTab.id, { reportPageTab: 'p1' })}
-                className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition ${
+                className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
                   activeTab.reportPageTab === 'p1'
-                    ? darkMode
-                      ? 'bg-[#00D296] text-[#052925]'
-                      : 'bg-[#0D5C56] text-white'
-                    : 'bg-slate-500/10 text-slate-500 dark:text-slate-400'
+                    ? 'bg-vetaro-accent text-[var(--vetaro-accent-contrast)] font-semibold'
+                    : 'text-vetaro-muted hover:text-vetaro-ink'
                 }`}
               >
-                Página 1: Documento
+                Documento
               </button>
               {fotosExibicaoPagina2.length > 0 && (
                 <button
                   type="button"
                   onClick={() => updateTabById(activeTab.id, { reportPageTab: 'p2' })}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition ${
+                  className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
                     activeTab.reportPageTab === 'p2'
-                      ? darkMode
-                        ? 'bg-[#00D296] text-[#052925]'
-                        : 'bg-[#0D5C56] text-white'
-                      : 'bg-slate-500/10 text-slate-500 dark:text-slate-400'
+                      ? 'bg-vetaro-accent text-[var(--vetaro-accent-contrast)] font-semibold'
+                      : 'text-vetaro-muted hover:text-vetaro-ink'
                   }`}
                 >
-                  Página 2: Fotos ({fotosExibicaoPagina2.length})
+                  Fotos ({fotosExibicaoPagina2.length})
                 </button>
               )}
             </div>
           </div>
 
           {activeTab.reportPageTab === 'p1' ? (
-            <pre
-              className={`text-xs leading-relaxed whitespace-pre-wrap font-sans p-4 rounded-xl border max-h-[360px] overflow-y-auto ${
-                darkMode
-                  ? 'bg-[#0A141D] border-slate-800 text-slate-200'
-                  : 'bg-slate-50 border-slate-200 text-slate-700'
-              }`}
-            >
+            <pre className="text-xs sm:text-sm leading-relaxed whitespace-pre-wrap font-sans p-4 rounded-lg border border-vetaro-border bg-vetaro-subtle text-vetaro-ink max-h-[360px] overflow-y-auto vetaro-scrollbar">
               {activeTab.generatedOutput}
             </pre>
           ) : (
@@ -1474,13 +1347,9 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
               {fotosExibicaoPagina2.map((img, i) => (
                 <div
                   key={img.previewUrl || `${img.name}-${i}`}
-                  className={`p-3 rounded-xl border text-center ${
-                    darkMode
-                      ? 'bg-[#0A141D] border-slate-800'
-                      : 'bg-slate-50 border-slate-200'
-                  }`}
+                  className="p-2.5 rounded-lg border border-vetaro-border bg-vetaro-subtle text-center"
                 >
-                  <div className="h-24 rounded-lg bg-gradient-to-br from-[#0D3131] to-[#08151E] flex flex-col items-center justify-center text-[#00D296] mb-2 border border-teal-500/20 overflow-hidden">
+                  <div className="h-24 rounded-md bg-[#0D1317] flex flex-col items-center justify-center text-vetaro-accent mb-2 border border-vetaro-border-subtle overflow-hidden">
                     {img.previewUrl ? (
                       <img
                         src={img.previewUrl}
@@ -1490,33 +1359,33 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
                     ) : (
                       <>
                         <UltrasoundIcon className="w-6 h-6 mb-1" />
-                        <span className="text-[10px] font-bold">{img.label}</span>
+                        <span className="font-mono text-[10px]">{img.label}</span>
                       </>
                     )}
                   </div>
-                  <p className="text-[11px] font-bold truncate">{img.name}</p>
-                  <p className="text-[10px] text-slate-400 italic line-clamp-2 mt-0.5">
+                  <p className="text-xs font-medium text-vetaro-ink truncate">{img.name}</p>
+                  <p className="text-[11px] text-vetaro-muted italic line-clamp-2 mt-0.5">
                     {activeTab.reportParaEdicao?.fotos?.[i]?.legenda ||
-                      `Figura ${i + 1} - Registro fotográfico intraoperatório / peça cirúrgica`}
+                      `Figura ${i + 1} - Registro fotográfico intraoperatório`}
                   </p>
                 </div>
               ))}
             </div>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-vetaro-border-subtle">
+            <div className="flex items-center gap-4">
               <button
                 type="button"
                 onClick={onNavigateHome}
-                className="text-xs font-bold text-slate-400 hover:text-[#0D5C56] dark:hover:text-white transition"
+                className="text-xs font-medium text-vetaro-muted hover:text-vetaro-ink transition-colors"
               >
                 ← Início
               </button>
               <button
                 type="button"
                 onClick={handleResetActiveTab}
-                className="text-xs font-bold text-slate-500 hover:text-[#0D5C56] dark:hover:text-[#00D296] flex items-center gap-1 transition"
+                className="text-xs font-medium text-vetaro-muted hover:text-vetaro-accent flex items-center gap-1 transition-colors"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Novo nesta aba</span>
@@ -1527,11 +1396,7 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
               <button
                 type="button"
                 onClick={handleCopyOutput}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition ${
-                  darkMode
-                    ? 'border-slate-700 text-slate-200 hover:border-[#00D296]'
-                    : 'border-slate-200 text-slate-700 hover:border-[#0D5C56]'
-                }`}
+                className="px-3.5 py-2 rounded-lg text-xs font-medium border border-vetaro-border bg-vetaro-subtle hover:bg-vetaro-bg text-vetaro-ink flex items-center gap-1.5 transition-colors"
               >
                 <Copy className="w-3.5 h-3.5" />
                 <span>Copiar</span>
@@ -1541,10 +1406,10 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
                 <button
                   type="button"
                   onClick={() => setPreviewModalTabId(activeTab.id)}
-                  className="px-4 py-2 rounded-xl text-xs font-extrabold bg-gradient-to-r from-[#00D296] to-[#00B884] text-[#052925] flex items-center gap-1.5 shadow-sm hover:brightness-110 transition"
+                  className="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-vetaro-accent hover:bg-vetaro-accent-hover text-[var(--vetaro-accent-contrast)] flex items-center gap-1.5 transition-colors"
                 >
                   <Eye className="w-4 h-4" />
-                  <span>Pré-Visualizar & Editar</span>
+                  <span>Revisar e editar</span>
                 </button>
               )}
 
@@ -1553,9 +1418,10 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
                   href={activeTab.downloadLinks.docxUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="px-3.5 py-2 rounded-xl text-xs font-extrabold border border-[#0D5C56]/30 dark:border-[#00D296]/40 text-[#0D5C56] dark:text-[#00D296] flex items-center gap-1.5"
+                  className="px-3.5 py-2 rounded-lg text-xs font-medium border border-vetaro-border bg-vetaro-subtle hover:bg-vetaro-bg text-vetaro-ink flex items-center gap-1.5 transition-colors"
                 >
-                  <FileCheck className="w-4 h-4" /> Word (.docx)
+                  <FileCheck className="w-4 h-4 text-vetaro-accent" />
+                  <span>Word (.docx)</span>
                 </a>
               )}
 
@@ -1564,9 +1430,10 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
                   href={activeTab.downloadLinks.pdfUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="px-4 py-2 rounded-xl text-xs font-extrabold bg-[#0D5C56] dark:bg-[#00D296] text-white dark:text-[#052925] flex items-center gap-1.5 shadow-sm"
+                  className="px-3.5 py-2 rounded-lg text-xs font-medium border border-vetaro-accent/40 bg-vetaro-accent-soft text-vetaro-accent hover:border-vetaro-accent flex items-center gap-1.5 transition-colors"
                 >
-                  <Download className="w-4 h-4" /> Baixar PDF
+                  <Download className="w-4 h-4" />
+                  <span>Baixar PDF</span>
                 </a>
               )}
             </div>
@@ -1574,7 +1441,7 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
         </section>
       )}
 
-      {/* SLIDE-OVER DRAWER: BIBLIOTECA DE MODELOS CIRÚRGICOS (SOB DEMANDA) */}
+      {/* SLIDE-OVER DRAWER: BIBLIOTECA DE MODELOS CIRÚRGICOS */}
       {modelsDrawerOpen && (
         <div
           role="dialog"
@@ -1584,71 +1451,49 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
         >
           <div
             onClick={() => setModelsDrawerOpen(false)}
-            className="fixed inset-0 bg-slate-950/45 backdrop-blur-[2px] transition-opacity"
+            className="fixed inset-0 bg-[#0F1B1D]/55 backdrop-blur-[2px]"
           />
-          <aside
-            className={`relative z-10 h-full w-full max-w-md border-l shadow-2xl flex flex-col ${
-              darkMode
-                ? 'bg-[#0F1C26] border-slate-800 text-white'
-                : 'bg-white border-slate-200 text-[#0A141D]'
-            }`}
-          >
-            <div
-              className={`p-5 border-b flex items-start justify-between gap-3 ${
-                darkMode ? 'border-slate-800' : 'border-slate-100'
-              }`}
-            >
+          <aside className="relative z-10 h-full w-full max-w-md border-l border-vetaro-border bg-vetaro-surface text-vetaro-ink shadow-xl flex flex-col">
+            <div className="px-5 py-4 border-b border-vetaro-border bg-vetaro-subtle flex items-start justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2">
-                  <BookOpen className="w-4 h-4 text-[#0D5C56] dark:text-[#00D296]" />
-                  <h3 className="text-base font-extrabold">Modelos Cirúrgicos</h3>
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
-                      darkMode ? 'bg-[#0D3131] text-[#00D296]' : 'bg-[#DDF7F0] text-[#0D5C56]'
-                    }`}
-                  >
+                  <h2 className="font-serif text-xl font-normal text-vetaro-ink">
+                    Modelos cirúrgicos
+                  </h2>
+                  <span className="px-2 py-0.5 rounded-md font-mono text-[11px] tabular-nums bg-vetaro-accent-soft text-vetaro-accent">
                     {modelos.length}
                   </span>
                 </div>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                <p className="text-xs text-vetaro-muted mt-0.5">
                   Aplique um modelo no editor ou gerencie seus protocolos.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setModelsDrawerOpen(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-500/10 transition"
+                className="p-1.5 rounded-lg border border-vetaro-border bg-vetaro-surface text-vetaro-muted hover:text-vetaro-ink transition-colors"
                 aria-label="Fechar painel de modelos"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Busca + Filtros + Ações de criação */}
-            <div
-              className={`p-4 border-b space-y-3 ${
-                darkMode ? 'bg-[#0C1720] border-slate-800' : 'bg-slate-50/60 border-slate-100'
-              }`}
-            >
+            <div className="p-4 border-b border-vetaro-border-subtle bg-vetaro-bg space-y-3">
               <div className="relative">
-                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-vetaro-muted" />
                 <input
                   type="text"
                   value={buscaModelo}
                   onChange={(e) => setBuscaModelo(e.target.value)}
-                  placeholder="Buscar por procedimento, sinônimo ou palavra-chave..."
-                  className={`w-full pl-9 pr-8 py-2 text-xs rounded-xl border font-semibold outline-none ${
-                    darkMode
-                      ? 'bg-[#0A141D] border-slate-700 text-white focus:border-[#00D296]'
-                      : 'bg-white border-slate-200 text-[#0A141D] focus:border-[#0D5C56]'
-                  }`}
+                  placeholder="Buscar procedimento ou palavra-chave..."
+                  className="w-full pl-9 pr-8 py-2 text-xs rounded-lg border border-vetaro-border bg-vetaro-surface text-vetaro-ink placeholder:text-vetaro-muted/70 outline-none focus:border-vetaro-accent"
                 />
                 {buscaModelo && (
                   <button
                     type="button"
                     onClick={() => setBuscaModelo('')}
                     aria-label="Limpar busca de modelos"
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-vetaro-muted hover:text-vetaro-ink transition-colors"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -1666,14 +1511,10 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
                       key={f.id}
                       type="button"
                       onClick={() => setFiltroOrigem(f.id)}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition ${
+                      className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
                         filtroOrigem === f.id
-                          ? darkMode
-                            ? 'bg-[#00D296] text-[#052925]'
-                            : 'bg-[#0D5C56] text-white'
-                          : darkMode
-                          ? 'bg-[#0A141D] text-slate-300 border border-slate-800'
-                          : 'bg-white text-slate-600 border border-slate-200'
+                          ? 'bg-vetaro-accent text-[var(--vetaro-accent-contrast)] font-semibold'
+                          : 'bg-vetaro-surface text-vetaro-muted border border-vetaro-border hover:text-vetaro-ink'
                       }`}
                     >
                       {f.label}
@@ -1690,13 +1531,9 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
                         setModalMode('import');
                       }}
                       title="Criar modelo a partir de um relatório existente"
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold border flex items-center gap-1 transition ${
-                        darkMode
-                          ? 'border-[#00D296]/40 text-[#00D296] hover:bg-[#00D296]/15'
-                          : 'border-[#0D5C56]/30 text-[#0D5C56] hover:bg-[#DDF7F0]/60'
-                      }`}
+                      className="px-2.5 py-1 rounded-md text-xs font-medium border border-vetaro-border bg-vetaro-surface text-vetaro-ink hover:border-vetaro-accent flex items-center gap-1 transition-colors"
                     >
-                      <Sparkles className="w-3 h-3" />
+                      <UploadCloud className="w-3 h-3 text-vetaro-accent" />
                       <span>Importar</span>
                     </button>
                     <button
@@ -1705,7 +1542,7 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
                         setModeloSelecionado(null);
                         setModalMode('form');
                       }}
-                      className="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-[#0D5C56] dark:bg-[#00D296] text-white dark:text-[#052925] flex items-center gap-1 hover:brightness-110 transition"
+                      className="px-2.5 py-1 rounded-md text-xs font-semibold bg-vetaro-accent hover:bg-vetaro-accent-hover text-[var(--vetaro-accent-contrast)] flex items-center gap-1 transition-colors"
                     >
                       <Plus className="w-3 h-3" />
                       <span>Novo</span>
@@ -1715,61 +1552,42 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
               </div>
             </div>
 
-            {/* Lista rolável de modelos */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
+            <div className="flex-1 overflow-y-auto vetaro-scrollbar p-4 space-y-2.5">
               {modelosFiltrados.length === 0 ? (
-                <div
-                  className={`py-10 text-center rounded-xl border border-dashed text-xs text-slate-400 ${
-                    darkMode ? 'border-slate-800 bg-[#0A141D]/50' : 'border-slate-200 bg-slate-50'
-                  }`}
-                >
+                <div className="py-10 text-center rounded-lg border border-dashed border-vetaro-border bg-vetaro-subtle text-xs text-vetaro-muted">
                   Nenhum modelo cirúrgico encontrado para este filtro.
                 </div>
               ) : (
                 modelosFiltrados.map((m) => (
                   <div
                     key={m.id}
-                    className={`p-3.5 rounded-xl border space-y-2 transition ${
-                      darkMode
-                        ? 'bg-[#0A141D] border-slate-800 hover:border-[#00D296]/50'
-                        : 'bg-slate-50/70 border-slate-200 hover:border-[#0D5C56]/50'
-                    }`}
+                    className="p-3.5 rounded-lg border border-vetaro-border bg-vetaro-subtle hover:border-vetaro-accent/60 space-y-2 transition-colors"
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <h4 className="text-xs font-extrabold leading-snug">{m.nome}</h4>
+                      <h3 className="text-xs sm:text-sm font-semibold text-vetaro-ink leading-snug">
+                        {m.nome}
+                      </h3>
                       <span
-                        className={`text-[10px] px-2 py-0.5 rounded-full font-bold shrink-0 ${
+                        className={`font-mono text-[10px] px-2 py-0.5 rounded-md shrink-0 ${
                           m.isGlobal
-                            ? darkMode
-                              ? 'bg-[#0D3131] text-[#00D296]'
-                              : 'bg-[#DDF7F0] text-[#0D5C56]'
-                            : darkMode
-                            ? 'bg-purple-500/20 text-purple-300'
-                            : 'bg-purple-100 text-purple-700'
+                            ? 'bg-vetaro-accent-soft text-vetaro-accent'
+                            : 'bg-vetaro-surface border border-vetaro-border text-vetaro-muted'
                         }`}
                       >
-                        {m.isGlobal ? 'Institucional' : 'Meu Modelo'}
+                        {m.isGlobal ? 'Institucional' : 'Meu modelo'}
                       </span>
                     </div>
 
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed">
+                    <p className="text-xs text-vetaro-muted line-clamp-2 leading-relaxed">
                       {(m.descricaoProcedimento || '').substring(0, 140)}
                       {(m.descricaoProcedimento || '').length > 140 ? '...' : ''}
                     </p>
 
-                    <div
-                      className={`flex items-center justify-between pt-2 border-t ${
-                        darkMode ? 'border-slate-800' : 'border-slate-200/70'
-                      }`}
-                    >
+                    <div className="flex items-center justify-between pt-2 border-t border-vetaro-border-subtle">
                       <button
                         type="button"
                         onClick={() => handleAplicarModeloNoEditor(m)}
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold flex items-center gap-1 transition ${
-                          darkMode
-                            ? 'bg-[#0D3131] text-[#00D296] hover:brightness-110'
-                            : 'bg-[#DDF7F0] text-[#0D5C56] hover:brightness-95'
-                        }`}
+                        className="px-2.5 py-1 rounded-md text-xs font-semibold bg-vetaro-accent-soft text-vetaro-accent hover:opacity-90 flex items-center gap-1 transition-opacity"
                       >
                         <ArrowLeftToLine className="w-3 h-3" />
                         <span>Usar neste laudo</span>
@@ -1782,7 +1600,7 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
                             setModeloSelecionado(m);
                             setModalMode('view');
                           }}
-                          className="px-2 py-1 rounded-lg text-[11px] font-bold text-slate-500 hover:text-[#0D5C56] dark:hover:text-[#00D296] transition"
+                          className="px-2 py-1 rounded-md text-xs font-medium text-vetaro-muted hover:text-vetaro-ink transition-colors"
                         >
                           Detalhes
                         </button>
@@ -1790,7 +1608,7 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
                           <button
                             type="button"
                             onClick={() => handleClonarModelo(m.id)}
-                            className="px-2 py-1 rounded-lg text-[11px] font-bold text-slate-500 hover:text-slate-800 dark:hover:text-white transition"
+                            className="px-2 py-1 rounded-md text-xs font-medium text-vetaro-muted hover:text-vetaro-ink transition-colors"
                           >
                             Duplicar
                           </button>
@@ -1802,7 +1620,7 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
                               setModeloSelecionado(m);
                               setModalMode('form');
                             }}
-                            className="px-2 py-1 rounded-lg text-[11px] font-bold text-amber-500 dark:text-amber-400 hover:bg-amber-500/10 transition"
+                            className="px-2 py-1 rounded-md text-xs font-medium text-amber-700 dark:text-amber-300 hover:bg-amber-500/10 transition-colors"
                           >
                             Editar
                           </button>
@@ -1824,36 +1642,26 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
           aria-modal="true"
           aria-label="Descartar rascunho"
           onClick={() => setConfirmCloseTabId(null)}
-          className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-[2px] flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#0F1B1D]/55 backdrop-blur-[2px] flex items-center justify-center p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className={`w-full max-w-sm rounded-2xl border shadow-2xl overflow-hidden ${
-              darkMode
-                ? 'bg-[#0F1C26] border-slate-700 text-white'
-                : 'bg-white border-slate-200 text-[#0A141D]'
-            }`}
+            className="w-full max-w-sm rounded-xl border border-vetaro-border bg-vetaro-surface text-vetaro-ink shadow-xl overflow-hidden"
           >
             <div className="p-5 space-y-2">
-              <h3 className="text-sm font-extrabold">Descartar rascunho?</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-300 leading-relaxed">
-                A aba <strong>{getTabLabel(confirmCloseTab)}</strong> possui dados não gerados.
+              <h2 className="font-serif text-lg font-normal text-vetaro-ink">
+                Descartar rascunho?
+              </h2>
+              <p className="text-xs sm:text-sm text-vetaro-muted leading-relaxed">
+                A aba <strong className="text-vetaro-ink">{getTabLabel(confirmCloseTab)}</strong> possui dados não gerados.
                 Deseja fechar mesmo assim?
               </p>
             </div>
-            <div
-              className={`px-5 py-3.5 border-t flex items-center justify-end gap-2 ${
-                darkMode ? 'bg-[#0B1620] border-slate-800' : 'bg-slate-50 border-slate-100'
-              }`}
-            >
+            <div className="px-5 py-3.5 border-t border-vetaro-border-subtle bg-vetaro-subtle flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setConfirmCloseTabId(null)}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition ${
-                  darkMode
-                    ? 'border-slate-700 text-slate-300 hover:bg-white/5'
-                    : 'border-slate-200 text-slate-600 hover:bg-slate-100'
-                }`}
+                className="px-3.5 py-2 rounded-lg text-xs font-medium border border-vetaro-border bg-vetaro-surface hover:bg-vetaro-bg text-vetaro-ink transition-colors"
               >
                 Cancelar
               </button>
@@ -1864,7 +1672,7 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
                   setConfirmCloseTabId(null);
                   executeCloseTab(idToClose);
                 }}
-                className="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-rose-600 text-white hover:bg-rose-700 transition"
+                className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-rose-600 text-white hover:bg-rose-500 transition-colors"
               >
                 Fechar aba
               </button>
@@ -1873,43 +1681,34 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
         </div>
       )}
 
-      {/* Modal in-page de confirmação antes de sobrescrever rascunho ao aplicar modelo/exemplo */}
+      {/* Modal in-page de confirmação antes de sobrescrever rascunho */}
       {pendingApplyTemplate && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label="Substituir texto atual"
           onClick={() => setPendingApplyTemplate(null)}
-          className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-[2px] flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#0F1B1D]/55 backdrop-blur-[2px] flex items-center justify-center p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className={`w-full max-w-md rounded-2xl border shadow-2xl overflow-hidden ${
-              darkMode
-                ? 'bg-[#0F1C26] border-slate-700 text-white'
-                : 'bg-white border-slate-200 text-[#0A141D]'
-            }`}
+            className="w-full max-w-md rounded-xl border border-vetaro-border bg-vetaro-surface text-vetaro-ink shadow-xl overflow-hidden"
           >
             <div className="p-5 space-y-2">
-              <h3 className="text-sm font-extrabold">Aba já possui anotações</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-300 leading-relaxed">
-                Deseja substituir o texto atual por <strong>{pendingApplyTemplate.label}</strong> ou
+              <h2 className="font-serif text-lg font-normal text-vetaro-ink">
+                Aba já possui anotações
+              </h2>
+              <p className="text-xs sm:text-sm text-vetaro-muted leading-relaxed">
+                Deseja substituir o texto atual por{' '}
+                <strong className="text-vetaro-ink">{pendingApplyTemplate.label}</strong> ou
                 adicionar o modelo abaixo das suas anotações?
               </p>
             </div>
-            <div
-              className={`px-5 py-3.5 border-t flex flex-wrap items-center justify-end gap-2 ${
-                darkMode ? 'bg-[#0B1620] border-slate-800' : 'bg-slate-50 border-slate-100'
-              }`}
-            >
+            <div className="px-5 py-3.5 border-t border-vetaro-border-subtle bg-vetaro-subtle flex flex-wrap items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setPendingApplyTemplate(null)}
-                className={`px-3 py-2 rounded-xl text-xs font-bold border transition ${
-                  darkMode
-                    ? 'border-slate-700 text-slate-300 hover:bg-white/5'
-                    : 'border-slate-200 text-slate-600 hover:bg-slate-100'
-                }`}
+                className="px-3 py-2 rounded-lg text-xs font-medium border border-vetaro-border bg-vetaro-surface hover:bg-vetaro-bg text-vetaro-ink transition-colors"
               >
                 Cancelar
               </button>
@@ -1920,11 +1719,7 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
                   setPendingApplyTemplate(null);
                   aplicarTextoNoEditor(p.texto, p.mensagemToast, p.fecharDrawer, 'append');
                 }}
-                className={`px-3.5 py-2 rounded-xl text-xs font-extrabold border transition ${
-                  darkMode
-                    ? 'border-[#00D296]/40 bg-[#0D3131] text-[#00D296] hover:brightness-110'
-                    : 'border-[#0D5C56]/30 bg-[#DDF7F0] text-[#0D5C56] hover:brightness-95'
-                }`}
+                className="px-3.5 py-2 rounded-lg text-xs font-semibold border border-vetaro-accent/40 bg-vetaro-accent-soft text-vetaro-accent hover:border-vetaro-accent transition-colors"
               >
                 Adicionar abaixo
               </button>
@@ -1935,7 +1730,7 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
                   setPendingApplyTemplate(null);
                   aplicarTextoNoEditor(p.texto, p.mensagemToast, p.fecharDrawer, 'replace');
                 }}
-                className="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-[#0D5C56] dark:bg-[#00D296] text-white dark:text-[#052925] hover:brightness-110 transition"
+                className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-vetaro-accent hover:bg-vetaro-accent-hover text-[var(--vetaro-accent-contrast)] transition-colors"
               >
                 Substituir texto
               </button>

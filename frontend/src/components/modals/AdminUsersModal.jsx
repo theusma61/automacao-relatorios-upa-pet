@@ -1,12 +1,33 @@
-import React, { useState, useEffect } from 'react';
-import { ShieldCheck } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { X } from 'lucide-react';
 import { api } from '../../services/api';
 
-export default function AdminUsersModal({ darkMode, isOpen, onClose, onToast }) {
+export default function AdminUsersModal({ isOpen, onClose, onToast }) {
+  const dialogRef = useRef(null);
   const [usuarios, setUsuarios] = useState([]);
   const [loading, setLoading] = useState(false);
   const [usarHydrogenPago, setUsarHydrogenPago] = useState(true);
   const [salvandoIa, setSalvandoIa] = useState(false);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (isOpen) {
+      if (!dialog.open) dialog.showModal();
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const handleClose = () => {
+      if (isOpen) onClose();
+    };
+    dialog.addEventListener('close', handleClose);
+    return () => dialog.removeEventListener('close', handleClose);
+  }, [isOpen, onClose]);
 
   const carregarUsuarios = async () => {
     setLoading(true);
@@ -25,7 +46,8 @@ export default function AdminUsersModal({ darkMode, isOpen, onClose, onToast }) 
   useEffect(() => {
     if (isOpen) {
       carregarUsuarios();
-      api.getAdminIaConfig()
+      api
+        .getAdminIaConfig()
         .then((res) => {
           if (res && typeof res.usarHydrogenPago === 'boolean') {
             setUsarHydrogenPago(res.usarHydrogenPago);
@@ -53,12 +75,10 @@ export default function AdminUsersModal({ darkMode, isOpen, onClose, onToast }) 
     }
   };
 
-  if (!isOpen) return null;
-
   const handleRoleChange = async (email, novoCargo) => {
     try {
       await api.updateAdminUserRole(email, novoCargo);
-      onToast(`Permissões de ${email} atualizadas para: ${novoCargo}!`);
+      onToast(`Permissões de ${email} atualizadas para: ${novoCargo}.`);
       await carregarUsuarios();
     } catch (err) {
       onToast('Erro ao alterar permissão: ' + err.message);
@@ -68,7 +88,7 @@ export default function AdminUsersModal({ darkMode, isOpen, onClose, onToast }) 
   const handlePlanoChange = async (email, novoPlano) => {
     try {
       await api.updateAdminUserPlano(email, novoPlano);
-      onToast(`Licença/Plano de ${email} atualizado para: ${novoPlano}!`);
+      onToast(`Licença/Plano de ${email} atualizado para: ${novoPlano}.`);
       await carregarUsuarios();
     } catch (err) {
       onToast('Erro ao alterar plano: ' + err.message);
@@ -76,52 +96,54 @@ export default function AdminUsersModal({ darkMode, isOpen, onClose, onToast }) 
   };
 
   return (
-    <div
-      onClick={onClose}
-      className="fixed inset-0 bg-black/65 backdrop-blur-xs z-50 flex items-center justify-center p-4"
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="admin-users-modal-title"
+      {...{ closedby: 'any' }}
+      className="vetaro-dialog w-[calc(100%-1.5rem)] max-w-3xl rounded-xl border border-vetaro-border bg-vetaro-surface text-vetaro-ink p-0 shadow-xl overflow-hidden"
     >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className={`w-full max-w-3xl rounded-2xl border p-6 space-y-4 shadow-2xl ${
-          darkMode
-            ? 'bg-[#121E28] border-slate-700 text-white'
-            : 'bg-white border-slate-200 text-[#0A141D]'
-        }`}
-      >
-        <div className="flex items-center justify-between pb-3 border-b border-slate-700/40">
-          <h3 className="text-base font-extrabold flex items-center gap-2">
-            <ShieldCheck className="w-5 h-5 text-[#00D296]" />
-            <span>Controle de Acessos, Permissões e Licenças de Usuários</span>
-          </h3>
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-slate-400 hover:text-white font-bold px-2 py-1"
+      <div className="px-6 py-4 border-b border-vetaro-border bg-vetaro-subtle flex items-center justify-between gap-4">
+        <div>
+          <p className="font-mono text-[11px] uppercase tracking-wider text-vetaro-accent">
+            Administração · Governança
+          </p>
+          <h1
+            id="admin-users-modal-title"
+            className="font-serif text-xl font-normal text-vetaro-ink mt-0.5"
           >
-            ✕
-          </button>
+            Controle de acessos e licenças
+          </h1>
         </div>
-
-        {/* Toggle do motor de IA na chave paga (Admin) */}
-        <div
-          className={`p-3.5 rounded-xl border flex items-center justify-between gap-3 ${
-            darkMode ? 'bg-[#0A141D] border-slate-800' : 'bg-slate-50 border-slate-200'
-          }`}
+        <button
+          type="button"
+          onClick={onClose}
+          autoFocus
+          aria-label="Fechar controle de acessos"
+          className="p-2 rounded-lg border border-vetaro-border bg-vetaro-surface text-vetaro-muted hover:text-vetaro-ink transition-colors"
         >
-          <div>
-            <p className="text-xs font-extrabold flex items-center gap-2">
-              <span>Gemini 4 Hydrogen na chave paga</span>
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+
+      <div className="p-6 space-y-5 max-h-[72vh] overflow-y-auto vetaro-scrollbar">
+        {/* Toggle do motor de IA na chave paga */}
+        <div className="p-4 rounded-lg border border-vetaro-border bg-vetaro-subtle flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-sm font-semibold text-vetaro-ink">
+                Gemini 4 Hydrogen na chave paga
+              </p>
               <span
-                className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+                className={`px-2 py-0.5 rounded-md font-mono text-[10px] font-medium ${
                   usarHydrogenPago
-                    ? 'bg-[#00D296]/20 text-[#00D296]'
-                    : 'bg-slate-700 text-slate-300'
+                    ? 'bg-vetaro-accent-soft text-vetaro-accent'
+                    : 'bg-vetaro-surface border border-vetaro-border text-vetaro-muted'
                 }`}
               >
                 {usarHydrogenPago ? 'ATIVO' : '3.8 FLASH'}
               </span>
-            </p>
-            <p className="text-[11px] text-slate-400 mt-0.5">
+            </div>
+            <p className="text-xs text-vetaro-muted mt-1">
               {usarHydrogenPago
                 ? 'Chave paga tenta gemini-4-hydrogen primeiro (fallback para gemini-3.8-flash).'
                 : 'Desativado: chave paga chama diretamente gemini-3.8-flash.'}
@@ -129,59 +151,59 @@ export default function AdminUsersModal({ darkMode, isOpen, onClose, onToast }) 
           </div>
           <button
             type="button"
+            role="switch"
+            aria-checked={usarHydrogenPago}
             disabled={salvandoIa}
             onClick={handleToggleHydrogen}
-            className={`w-12 h-6 rounded-full p-0.5 transition-colors flex items-center shrink-0 disabled:opacity-50 ${
-              usarHydrogenPago ? 'bg-[#00D296]' : 'bg-slate-600'
-            }`}
             aria-label="Alternar Gemini 4 Hydrogen na chave paga"
+            className={`w-10 h-6 rounded-full p-0.5 transition-colors flex items-center shrink-0 disabled:opacity-50 ${
+              usarHydrogenPago ? 'bg-vetaro-accent' : 'bg-vetaro-border'
+            }`}
           >
             <span
-              className="w-5 h-5 rounded-full bg-white shadow transform transition-transform"
-              style={{ transform: usarHydrogenPago ? 'translateX(22px)' : 'translateX(2px)' }}
+              className="w-5 h-5 rounded-full bg-white shadow-xs transition-transform duration-150"
+              style={{ transform: usarHydrogenPago ? 'translateX(16px)' : 'translateX(0px)' }}
             />
           </button>
         </div>
 
-        <div className="max-h-96 overflow-y-auto">
+        {/* Tabela de Usuários */}
+        <div className="rounded-lg border border-vetaro-border overflow-x-auto">
           {loading ? (
-            <div className="py-8 text-center text-xs text-slate-400">
-              Carregando usuários do PostgreSQL...
+            <div className="py-10 text-center text-xs text-vetaro-muted">
+              Carregando usuários...
             </div>
           ) : usuarios.length === 0 ? (
-            <div className="py-8 text-center text-xs text-slate-400">
+            <div className="py-10 text-center text-xs text-vetaro-muted">
               Nenhum usuário listado ou sessão em modo demonstração.
             </div>
           ) : (
-            <table className="w-full text-left text-xs">
-              <thead
-                className={`uppercase font-extrabold ${
-                  darkMode ? 'bg-[#0A141D] text-slate-400' : 'bg-slate-50 text-slate-600'
-                }`}
-              >
-                <tr>
-                  <th className="p-2.5">Usuário</th>
-                  <th className="p-2.5">E-mail</th>
-                  <th className="p-2.5">Cargo / Papel</th>
-                  <th className="p-2.5">Licença / Cota</th>
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="border-b border-vetaro-border bg-vetaro-subtle font-mono text-[11px] uppercase tracking-wider text-vetaro-muted">
+                  <th className="py-2.5 px-3.5 font-medium">Usuário</th>
+                  <th className="py-2.5 px-3.5 font-medium">E-mail</th>
+                  <th className="py-2.5 px-3.5 font-medium">Cargo</th>
+                  <th className="py-2.5 px-3.5 font-medium">Licença / Cota</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-700/30">
+              <tbody className="divide-y divide-vetaro-border-subtle bg-vetaro-surface">
                 {usuarios.map((u) => {
-                  const planoAtual = (u.plano || (u.role === 'admin' ? 'ILIMITADO' : 'GRATUITO')).toUpperCase();
+                  const planoAtual = (
+                    u.plano || (u.role === 'admin' ? 'ILIMITADO' : 'GRATUITO')
+                  ).toUpperCase();
                   return (
-                    <tr key={u.email} className="hover:bg-white/5 transition">
-                      <td className="p-2.5 font-bold">{u.nome}</td>
-                      <td className="p-2.5 text-slate-400">{u.email}</td>
-                      <td className="p-2.5">
+                    <tr key={u.email} className="hover:bg-vetaro-subtle/60 transition-colors">
+                      <td className="py-2.5 px-3.5 font-medium text-vetaro-ink">{u.nome}</td>
+                      <td className="py-2.5 px-3.5 text-vetaro-muted font-mono text-[11px]">
+                        {u.email}
+                      </td>
+                      <td className="py-2.5 px-3.5">
                         <select
+                          aria-label={`Cargo de ${u.nome}`}
                           value={u.role}
                           onChange={(e) => handleRoleChange(u.email, e.target.value)}
-                          className={`text-xs border rounded-lg px-2 py-1 font-semibold ${
-                            darkMode
-                              ? 'bg-[#0A141D] border-slate-700 text-white'
-                              : 'bg-white border-slate-200 text-[#0A141D]'
-                          }`}
+                          className="text-xs border border-vetaro-border bg-vetaro-bg text-vetaro-ink rounded-lg px-2 py-1.5 font-medium focus:outline-none focus:border-vetaro-accent"
                         >
                           <option value="admin">Administrador (Total)</option>
                           <option value="veterinario">Veterinário (Gera laudos)</option>
@@ -189,22 +211,19 @@ export default function AdminUsersModal({ darkMode, isOpen, onClose, onToast }) 
                           <option value="pendente">Suspensa (Somente Consulta)</option>
                         </select>
                       </td>
-                      <td className="p-2.5">
+                      <td className="py-2.5 px-3.5">
                         <select
+                          aria-label={`Plano de ${u.nome}`}
                           value={planoAtual}
                           onChange={(e) => handlePlanoChange(u.email, e.target.value)}
-                          className={`text-xs border rounded-lg px-2 py-1 font-semibold ${
+                          className={`text-xs border rounded-lg px-2 py-1.5 font-medium focus:outline-none focus:border-vetaro-accent ${
                             planoAtual === 'ILIMITADO' || u.role === 'admin'
-                              ? darkMode
-                                ? 'bg-emerald-950/60 border-emerald-500/50 text-emerald-300'
-                                : 'bg-emerald-50 border-emerald-300 text-emerald-800'
-                              : darkMode
-                              ? 'bg-[#0A141D] border-slate-700 text-white'
-                              : 'bg-white border-slate-200 text-[#0A141D]'
+                              ? 'bg-vetaro-accent-soft border-vetaro-accent/40 text-vetaro-accent'
+                              : 'bg-vetaro-bg border-vetaro-border text-vetaro-ink'
                           }`}
                         >
-                          <option value="ILIMITADO">💎 Ilimitado (Licença Admin)</option>
-                          <option value="CLINICA">Clínica & Hosp (350 laudos)</option>
+                          <option value="ILIMITADO">Ilimitado (Licença Admin)</option>
+                          <option value="CLINICA">Clínica &amp; Hosp (350 laudos)</option>
                           <option value="PRO">Especialista Pro (150 laudos)</option>
                           <option value="SOLO">Solo / Volante (40 laudos)</option>
                           <option value="GRATUITO">Degustação (5 laudos)</option>
@@ -217,17 +236,17 @@ export default function AdminUsersModal({ darkMode, isOpen, onClose, onToast }) 
             </table>
           )}
         </div>
-
-        <div className="flex justify-end pt-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 rounded-xl text-xs font-extrabold bg-[#00D296] text-[#062E2B]"
-          >
-            Fechar
-          </button>
-        </div>
       </div>
-    </div>
+
+      <div className="px-6 py-4 border-t border-vetaro-border bg-vetaro-subtle flex justify-end">
+        <button
+          type="button"
+          onClick={onClose}
+          className="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-vetaro-accent hover:bg-vetaro-accent-hover text-[var(--vetaro-accent-contrast)] transition-colors"
+        >
+          Fechar
+        </button>
+      </div>
+    </dialog>
   );
 }

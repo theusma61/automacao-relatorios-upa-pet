@@ -2,7 +2,6 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   BookMarked,
   Plus,
-  Sparkles,
   Search,
   ChevronDown,
   ChevronRight,
@@ -313,27 +312,20 @@ export function TemplateFraseModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[70] bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-      <div
-        className={`w-full max-w-lg rounded-2xl border shadow-2xl overflow-hidden ${
-          darkMode ? 'bg-[#0B1620] border-[#1E3545] text-slate-100' : 'bg-white border-slate-200 text-slate-900'
-        }`}
-      >
-        <div
-          className={`px-4 py-3 border-b flex items-center justify-between ${
-            darkMode ? 'bg-[#09121A] border-[#1E3545]' : 'bg-slate-50 border-slate-200'
-          }`}
-        >
+    <div className="fixed inset-0 z-[70] bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+      <div className="w-full max-w-lg rounded-xl border border-vetaro-border bg-vetaro-surface text-vetaro-ink shadow-xl overflow-hidden">
+        <div className="px-4 py-3 border-b border-vetaro-border bg-vetaro-subtle flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <BookMarked className="w-4 h-4 text-[#00D296]" />
-            <h3 className="text-sm font-extrabold">
+            <BookMarked className="w-4 h-4 text-vetaro-accent" />
+            <h3 className="font-serif text-base font-medium tracking-tight">
               {initialTemplate?.id ? 'Editar Template de Frase' : 'Novo Template de Frase'}
             </h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/60 transition"
+            aria-label="Fechar"
+            className="p-1.5 rounded-lg text-vetaro-muted hover:text-vetaro-ink hover:bg-vetaro-surface transition"
           >
             <X className="w-4 h-4" />
           </button>
@@ -341,20 +333,18 @@ export function TemplateFraseModal({
 
         <form onSubmit={handleSubmit} className="p-4 space-y-3.5">
           {erro && (
-            <div className="p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/35 text-rose-300 text-xs font-bold">
+            <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/35 text-rose-700 dark:text-rose-300 text-xs font-medium">
               {erro}
             </div>
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="block text-[11px] font-bold text-slate-400">Órgão</label>
+              <label className="block text-[11px] font-medium text-vetaro-muted">Órgão</label>
               <select
                 value={orgao}
                 onChange={(e) => setOrgao(e.target.value)}
-                className={`w-full px-2.5 py-2 rounded-lg border text-xs font-extrabold focus:outline-none focus:border-[#00D296] ${
-                  darkMode ? 'bg-[#122230] border-[#1E3545] text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
-                }`}
+                className="w-full px-2.5 py-2 rounded-lg border border-vetaro-border bg-vetaro-subtle text-vetaro-ink text-xs font-medium focus:outline-none focus:border-vetaro-accent"
               >
                 {opcoesOrgaos.map((o) => (
                   <option key={o} value={o}>
@@ -364,7 +354,7 @@ export function TemplateFraseModal({
               </select>
             </div>
             <div className="space-y-1">
-              <label className="block text-[11px] font-bold text-slate-400">Nome curto no botão</label>
+              <label className="block text-[11px] font-medium text-vetaro-muted">Nome curto no botão</label>
               <input
                 type="text"
                 required
@@ -372,22 +362,18 @@ export function TemplateFraseModal({
                 value={titulo}
                 onChange={(e) => setTitulo(e.target.value)}
                 placeholder="Ex.: Nefropatia crônica"
-                className={`w-full px-2.5 py-2 rounded-lg border text-xs focus:outline-none focus:border-[#00D296] ${
-                  darkMode ? 'bg-[#09121A] border-[#1E3545] text-white' : 'bg-white border-slate-300 text-slate-900'
-                }`}
+                className="w-full px-2.5 py-2 rounded-lg border border-vetaro-border bg-vetaro-surface text-vetaro-ink text-xs focus:outline-none focus:border-vetaro-accent"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="block text-[11px] font-bold text-slate-400">Categoria</label>
+              <label className="block text-[11px] font-medium text-vetaro-muted">Categoria</label>
               <select
                 value={categoria}
                 onChange={(e) => setCategoria(e.target.value)}
-                className={`w-full px-2.5 py-2 rounded-lg border text-xs font-bold focus:outline-none focus:border-[#00D296] ${
-                  darkMode ? 'bg-[#122230] border-[#1E3545] text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
-                }`}
+                className="w-full px-2.5 py-2 rounded-lg border border-vetaro-border bg-vetaro-subtle text-vetaro-ink text-xs font-medium focus:outline-none focus:border-vetaro-accent"
               >
                 <option value="NORMAL">Normalidade</option>
                 <option value="ALTERACAO">Alteração frequente</option>
@@ -395,13 +381,11 @@ export function TemplateFraseModal({
               </select>
             </div>
             <div className="space-y-1">
-              <label className="block text-[11px] font-bold text-slate-400">Ao clicar no botão</label>
+              <label className="block text-[11px] font-medium text-vetaro-muted">Ao clicar no botão</label>
               <select
                 value={modoInsercao}
                 onChange={(e) => setModoInsercao(e.target.value)}
-                className={`w-full px-2.5 py-2 rounded-lg border text-xs font-bold focus:outline-none focus:border-[#00D296] ${
-                  darkMode ? 'bg-[#122230] border-[#1E3545] text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
-                }`}
+                className="w-full px-2.5 py-2 rounded-lg border border-vetaro-border bg-vetaro-subtle text-vetaro-ink text-xs font-medium focus:outline-none focus:border-vetaro-accent"
               >
                 <option value="SUBSTITUIR">Substituir texto do órgão</option>
                 <option value="ANEXAR">Anexar ao texto atual</option>
@@ -411,7 +395,7 @@ export function TemplateFraseModal({
 
           <div className="space-y-1">
             <div className="flex items-center justify-between gap-2">
-              <label className="text-[11px] font-bold text-slate-400">Texto habitual do laudo</label>
+              <label className="text-[11px] font-medium text-vetaro-muted">Texto habitual do laudo</label>
               {!initialTemplate && currentOrganText?.trim() && (
                 <button
                   type="button"
@@ -421,7 +405,7 @@ export function TemplateFraseModal({
                       setDiagDif(currentOrganDiagDif.trim());
                     }
                   }}
-                  className="text-[11px] font-extrabold text-[#00D296] hover:underline"
+                  className="text-[11px] font-semibold text-vetaro-accent hover:underline"
                 >
                   Usar texto atual deste órgão
                 </button>
@@ -433,39 +417,33 @@ export function TemplateFraseModal({
               value={texto}
               onChange={(e) => setTexto(e.target.value)}
               placeholder="Cole ou escreva a frase que ficará disponível em botão para qualquer laudo..."
-              className={`w-full rounded-xl border p-2.5 text-xs focus:outline-none focus:border-[#00D296] resize-none leading-relaxed ${
-                darkMode ? 'bg-[#09121A] border-[#1E3545] text-slate-100' : 'bg-white border-slate-300 text-slate-900'
-              }`}
+              className="w-full rounded-lg border border-vetaro-border bg-vetaro-surface text-vetaro-ink p-2.5 text-xs focus:outline-none focus:border-vetaro-accent resize-none leading-relaxed"
             />
           </div>
 
           <div className="space-y-1">
-            <label className="block text-[11px] font-bold text-slate-400">DIAG. DIF. automático (opcional)</label>
+            <label className="block text-[11px] font-medium text-vetaro-muted">DIAG. DIF. automático (opcional)</label>
             <input
               type="text"
               value={diagDif}
               onChange={(e) => setDiagDif(e.target.value)}
               placeholder="Ex.: CISTITE INFLAMATÓRIA / INFECCIOSA."
-              className={`w-full px-2.5 py-2 rounded-lg border text-xs focus:outline-none focus:border-[#00D296] ${
-                darkMode ? 'bg-[#09121A] border-[#1E3545] text-white' : 'bg-white border-slate-300 text-slate-900'
-              }`}
+              className="w-full px-2.5 py-2 rounded-lg border border-vetaro-border bg-vetaro-surface text-vetaro-ink text-xs focus:outline-none focus:border-vetaro-accent"
             />
           </div>
 
-          <div className="pt-2 flex items-center justify-end gap-2 border-t border-slate-700/40">
+          <div className="pt-2 flex items-center justify-end gap-2 border-t border-vetaro-border">
             <button
               type="button"
               onClick={onClose}
-              className={`px-3.5 py-2 rounded-xl border text-xs font-bold transition ${
-                darkMode ? 'border-[#1E3545] bg-[#122230] text-slate-300 hover:text-white' : 'border-slate-300 bg-slate-100 text-slate-700'
-              }`}
+              className="px-3.5 py-2 rounded-lg border border-vetaro-border bg-vetaro-subtle text-vetaro-muted hover:text-vetaro-ink text-xs font-medium transition"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={salvando}
-              className="px-4 py-2 rounded-xl bg-[#00D296] text-[#052925] text-xs font-black hover:brightness-110 transition flex items-center gap-1.5 disabled:opacity-50"
+              className="px-4 py-2 rounded-lg bg-vetaro-accent text-white dark:text-[#05241D] hover:bg-vetaro-accent-hover text-xs font-semibold transition flex items-center gap-1.5 disabled:opacity-50"
             >
               {salvando && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               <span>{salvando ? 'Salvando...' : 'Salvar Template'}</span>
@@ -610,14 +588,15 @@ export default function DicionarioTemplatesPanel({
   const q = busca.trim().toLowerCase();
 
   return (
-    <div className="space-y-3.5 pt-4 border-t border-slate-700/40">
+    <div className="space-y-3.5 pt-4 border-t border-vetaro-border">
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div>
-          <h5 className="text-xs font-black uppercase text-[#00D296] tracking-wider flex items-center gap-1.5">
+          <h5 className="text-xs font-semibold uppercase text-vetaro-accent tracking-wider flex items-center gap-1.5">
             <BookMarked className="w-3.5 h-3.5" />
-            <span>Dicionário de Frases &amp; Templates por Órgão ({templates.length})</span>
+            <span>Dicionário de Frases &amp; Templates por Órgão</span>
+            <span className="font-mono tabular-nums text-[11px] text-vetaro-muted">({templates.length})</span>
           </h5>
-          <p className="text-[11px] text-slate-400 mt-0.5">
+          <p className="text-xs text-vetaro-muted mt-0.5">
             Crie frases de normalidade, alterações e observações por órgão — elas aparecem como botões rápidos no Vetaro Studio.
           </p>
         </div>
@@ -626,15 +605,15 @@ export default function DicionarioTemplatesPanel({
           <button
             type="button"
             onClick={() => abrirImportacao('pdf')}
-            className="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold border border-amber-400/40 bg-amber-400/10 text-amber-300 hover:bg-amber-400/20 transition flex items-center gap-1.5"
+            className="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-vetaro-border bg-vetaro-surface text-vetaro-ink hover:border-vetaro-accent hover:text-vetaro-accent transition flex items-center gap-1.5"
           >
-            <Sparkles className="w-3.5 h-3.5" />
+            <FileUp className="w-3.5 h-3.5 text-vetaro-accent" />
             <span>Importar de PDFs / Laudos</span>
           </button>
           <button
             type="button"
             onClick={() => setModalTpl({ open: true, template: null, defaultOrgao: orgaosExibidos[0] || 'BEXIGA' })}
-            className="px-2.5 py-1.5 rounded-lg text-[11px] font-black bg-[#00D296] text-[#052925] hover:brightness-110 transition flex items-center gap-1"
+            className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-vetaro-accent text-white dark:text-[#05241D] hover:bg-vetaro-accent-hover transition flex items-center gap-1"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Novo Template</span>
@@ -645,22 +624,16 @@ export default function DicionarioTemplatesPanel({
       {/* Busca e filtros de categoria */}
       <div className="flex flex-col sm:flex-row gap-2">
         <div className="relative flex-1">
-          <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-3.5 h-3.5 text-vetaro-muted absolute left-2.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
             placeholder="Buscar template por órgão, título ou frase..."
-            className={`w-full pl-8 pr-3 py-1.5 rounded-lg border text-xs focus:outline-none focus:border-[#00D296] ${
-              darkMode ? 'bg-[#0A141D] border-slate-800 text-slate-100' : 'bg-white border-slate-300 text-slate-800'
-            }`}
+            className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-vetaro-border bg-vetaro-surface text-vetaro-ink placeholder:text-vetaro-muted/70 text-xs focus:outline-none focus:border-vetaro-accent"
           />
         </div>
-        <div
-          className={`inline-flex rounded-lg p-0.5 border shrink-0 ${
-            darkMode ? 'bg-[#0A141D] border-slate-800' : 'bg-slate-100 border-slate-200'
-          }`}
-        >
+        <div className="inline-flex rounded-lg p-0.5 border border-vetaro-border bg-vetaro-subtle shrink-0">
           {[
             { id: 'ALL', label: 'Todos' },
             { id: 'NORMAL', label: 'Normalidade' },
@@ -671,10 +644,10 @@ export default function DicionarioTemplatesPanel({
               key={c.id}
               type="button"
               onClick={() => setFiltroCat(c.id)}
-              className={`px-2 py-1 rounded-md text-[11px] transition ${
+              className={`px-2.5 py-1 rounded-md text-[11px] transition ${
                 filtroCat === c.id
-                  ? 'bg-[#00D296] text-[#052925] font-extrabold'
-                  : 'text-slate-400 hover:text-white font-bold'
+                  ? 'bg-vetaro-accent text-white dark:text-[#05241D] font-semibold'
+                  : 'text-vetaro-muted hover:text-vetaro-ink font-medium'
               }`}
             >
               {c.label}
@@ -685,8 +658,8 @@ export default function DicionarioTemplatesPanel({
 
       {/* Acordeão por órgão */}
       {carregando ? (
-        <div className="py-6 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
-          <Loader2 className="w-4 h-4 animate-spin text-[#00D296]" />
+        <div className="py-6 text-center text-xs text-vetaro-muted flex items-center justify-center gap-2">
+          <Loader2 className="w-4 h-4 animate-spin text-vetaro-accent" />
           <span>Carregando seu dicionário de frases...</span>
         </div>
       ) : (
@@ -712,28 +685,26 @@ export default function DicionarioTemplatesPanel({
             return (
               <div
                 key={orgao}
-                className={`rounded-xl border overflow-hidden ${
-                  darkMode ? 'bg-[#0A141D] border-slate-800' : 'bg-slate-50 border-slate-200'
-                }`}
+                className="rounded-xl border border-vetaro-border bg-vetaro-subtle overflow-hidden"
               >
                 <div
                   onClick={() => setAbertos((prev) => ({ ...prev, [orgao]: !prev[orgao] }))}
-                  className="px-3 py-2.5 flex items-center justify-between gap-2 cursor-pointer hover:bg-slate-800/30 transition"
+                  className="px-3 py-2.5 flex items-center justify-between gap-2 cursor-pointer hover:bg-vetaro-surface/60 transition"
                 >
                   <div className="flex items-center gap-2 flex-wrap">
                     {isOpen ? (
-                      <ChevronDown className="w-4 h-4 text-[#00D296]" />
+                      <ChevronDown className="w-4 h-4 text-vetaro-accent" />
                     ) : (
-                      <ChevronRight className="w-4 h-4 text-slate-500" />
+                      <ChevronRight className="w-4 h-4 text-vetaro-muted" />
                     )}
-                    <span className="text-xs font-extrabold">{orgao}</span>
+                    <span className="text-xs font-semibold text-vetaro-ink">{orgao}</span>
                     {normCount > 0 && (
-                      <span className="px-1.5 py-0.5 rounded-full bg-[#00D296]/15 text-[#00D296] text-[10px] font-bold">
+                      <span className="px-1.5 py-0.5 rounded-md bg-vetaro-accent-soft text-vetaro-accent font-mono tabular-nums text-[10px] font-medium">
                         {normCount} normal
                       </span>
                     )}
                     {altCount > 0 && (
-                      <span className="px-1.5 py-0.5 rounded-full bg-amber-400/15 text-amber-300 text-[10px] font-bold">
+                      <span className="px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-800 dark:text-amber-300 font-mono tabular-nums text-[10px] font-medium">
                         {altCount} alterações
                       </span>
                     )}
@@ -745,7 +716,7 @@ export default function DicionarioTemplatesPanel({
                       e.stopPropagation();
                       setModalTpl({ open: true, template: null, defaultOrgao: orgao });
                     }}
-                    className="px-2 py-1 rounded-lg border border-dashed border-[#00D296]/50 text-[#00D296] hover:bg-[#00D296]/15 text-[10px] font-extrabold inline-flex items-center gap-1 transition"
+                    className="px-2 py-1 rounded-md border border-dashed border-vetaro-accent/50 text-vetaro-accent hover:bg-vetaro-accent-soft text-[11px] font-medium inline-flex items-center gap-1 transition"
                   >
                     <Plus className="w-3 h-3" />
                     <span>Adicionar frase</span>
@@ -753,10 +724,10 @@ export default function DicionarioTemplatesPanel({
                 </div>
 
                 {isOpen && (
-                  <div className="px-3 pb-3 pt-1 space-y-2.5 border-t border-slate-800/60">
+                  <div className="px-3 pb-3 pt-2 space-y-2.5 border-t border-vetaro-border-subtle">
                     {filtrados.length === 0 ? (
-                      <p className="text-[11px] text-slate-500 py-2">
-                        Nenhuma frase personalizada cadastrada para {orgao}. Clique em "+ Adicionar frase" ou importe de PDFs/laudos.
+                      <p className="text-xs text-vetaro-muted py-2">
+                        Nenhuma frase personalizada cadastrada para {orgao}. Clique em &ldquo;Adicionar frase&rdquo; ou importe de PDFs/laudos.
                       </p>
                     ) : (
                       ['NORMAL', 'ALTERACAO', 'OBSERVACAO'].map((cat) => {
@@ -764,14 +735,14 @@ export default function DicionarioTemplatesPanel({
                         if (grupo.length === 0) return null;
                         return (
                           <div key={cat} className="space-y-1.5">
-                            <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                            <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-vetaro-muted">
                               <span
-                                className={`w-2 h-2 rounded-full ${
+                                className={`w-1.5 h-1.5 rounded-full ${
                                   cat === 'NORMAL'
-                                    ? 'bg-[#00D296]'
+                                    ? 'bg-vetaro-signal'
                                     : cat === 'OBSERVACAO'
-                                    ? 'bg-sky-400'
-                                    : 'bg-amber-400'
+                                    ? 'bg-sky-500'
+                                    : 'bg-amber-500'
                                 }`}
                               />
                               <span>
@@ -782,14 +753,12 @@ export default function DicionarioTemplatesPanel({
                               {grupo.map((tpl) => (
                                 <div
                                   key={tpl.id}
-                                  className={`p-2.5 rounded-xl border space-y-1.5 ${
-                                    darkMode ? 'bg-[#0F1C26] border-slate-800' : 'bg-white border-slate-200'
-                                  }`}
+                                  className="p-2.5 rounded-lg border border-vetaro-border bg-vetaro-surface space-y-1.5"
                                 >
                                   <div className="flex items-start justify-between gap-2">
                                     <div className="flex items-center gap-1.5 flex-wrap">
-                                      <span className="text-xs font-extrabold">{tpl.titulo}</span>
-                                      <span className="px-1.5 py-0.5 rounded bg-slate-800/70 text-[9px] font-bold text-slate-400">
+                                      <span className="text-xs font-semibold text-vetaro-ink">{tpl.titulo}</span>
+                                      <span className="px-1.5 py-0.5 rounded-md bg-vetaro-subtle border border-vetaro-border-subtle text-[10px] font-medium text-vetaro-muted">
                                         {tpl.modoInsercao === 'SUBSTITUIR' ? 'Substitui' : 'Anexa'}
                                       </span>
                                     </div>
@@ -798,7 +767,7 @@ export default function DicionarioTemplatesPanel({
                                         type="button"
                                         onClick={() => setModalTpl({ open: true, template: tpl, defaultOrgao: orgao })}
                                         title="Editar"
-                                        className="p-1 rounded text-slate-400 hover:text-[#00D296] transition"
+                                        className="p-1 rounded-md text-vetaro-muted hover:text-vetaro-accent transition"
                                       >
                                         <Edit3 className="w-3.5 h-3.5" />
                                       </button>
@@ -806,15 +775,15 @@ export default function DicionarioTemplatesPanel({
                                         type="button"
                                         onClick={() => handleExcluir(tpl.id)}
                                         title="Excluir"
-                                        className="p-1 rounded text-slate-400 hover:text-rose-400 transition"
+                                        className="p-1 rounded-md text-vetaro-muted hover:text-rose-500 transition"
                                       >
                                         <Trash2 className="w-3.5 h-3.5" />
                                       </button>
                                     </div>
                                   </div>
-                                  <p className="text-[11px] text-slate-300 leading-relaxed">{tpl.texto}</p>
+                                  <p className="text-xs text-vetaro-muted leading-relaxed">{tpl.texto}</p>
                                   {tpl.diagDif && (
-                                    <div className="text-[10px] text-amber-300 font-semibold">
+                                    <div className="text-[11px] text-amber-700 dark:text-amber-300 font-medium">
                                       DIAG. DIF.: {tpl.diagDif}
                                     </div>
                                   )}
@@ -852,29 +821,29 @@ export default function DicionarioTemplatesPanel({
 
       {/* Modal Importação (Até 10 PDFs ou Laudos já feitos no Vetaro) */}
       {importOpen && (
-        <div className="fixed inset-0 z-[70] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-          <div
-            className={`w-full max-w-4xl max-h-[88vh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden ${
-              darkMode ? 'bg-[#0B1620] border-[#1E3545] text-slate-100' : 'bg-white border-slate-200 text-slate-900'
-            }`}
-          >
-            <div className="px-4 py-3 border-b border-slate-800 bg-[#09121A] flex flex-wrap items-center justify-between gap-2">
+        <div className="fixed inset-0 z-[70] bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+          <div className="w-full max-w-4xl max-h-[88vh] rounded-xl border border-vetaro-border bg-vetaro-surface text-vetaro-ink shadow-xl flex flex-col overflow-hidden">
+            <div className="px-4 py-3 border-b border-vetaro-border bg-vetaro-subtle flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-amber-300" />
+                <FileUp className="w-4 h-4 text-vetaro-accent" />
                 <div>
-                  <h3 className="text-sm font-extrabold text-white">Importar Frases de Laudos Anteriores</h3>
-                  <p className="text-[11px] text-slate-400">
+                  <h3 className="font-serif text-base font-medium tracking-tight text-vetaro-ink">
+                    Importar Frases de Laudos Anteriores
+                  </h3>
+                  <p className="text-xs text-vetaro-muted">
                     Envie até 10 PDFs ou selecione laudos já emitidos na sua conta
                   </p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <div className="inline-flex rounded-lg bg-[#0F1C26] p-0.5 border border-[#1E3545]">
+                <div className="inline-flex rounded-lg bg-vetaro-surface p-0.5 border border-vetaro-border">
                   <button
                     type="button"
                     onClick={() => setImportTab('pdf')}
-                    className={`px-2.5 py-1 rounded-md text-xs font-extrabold flex items-center gap-1 transition ${
-                      importTab === 'pdf' ? 'bg-[#00D296] text-[#052925]' : 'text-slate-300'
+                    className={`px-2.5 py-1 rounded-md text-xs font-medium flex items-center gap-1 transition ${
+                      importTab === 'pdf'
+                        ? 'bg-vetaro-accent text-white dark:text-[#05241D]'
+                        : 'text-vetaro-muted hover:text-vetaro-ink'
                     }`}
                   >
                     <FileUp className="w-3.5 h-3.5" />
@@ -883,8 +852,10 @@ export default function DicionarioTemplatesPanel({
                   <button
                     type="button"
                     onClick={() => setImportTab('site')}
-                    className={`px-2.5 py-1 rounded-md text-xs font-extrabold flex items-center gap-1 transition ${
-                      importTab === 'site' ? 'bg-[#00D296] text-[#052925]' : 'text-slate-300'
+                    className={`px-2.5 py-1 rounded-md text-xs font-medium flex items-center gap-1 transition ${
+                      importTab === 'site'
+                        ? 'bg-vetaro-accent text-white dark:text-[#05241D]'
+                        : 'text-vetaro-muted hover:text-vetaro-ink'
                     }`}
                   >
                     <History className="w-3.5 h-3.5" />
@@ -894,25 +865,26 @@ export default function DicionarioTemplatesPanel({
                 <button
                   type="button"
                   onClick={() => setImportOpen(false)}
-                  className="p-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white"
+                  aria-label="Fechar"
+                  className="p-1.5 rounded-lg border border-vetaro-border bg-vetaro-surface text-vetaro-muted hover:text-vetaro-ink transition"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div className="flex-1 overflow-y-auto p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 vetaro-scrollbar">
               {/* Coluna Fonte */}
               <div className="lg:col-span-5 space-y-3">
                 {importTab === 'pdf' ? (
                   <>
-                    <label className="block p-5 rounded-xl border-2 border-dashed border-[#1E3545] hover:border-[#00D296]/60 bg-[#09121A] text-center cursor-pointer space-y-1.5 transition">
-                      <FileUp className="w-6 h-6 text-[#00D296] mx-auto" />
-                      <div className="text-xs font-bold text-slate-200">
-                        Selecionar até 10 PDFs ({pdfFiles.length}/10)
+                    <label className="block p-5 rounded-xl border border-dashed border-vetaro-border hover:border-vetaro-accent bg-vetaro-subtle text-center cursor-pointer space-y-1.5 transition">
+                      <FileUp className="w-6 h-6 text-vetaro-accent mx-auto" />
+                      <div className="text-xs font-semibold text-vetaro-ink">
+                        Selecionar até 10 PDFs <span className="font-mono tabular-nums">({pdfFiles.length}/10)</span>
                       </div>
-                      <div className="text-[11px] text-slate-400">
-                        A IA identifica frases habituais por órgão e remove medidas específicas
+                      <div className="text-[11px] text-vetaro-muted">
+                        Identifica frases habituais por órgão e remove medidas específicas
                       </div>
                       <input
                         type="file"
@@ -928,20 +900,20 @@ export default function DicionarioTemplatesPanel({
                     </label>
 
                     {pdfFiles.length > 0 && (
-                      <div className="space-y-1.5 max-h-48 overflow-y-auto">
+                      <div className="space-y-1.5 max-h-48 overflow-y-auto vetaro-scrollbar">
                         {pdfFiles.map((f, i) => (
                           <div
                             key={`${f.name}-${i}`}
-                            className="px-2.5 py-1.5 rounded-lg bg-[#09121A] border border-[#1E3545] flex items-center justify-between gap-2 text-xs"
+                            className="px-2.5 py-1.5 rounded-lg bg-vetaro-subtle border border-vetaro-border flex items-center justify-between gap-2 text-xs"
                           >
-                            <span className="truncate flex items-center gap-1.5">
-                              <FileText className="w-3.5 h-3.5 text-[#00D296] shrink-0" />
+                            <span className="truncate flex items-center gap-1.5 text-vetaro-ink">
+                              <FileText className="w-3.5 h-3.5 text-vetaro-accent shrink-0" />
                               <span className="truncate">{f.name}</span>
                             </span>
                             <button
                               type="button"
                               onClick={() => setPdfFiles((prev) => prev.filter((_, idx) => idx !== i))}
-                              className="text-slate-500 hover:text-rose-400"
+                              className="text-vetaro-muted hover:text-rose-500"
                             >
                               <X className="w-3.5 h-3.5" />
                             </button>
@@ -954,35 +926,35 @@ export default function DicionarioTemplatesPanel({
                       type="button"
                       disabled={pdfFiles.length === 0 || extraindo}
                       onClick={handleExtrairPdfs}
-                      className="w-full py-2.5 rounded-xl bg-[#00D296] text-[#052925] text-xs font-black hover:brightness-110 transition flex items-center justify-center gap-2 disabled:opacity-40"
+                      className="w-full py-2.5 rounded-lg bg-vetaro-accent text-white dark:text-[#05241D] hover:bg-vetaro-accent-hover text-xs font-semibold transition flex items-center justify-center gap-2 disabled:opacity-40"
                     >
-                      {extraindo ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+                      {extraindo ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileUp className="w-4 h-4" />}
                       <span>{extraindo ? 'Analisando PDFs...' : 'Extrair Frases dos PDFs'}</span>
                     </button>
                   </>
                 ) : (
                   <>
-                    <div className="text-xs font-bold text-slate-300 flex items-center justify-between">
+                    <div className="text-xs font-medium text-vetaro-ink flex items-center justify-between">
                       <span>Selecione laudos já emitidos</span>
-                      <span className="text-[#00D296]">{selectedSiteIds.length} selecionado(s)</span>
+                      <span className="font-mono tabular-nums text-vetaro-accent">{selectedSiteIds.length} selecionado(s)</span>
                     </div>
                     {carregandoSite ? (
-                      <div className="py-8 text-center text-xs text-slate-400">Carregando histórico...</div>
+                      <div className="py-8 text-center text-xs text-vetaro-muted">Carregando histórico...</div>
                     ) : siteLaudos.length === 0 ? (
-                      <div className="py-8 text-center text-xs text-slate-400">
+                      <div className="py-8 text-center text-xs text-vetaro-muted">
                         Nenhum laudo emitido encontrado nesta conta.
                       </div>
                     ) : (
-                      <div className="space-y-1.5 max-h-64 overflow-y-auto pr-1">
+                      <div className="space-y-1.5 max-h-64 overflow-y-auto pr-1 vetaro-scrollbar">
                         {siteLaudos.map((l) => {
                           const checked = selectedSiteIds.includes(l.id);
                           return (
                             <label
                               key={l.id}
-                              className={`p-2.5 rounded-xl border cursor-pointer flex items-center gap-2.5 transition ${
+                              className={`p-2.5 rounded-lg border cursor-pointer flex items-center gap-2.5 transition ${
                                 checked
-                                  ? 'bg-[#00D296]/10 border-[#00D296]/40'
-                                  : 'bg-[#09121A] border-[#1E3545] hover:border-slate-600'
+                                  ? 'bg-vetaro-accent-soft border-vetaro-accent/45'
+                                  : 'bg-vetaro-subtle border-vetaro-border hover:border-vetaro-muted'
                               }`}
                             >
                               <input
@@ -995,14 +967,14 @@ export default function DicionarioTemplatesPanel({
                                       : prev.filter((x) => x !== l.id)
                                   );
                                 }}
-                                className="accent-[#00D296] w-4 h-4"
+                                className="accent-[var(--vetaro-accent)] w-4 h-4"
                               />
                               <div className="min-w-0">
-                                <div className="text-xs font-extrabold text-white truncate">
+                                <div className="text-xs font-semibold text-vetaro-ink truncate">
                                   {l.pacienteNome} {l.tutorNome ? `— ${l.tutorNome}` : ''}
                                 </div>
-                                <div className="text-[10px] text-slate-400">
-                                  {l.dataExame} • {l.orgaosQtd} órgãos
+                                <div className="font-mono tabular-nums text-[10px] text-vetaro-muted">
+                                  {l.dataExame} · {l.orgaosQtd} órgãos
                                 </div>
                               </div>
                             </label>
@@ -1015,9 +987,9 @@ export default function DicionarioTemplatesPanel({
                       type="button"
                       disabled={selectedSiteIds.length === 0 || extraindo}
                       onClick={handleExtrairSite}
-                      className="w-full py-2.5 rounded-xl bg-[#00D296] text-[#052925] text-xs font-black hover:brightness-110 transition flex items-center justify-center gap-2 disabled:opacity-40"
+                      className="w-full py-2.5 rounded-lg bg-vetaro-accent text-white dark:text-[#05241D] hover:bg-vetaro-accent-hover text-xs font-semibold transition flex items-center justify-center gap-2 disabled:opacity-40"
                     >
-                      {extraindo ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+                      {extraindo ? <Loader2 className="w-4 h-4 animate-spin" /> : <History className="w-4 h-4" />}
                       <span>{extraindo ? 'Extraindo frases...' : 'Extrair Frases Selecionadas'}</span>
                     </button>
                   </>
@@ -1027,14 +999,14 @@ export default function DicionarioTemplatesPanel({
               {/* Coluna Revisão em lote */}
               <div className="lg:col-span-7 flex flex-col space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-extrabold text-white">
-                    Revisão ({candidatos.filter((c) => c.checked).length} selecionados)
+                  <span className="text-xs font-semibold text-vetaro-ink">
+                    Revisão <span className="font-mono tabular-nums text-vetaro-muted">({candidatos.filter((c) => c.checked).length} selecionados)</span>
                   </span>
                   <button
                     type="button"
                     disabled={candidatos.filter((c) => c.checked).length === 0 || salvandoLote}
                     onClick={handleConfirmarLote}
-                    className="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-black hover:brightness-110 transition flex items-center gap-1.5 disabled:opacity-40"
+                    className="px-3 py-1.5 rounded-lg bg-vetaro-accent text-white dark:text-[#05241D] hover:bg-vetaro-accent-hover text-xs font-semibold transition flex items-center gap-1.5 disabled:opacity-40"
                   >
                     {salvandoLote ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
                     <span>Salvar Selecionados</span>
@@ -1042,16 +1014,18 @@ export default function DicionarioTemplatesPanel({
                 </div>
 
                 {candidatos.length === 0 ? (
-                  <div className="flex-1 rounded-xl border border-dashed border-[#1E3545] p-8 text-center text-xs text-slate-400 flex items-center justify-center">
+                  <div className="flex-1 rounded-xl border border-dashed border-vetaro-border p-8 text-center text-xs text-vetaro-muted flex items-center justify-center">
                     Execute a extração ao lado para revisar e aprovar as frases antes de salvá-las no seu dicionário.
                   </div>
                 ) : (
-                  <div className="space-y-2 max-h-[52vh] overflow-y-auto pr-1">
+                  <div className="space-y-2 max-h-[52vh] overflow-y-auto pr-1 vetaro-scrollbar">
                     {candidatos.map((c) => (
                       <div
                         key={c._cid}
-                        className={`p-2.5 rounded-xl border space-y-1.5 transition ${
-                          c.checked ? 'bg-[#09121A] border-[#00D296]/40' : 'bg-[#09121A]/50 border-slate-800 opacity-50'
+                        className={`p-2.5 rounded-lg border space-y-1.5 transition ${
+                          c.checked
+                            ? 'bg-vetaro-subtle border-vetaro-accent/40'
+                            : 'bg-vetaro-subtle/40 border-vetaro-border opacity-55'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
@@ -1064,15 +1038,15 @@ export default function DicionarioTemplatesPanel({
                                   prev.map((x) => (x._cid === c._cid ? { ...x, checked: e.target.checked } : x))
                                 )
                               }
-                              className="accent-[#00D296] w-4 h-4"
+                              className="accent-[var(--vetaro-accent)] w-4 h-4"
                             />
-                            <span className="px-1.5 py-0.5 rounded bg-[#122230] text-[10px] font-extrabold text-[#00D296]">
+                            <span className="px-1.5 py-0.5 rounded-md bg-vetaro-accent-soft text-[10px] font-semibold text-vetaro-accent">
                               {c.orgao}
                             </span>
-                            <span className="text-[10px] font-bold text-slate-400">{c.categoria}</span>
+                            <span className="text-[10px] font-medium text-vetaro-muted">{c.categoria}</span>
                           </label>
                           {c.ocorrencias > 1 && (
-                            <span className="text-[10px] text-amber-300 font-bold">
+                            <span className="font-mono tabular-nums text-[10px] text-amber-700 dark:text-amber-300 font-medium">
                               {c.ocorrencias}x nos laudos
                             </span>
                           )}
@@ -1085,11 +1059,11 @@ export default function DicionarioTemplatesPanel({
                               prev.map((x) => (x._cid === c._cid ? { ...x, titulo: e.target.value } : x))
                             )
                           }
-                          className="w-full px-2 py-1 rounded-lg bg-[#0B1620] border border-[#1E3545] text-xs font-extrabold text-white focus:outline-none focus:border-[#00D296]"
+                          className="w-full px-2 py-1 rounded-md bg-vetaro-surface border border-vetaro-border text-xs font-semibold text-vetaro-ink focus:outline-none focus:border-vetaro-accent"
                         />
-                        <p className="text-[11px] text-slate-300 leading-relaxed">{c.texto}</p>
+                        <p className="text-xs text-vetaro-muted leading-relaxed">{c.texto}</p>
                         {c.diagDif && (
-                          <div className="text-[10px] text-amber-300 font-semibold">DIAG. DIF.: {c.diagDif}</div>
+                          <div className="text-[11px] text-amber-700 dark:text-amber-300 font-medium">DIAG. DIF.: {c.diagDif}</div>
                         )}
                       </div>
                     ))}

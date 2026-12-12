@@ -1,11 +1,9 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   X,
-  Share2,
   Copy,
   Check,
   ExternalLink,
-  Sparkles,
   RefreshCw,
   Eye,
   EyeOff,
@@ -15,7 +13,8 @@ import {
   ShieldCheck,
   Save,
   Loader2,
-  AlertCircle
+  AlertCircle,
+  FileText
 } from 'lucide-react';
 import { api } from '../../services/api';
 
@@ -53,10 +52,11 @@ export default function ShareReportModal({
   pacienteEspecie = '',
   tutorNome = '',
   procedimento = '',
-  darkMode = true,
   onToast,
   onStatusChanged
 }) {
+  const dialogRef = useRef(null);
+
   const [loading, setLoading] = useState(false);
   const [erro, setErro] = useState('');
   const [dados, setDados] = useState(null);
@@ -71,6 +71,26 @@ export default function ShareReportModal({
   const [telefoneDestino, setTelefoneDestino] = useState('');
   const [exibirQrRodape, setExibirQrRodape] = useState(false);
   const [salvandoQrRodape, setSalvandoQrRodape] = useState(false);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (isOpen) {
+      if (!dialog.open) dialog.showModal();
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const handleClose = () => {
+      if (isOpen) onClose();
+    };
+    dialog.addEventListener('close', handleClose);
+    return () => dialog.removeEventListener('close', handleClose);
+  }, [isOpen, onClose]);
 
   const carregarDadosLink = useCallback(async () => {
     if (!isOpen || !documentoId) return;
@@ -102,8 +122,6 @@ export default function ShareReportModal({
     }
   }, [isOpen, carregarDadosLink]);
 
-  if (!isOpen) return null;
-
   const linkAtivo = dados?.linkAtivo !== false;
   const urlPublica = dados?.urlPublica || '';
   const visualizacoes = Number(dados?.visualizacoes || 0);
@@ -126,7 +144,7 @@ export default function ShareReportModal({
       setCopiado(true);
       setTimeout(() => setCopiado(false), 2200);
       api.registrarEnvioCompartilhamento(tipo, documentoId).catch(() => {});
-      if (onToast) onToast('Link público copiado para a área de transferência!');
+      if (onToast) onToast('Link público copiado para a área de transferência.');
     } catch (_) {
       if (onToast) onToast('Não foi possível copiar automaticamente. Selecione o link acima.');
     }
@@ -166,7 +184,7 @@ export default function ShareReportModal({
       setResumoText(novoTexto);
       setResumoOriginal(novoTexto);
       setDados((prev) => (prev ? { ...prev, resumoTutor: novoTexto } : prev));
-      if (onToast) onToast('Resumo em linguagem simples pronto para revisão!');
+      if (onToast) onToast('Resumo em linguagem simples pronto para revisão.');
     } catch (err) {
       const msg = err?.message || 'Erro ao gerar resumo com IA.';
       setErro(msg);
@@ -185,7 +203,7 @@ export default function ShareReportModal({
       setResumoText(salvo);
       setResumoOriginal(salvo);
       setDados((prev) => (prev ? { ...prev, resumoTutor: salvo } : prev));
-      if (onToast) onToast('Resumo para o tutor salvo com sucesso!');
+      if (onToast) onToast('Resumo para o tutor salvo com sucesso.');
     } catch (err) {
       if (onToast) onToast(err?.message || 'Erro ao salvar resumo.');
     } finally {
@@ -211,21 +229,27 @@ export default function ShareReportModal({
         `${saudacao} Segue o ${tipoLabel} do(a) ${nomeLimpo}.`,
         resumoLimpo ? `\n${resumoLimpo}` : '',
         `\nAcesse o documento completo em PDF pelo link:\n${urlPublica}`
-      ].filter(Boolean).join('\n');
+      ]
+        .filter(Boolean)
+        .join('\n');
     } else {
       const detalheClinico = [
         pacienteEspecie ? `(${pacienteEspecie})` : '',
         tipo === 'cirurgia' && procedimento ? `— ${procedimento}` : ''
-      ].filter(Boolean).join(' ');
+      ]
+        .filter(Boolean)
+        .join(' ');
       mensagem = [
-        `Olá! Segue o ${tipoLabel} do paciente ${nomeLimpo}${detalheClinico ? ` ${detalheClinico}` : ''}.`,
+        `Olá! Segue o ${tipoLabel} do paciente ${nomeLimpo}${
+          detalheClinico ? ` ${detalheClinico}` : ''
+        }.`,
         `\nLink direto para visualização e download do PDF:\n${urlPublica}`
       ].join('\n');
     }
 
     const telefoneEfetivo =
       telefoneDestino.trim() ||
-      (destino === 'clinica' ? (dados?.clinicaParceira?.whatsapp || '') : '');
+      (destino === 'clinica' ? dados?.clinicaParceira?.whatsapp || '' : '');
     const phone = normalizarTelefoneWhatsApp(telefoneEfetivo);
     const whatsappUrl = phone
       ? `https://wa.me/${phone}?text=${encodeURIComponent(mensagem)}`
@@ -236,331 +260,278 @@ export default function ShareReportModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-0 sm:p-4"
-      onClick={onClose}
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="share-modal-title"
+      {...{ closedby: 'any' }}
+      className="vetaro-dialog w-[calc(100%-1.5rem)] max-w-xl rounded-xl border border-vetaro-border bg-vetaro-surface text-vetaro-ink p-0 shadow-xl overflow-hidden"
     >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className={`w-full sm:max-w-xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border shadow-2xl transition ${
-          darkMode
-            ? 'bg-[#0C1720] border-slate-800 text-slate-100'
-            : 'bg-white border-slate-200 text-[#0A141D]'
-        }`}
-      >
-        {/* Header */}
-        <div
-          className={`px-5 py-4 border-b flex items-center justify-between gap-3 sticky top-0 z-10 ${
-            darkMode ? 'bg-[#0F1C26] border-slate-800' : 'bg-slate-50 border-slate-200'
-          }`}
-        >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-[#00D296]/15 text-[#00D296] flex items-center justify-center shrink-0">
-              <Share2 className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <h3 className="text-sm sm:text-base font-extrabold truncate">
-                Compartilhar {tipo === 'cirurgia' ? 'Relatório Cirúrgico' : 'Laudo Digital'}
-              </h3>
-              <p className="text-xs text-slate-400 truncate">
-                {pacienteNome}{pacienteEspecie ? ` • ${pacienteEspecie}` : ''}
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Fechar modal de compartilhamento"
-            className={`p-2 rounded-xl border transition ${
-              darkMode
-                ? 'border-slate-700 bg-[#0A141D] text-slate-400 hover:text-white'
-                : 'border-slate-200 bg-white text-slate-500 hover:text-slate-900'
-            }`}
+      {/* Header */}
+      <div className="px-6 py-4 border-b border-vetaro-border bg-vetaro-subtle flex items-center justify-between gap-4">
+        <div className="min-w-0">
+          <p className="font-mono text-[11px] uppercase tracking-wider text-vetaro-accent truncate">
+            Entrega digital · {pacienteNome}
+            {pacienteEspecie ? ` (${pacienteEspecie})` : ''}
+          </p>
+          <h1
+            id="share-modal-title"
+            className="font-serif text-xl font-normal text-vetaro-ink mt-0.5 truncate"
           >
-            <X className="w-4 h-4" />
-          </button>
+            Compartilhar {tipo === 'cirurgia' ? 'relatório cirúrgico' : 'laudo digital'}
+          </h1>
         </div>
 
-        {/* Body */}
-        <div className="p-5 space-y-5">
-          {loading ? (
-            <div className="py-12 flex flex-col items-center justify-center gap-3 text-slate-400">
-              <Loader2 className="w-7 h-7 animate-spin text-[#00D296]" />
-              <p className="text-xs font-semibold">Preparando link seguro e QR Code...</p>
-            </div>
-          ) : (
-            <>
-              {erro && (
-                <div className="p-3 rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-400 text-xs flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4 shrink-0" />
-                  <span>{erro}</span>
-                </div>
-              )}
+        <button
+          type="button"
+          onClick={onClose}
+          autoFocus
+          aria-label="Fechar modal de compartilhamento"
+          className="p-2 rounded-lg border border-vetaro-border bg-vetaro-surface text-vetaro-muted hover:text-vetaro-ink transition-colors shrink-0"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
 
-              {/* Bloco 1: Link Público, QR Code e Status LGPD */}
-              <div
-                className={`rounded-2xl border p-4 space-y-3.5 ${
-                  darkMode ? 'bg-[#0F1C26] border-slate-800' : 'bg-slate-50 border-slate-200'
-                }`}
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-xs font-bold">
-                    {visualizacoes > 0 ? (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#00D296]/15 text-[#00D296]">
-                        <Eye className="w-3.5 h-3.5" />
-                        Visualizado {visualizacoes}x{ultimaVis ? ` · ${ultimaVis}` : ''}
-                      </span>
-                    ) : (
-                      <span
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full ${
-                          darkMode ? 'bg-slate-800 text-slate-400' : 'bg-slate-200/80 text-slate-600'
-                        }`}
-                      >
-                        <Eye className="w-3.5 h-3.5" />
-                        Aguardando visualização
-                      </span>
-                    )}
-                  </div>
+      {/* Body */}
+      <div className="p-6 space-y-5 max-h-[75vh] overflow-y-auto vetaro-scrollbar">
+        {loading ? (
+          <div className="py-12 flex flex-col items-center justify-center gap-3 text-vetaro-muted">
+            <Loader2 className="w-6 h-6 animate-spin text-vetaro-accent" />
+            <p className="text-xs font-medium">Preparando link privado e QR Code...</p>
+          </div>
+        ) : (
+          <>
+            {erro && (
+              <div className="p-3 rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300 text-xs flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{erro}</span>
+              </div>
+            )}
 
-                  <button
-                    type="button"
-                    disabled={togglingStatus || !dados}
-                    onClick={handleToggleLinkAtivo}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border transition disabled:opacity-50 ${
-                      linkAtivo
-                        ? darkMode
-                          ? 'border-[#00D296]/40 bg-[#00D296]/10 text-[#00D296] hover:bg-[#00D296]/20'
-                          : 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
-                        : darkMode
-                        ? 'border-rose-500/40 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20'
-                        : 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
-                    }`}
-                  >
-                    {linkAtivo ? <ShieldCheck className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-                    <span>{linkAtivo ? 'Link ativo' : 'Link desativado'}</span>
-                  </button>
-                </div>
-
-                <div className="flex items-center gap-3">
-                  {dados?.qrCodeDataUri ? (
-                    <div className="p-1.5 rounded-xl bg-white border border-slate-200 shrink-0">
-                      <img
-                        src={dados.qrCodeDataUri}
-                        alt="QR Code do laudo"
-                        className="w-16 h-16 block"
-                      />
-                    </div>
+            {/* Bloco 1: Link Público, QR Code e Status LGPD */}
+            <div className="rounded-lg border border-vetaro-border bg-vetaro-subtle p-4 space-y-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-xs">
+                  {visualizacoes > 0 ? (
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md font-mono text-[11px] tabular-nums bg-vetaro-accent-soft text-vetaro-accent">
+                      <Eye className="w-3.5 h-3.5" />
+                      Visualizado {visualizacoes}x{ultimaVis ? ` · ${ultimaVis}` : ''}
+                    </span>
                   ) : (
-                    <div
-                      className={`w-16 h-16 rounded-xl border flex items-center justify-center shrink-0 ${
-                        darkMode ? 'border-slate-700 bg-slate-800 text-slate-500' : 'border-slate-200 bg-white text-slate-400'
-                      }`}
-                    >
-                      <QrCode className="w-6 h-6" />
-                    </div>
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md font-mono text-[11px] bg-vetaro-surface border border-vetaro-border text-vetaro-muted">
+                      <Eye className="w-3.5 h-3.5" />
+                      Aguardando visualização
+                    </span>
                   )}
-
-                  <div className="flex-1 min-w-0 space-y-2">
-                    <input
-                      type="text"
-                      readOnly
-                      value={urlPublica}
-                      onFocus={(e) => e.target.select()}
-                      className={`w-full px-3 py-2 rounded-xl text-xs font-mono border outline-none ${
-                        darkMode
-                          ? 'bg-[#0A141D] border-slate-700 text-slate-200'
-                          : 'bg-white border-slate-300 text-slate-800'
-                      }`}
-                    />
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={handleCopiarLink}
-                        disabled={!urlPublica}
-                        className="flex-1 min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-extrabold bg-[#00D296] text-[#052925] hover:brightness-110 transition inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
-                      >
-                        {copiado ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                        <span>{copiado ? 'Link copiado!' : 'Copiar link'}</span>
-                      </button>
-                      {urlPublica && (
-                        <a
-                          href={urlPublica}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className={`min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-bold border inline-flex items-center gap-1.5 transition ${
-                            darkMode
-                              ? 'border-slate-700 bg-[#0A141D] text-slate-200 hover:border-[#00D296]'
-                              : 'border-slate-300 bg-white text-slate-700 hover:border-[#0D5C56]'
-                          }`}
-                        >
-                          <ExternalLink className="w-3.5 h-3.5" />
-                          <span>Abrir</span>
-                        </a>
-                      )}
-                    </div>
-                  </div>
                 </div>
 
-                <div className="pt-2 border-t border-slate-700/40 flex items-center justify-between gap-2">
-                  <span className="text-[11px] text-slate-400">
-                    Imprimir QR Code no rodapé dos próximos PDFs
-                  </span>
-                  <label className="inline-flex items-center gap-1.5 cursor-pointer text-[11px] font-bold">
-                    <input
-                      type="checkbox"
-                      checked={exibirQrRodape}
-                      disabled={salvandoQrRodape}
-                      onChange={async (e) => {
-                        const val = e.target.checked;
-                        setExibirQrRodape(val);
-                        setSalvandoQrRodape(true);
-                        try {
-                          await api.salvarPreferenciaQrCodeRodape(val);
-                          if (onToast) {
-                            onToast(val ? 'QR Code ativado no rodapé dos próximos PDFs.' : 'QR Code removido do rodapé dos próximos PDFs.');
-                          }
-                        } catch (_) {
-                          setExibirQrRodape(!val);
-                        } finally {
-                          setSalvandoQrRodape(false);
-                        }
-                      }}
-                      className="w-3.5 h-3.5 accent-[#00D296]"
-                    />
-                    <span>{exibirQrRodape ? 'Ativo' : 'Desativado'}</span>
-                  </label>
-                </div>
+                <button
+                  type="button"
+                  disabled={togglingStatus || !dados}
+                  onClick={handleToggleLinkAtivo}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md font-mono text-[11px] font-medium border transition-colors disabled:opacity-50 ${
+                    linkAtivo
+                      ? 'border-vetaro-accent/40 bg-vetaro-accent-soft text-vetaro-accent hover:border-vetaro-accent'
+                      : 'border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300 hover:bg-rose-500/20'
+                  }`}
+                >
+                  {linkAtivo ? (
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                  ) : (
+                    <EyeOff className="w-3.5 h-3.5" />
+                  )}
+                  <span>{linkAtivo ? 'Link ativo' : 'Link desativado'}</span>
+                </button>
               </div>
 
-              {/* Bloco 2: Resumo Empático para o Tutor (IA) */}
-              <div
-                className={`rounded-2xl border p-4 space-y-3 ${
-                  darkMode ? 'bg-[#0F1C26] border-slate-800' : 'bg-slate-50 border-slate-200'
-                }`}
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h4 className="text-xs font-extrabold flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-[#00D296]" />
-                      <span>Resumo em linguagem simples para o tutor</span>
-                    </h4>
-                    <p className="text-[11px] text-slate-400 mt-0.5">
-                      Opcional — aparece na página pública e acompanha a mensagem do WhatsApp.
-                    </p>
+              <div className="flex items-center gap-3">
+                {dados?.qrCodeDataUri ? (
+                  <div className="p-1.5 rounded-lg bg-white border border-vetaro-border shrink-0">
+                    <img
+                      src={dados.qrCodeDataUri}
+                      alt="QR Code do laudo"
+                      className="w-16 h-16 block"
+                    />
                   </div>
+                ) : (
+                  <div className="w-16 h-16 rounded-lg border border-vetaro-border bg-vetaro-surface text-vetaro-muted flex items-center justify-center shrink-0">
+                    <QrCode className="w-6 h-6" />
+                  </div>
+                )}
 
-                  <button
-                    type="button"
-                    disabled={gerandoResumo || !dados}
-                    onClick={() => handleGerarResumoIA(Boolean(resumoText.trim()))}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border inline-flex items-center gap-1.5 transition disabled:opacity-50 ${
-                      darkMode
-                        ? 'border-[#00D296]/40 bg-[#00D296]/10 text-[#00D296] hover:bg-[#00D296]/20'
-                        : 'border-teal-300 bg-teal-50 text-[#0D5C56] hover:bg-teal-100'
-                    }`}
-                  >
-                    {gerandoResumo ? (
-                      <>
-                        <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                        <span>Gerando...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Sparkles className="w-3.5 h-3.5" />
-                        <span>{resumoText.trim() ? 'Regerar com IA' : 'Gerar com IA'}</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-
-                <textarea
-                  rows={4}
-                  value={resumoText}
-                  onChange={(e) => setResumoText(e.target.value)}
-                  placeholder="Clique em 'Gerar com IA' para traduzir os achados técnicos para uma explicação acolhedora ao tutor, ou escreva sua própria mensagem..."
-                  className={`w-full rounded-xl p-3 text-xs sm:text-sm leading-relaxed border outline-none resize-y ${
-                    darkMode
-                      ? 'bg-[#0A141D] border-slate-700 text-slate-100 placeholder-slate-500 focus:border-[#00D296]'
-                      : 'bg-white border-slate-300 text-slate-800 placeholder-slate-400 focus:border-[#0D5C56]'
-                  }`}
-                />
-
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[11px] text-slate-400">
-                    Revise antes de enviar. Não substitui a avaliação do médico veterinário responsável.
-                  </span>
-                  {resumoModificado && (
+                <div className="flex-1 min-w-0 space-y-2">
+                  <input
+                    type="text"
+                    readOnly
+                    aria-label="Link privado do documento"
+                    value={urlPublica}
+                    onFocus={(e) => e.target.select()}
+                    className="w-full px-3 py-2 rounded-lg text-xs font-mono border border-vetaro-border bg-vetaro-bg text-vetaro-ink outline-none focus:border-vetaro-accent"
+                  />
+                  <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      disabled={salvandoResumo}
-                      onClick={handleSalvarResumo}
-                      className="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-[#0D5C56] text-white hover:brightness-110 transition inline-flex items-center gap-1.5 disabled:opacity-50"
+                      onClick={handleCopiarLink}
+                      disabled={!urlPublica}
+                      className="flex-1 py-2 px-3 rounded-lg text-xs font-semibold bg-vetaro-accent hover:bg-vetaro-accent-hover text-[var(--vetaro-accent-contrast)] transition-colors inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
                     >
-                      <Save className="w-3.5 h-3.5" />
-                      <span>{salvandoResumo ? 'Salvando...' : 'Salvar resumo'}</span>
+                      {copiado ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                      <span>{copiado ? 'Link copiado' : 'Copiar link'}</span>
                     </button>
-                  )}
+                    {urlPublica && (
+                      <a
+                        href={urlPublica}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="py-2 px-3 rounded-lg text-xs font-medium border border-vetaro-border bg-vetaro-surface hover:bg-vetaro-bg text-vetaro-ink inline-flex items-center gap-1.5 transition-colors"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>Abrir</span>
+                      </a>
+                    )}
+                  </div>
                 </div>
               </div>
 
-              {/* Bloco 3: Envio em 1 Clique no WhatsApp */}
-              <div
-                className={`rounded-2xl border p-4 space-y-3 ${
-                  darkMode ? 'bg-[#0F1C26] border-slate-800' : 'bg-slate-50 border-slate-200'
-                }`}
-              >
-                <div>
-                  <label className="block text-xs font-extrabold mb-1.5">
-                    WhatsApp do destinatário (opcional, com DDD)
-                  </label>
+              <div className="pt-2.5 border-t border-vetaro-border-subtle flex items-center justify-between gap-2">
+                <span className="text-xs text-vetaro-muted">
+                  Imprimir QR Code no rodapé dos próximos PDFs
+                </span>
+                <label className="inline-flex items-center gap-2 cursor-pointer text-xs font-medium text-vetaro-ink">
                   <input
-                    type="tel"
-                    value={telefoneDestino}
-                    onChange={(e) => setTelefoneDestino(e.target.value)}
-                    placeholder="Ex: (31) 99999-8888 — ou deixe em branco para escolher o contato no WhatsApp"
-                    className={`w-full px-3 py-2.5 rounded-xl text-xs sm:text-sm border outline-none ${
-                      darkMode
-                        ? 'bg-[#0A141D] border-slate-700 text-slate-100 placeholder-slate-500 focus:border-[#00D296]'
-                        : 'bg-white border-slate-300 text-slate-800 placeholder-slate-400 focus:border-[#0D5C56]'
-                    }`}
+                    type="checkbox"
+                    checked={exibirQrRodape}
+                    disabled={salvandoQrRodape}
+                    onChange={async (e) => {
+                      const val = e.target.checked;
+                      setExibirQrRodape(val);
+                      setSalvandoQrRodape(true);
+                      try {
+                        await api.salvarPreferenciaQrCodeRodape(val);
+                        if (onToast) {
+                          onToast(
+                            val
+                              ? 'QR Code ativado no rodapé dos próximos PDFs.'
+                              : 'QR Code removido do rodapé dos próximos PDFs.'
+                          );
+                        }
+                      } catch (_) {
+                        setExibirQrRodape(!val);
+                      } finally {
+                        setSalvandoQrRodape(false);
+                      }
+                    }}
+                    className="w-4 h-4 rounded"
                   />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <button
-                    type="button"
-                    disabled={!urlPublica || !linkAtivo}
-                    onClick={() => abrirWhatsApp('tutor')}
-                    className="min-h-[44px] px-4 py-2.5 rounded-xl text-xs font-extrabold bg-[#00D296] text-[#052925] hover:brightness-110 transition inline-flex items-center justify-center gap-2 disabled:opacity-45"
-                  >
-                    <MessageCircle className="w-4 h-4" />
-                    <span>Enviar para o Tutor</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={!urlPublica || !linkAtivo}
-                    onClick={() => abrirWhatsApp('clinica')}
-                    className={`min-h-[44px] px-4 py-2.5 rounded-xl text-xs font-extrabold border transition inline-flex items-center justify-center gap-2 disabled:opacity-45 ${
-                      darkMode
-                        ? 'border-slate-700 bg-[#0A141D] text-slate-100 hover:border-[#00D296]'
-                        : 'border-slate-300 bg-white text-[#0A141D] hover:border-[#0D5C56]'
-                    }`}
-                  >
-                    <Building2 className="w-4 h-4 text-[#00D296]" />
-                    <span>
-                      {dados?.clinicaParceira?.nome
-                        ? `Enviar p/ ${dados.clinicaParceira.nome.slice(0, 18)}`
-                        : 'Enviar para Clínica'}
-                    </span>
-                  </button>
-                </div>
+                  <span>{exibirQrRodape ? 'Ativo' : 'Desativado'}</span>
+                </label>
               </div>
-            </>
-          )}
-        </div>
+            </div>
+
+            {/* Bloco 2: Resumo em linguagem simples para o tutor */}
+            <div className="rounded-lg border border-vetaro-border bg-vetaro-subtle p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-semibold text-vetaro-ink flex items-center gap-1.5">
+                    <FileText className="w-3.5 h-3.5 text-vetaro-accent" />
+                    <span>Resumo para o tutor</span>
+                  </h2>
+                  <p className="text-xs text-vetaro-muted mt-0.5">
+                    Opcional — acompanha a mensagem do WhatsApp e a página do laudo.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={gerandoResumo || !dados}
+                  onClick={() => handleGerarResumoIA(Boolean(resumoText.trim()))}
+                  className="px-3 py-1.5 rounded-lg text-xs font-medium border border-vetaro-accent/40 bg-vetaro-accent-soft text-vetaro-accent hover:border-vetaro-accent inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${gerandoResumo ? 'animate-spin' : ''}`} />
+                  <span>
+                    {gerandoResumo
+                      ? 'Gerando...'
+                      : resumoText.trim()
+                      ? 'Regerar resumo'
+                      : 'Gerar resumo'}
+                  </span>
+                </button>
+              </div>
+
+              <textarea
+                rows={4}
+                value={resumoText}
+                onChange={(e) => setResumoText(e.target.value)}
+                placeholder="Clique em 'Gerar resumo' para traduzir os achados técnicos em linguagem acolhedora ao tutor, ou escreva sua própria mensagem..."
+                className="w-full rounded-lg p-3 text-xs sm:text-sm leading-relaxed border border-vetaro-border bg-vetaro-bg text-vetaro-ink placeholder:text-vetaro-muted/70 outline-none focus:border-vetaro-accent resize-y"
+              />
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] text-vetaro-muted">
+                  Revise antes de enviar. Não substitui a avaliação clínica do médico veterinário.
+                </span>
+                {resumoModificado && (
+                  <button
+                    type="button"
+                    disabled={salvandoResumo}
+                    onClick={handleSalvarResumo}
+                    className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-vetaro-accent hover:bg-vetaro-accent-hover text-[var(--vetaro-accent-contrast)] transition-colors inline-flex items-center gap-1.5 disabled:opacity-50"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    <span>{salvandoResumo ? 'Salvando...' : 'Salvar resumo'}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Bloco 3: Envio em 1 clique no WhatsApp */}
+            <div className="rounded-lg border border-vetaro-border bg-vetaro-subtle p-4 space-y-3">
+              <div>
+                <label
+                  htmlFor="share-whatsapp-phone"
+                  className="block text-xs font-medium text-vetaro-muted mb-1.5"
+                >
+                  WhatsApp do destinatário (opcional, com DDD)
+                </label>
+                <input
+                  id="share-whatsapp-phone"
+                  type="tel"
+                  value={telefoneDestino}
+                  onChange={(e) => setTelefoneDestino(e.target.value)}
+                  placeholder="Ex: (31) 99999-8888 — ou deixe em branco para escolher no WhatsApp"
+                  className="w-full px-3 py-2 rounded-lg text-xs sm:text-sm font-mono border border-vetaro-border bg-vetaro-bg text-vetaro-ink placeholder:text-vetaro-muted/70 outline-none focus:border-vetaro-accent"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  disabled={!urlPublica || !linkAtivo}
+                  onClick={() => abrirWhatsApp('tutor')}
+                  className="py-2.5 px-4 rounded-lg text-xs sm:text-sm font-semibold bg-vetaro-accent hover:bg-vetaro-accent-hover text-[var(--vetaro-accent-contrast)] transition-colors inline-flex items-center justify-center gap-2 disabled:opacity-45"
+                >
+                  <MessageCircle className="w-4 h-4" />
+                  <span>Enviar para o Tutor</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={!urlPublica || !linkAtivo}
+                  onClick={() => abrirWhatsApp('clinica')}
+                  className="py-2.5 px-4 rounded-lg text-xs sm:text-sm font-medium border border-vetaro-border bg-vetaro-surface hover:bg-vetaro-bg text-vetaro-ink transition-colors inline-flex items-center justify-center gap-2 disabled:opacity-45"
+                >
+                  <Building2 className="w-4 h-4 text-vetaro-accent" />
+                  <span className="truncate">
+                    {dados?.clinicaParceira?.nome
+                      ? `Enviar p/ ${dados.clinicaParceira.nome.slice(0, 18)}`
+                      : 'Enviar para Clínica'}
+                  </span>
+                </button>
+              </div>
+            </div>
+          </>
+        )}
       </div>
-    </div>
+    </dialog>
   );
 }

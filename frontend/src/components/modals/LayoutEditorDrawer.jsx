@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Palette, Eye, RotateCcw, Check, FileUp, Sparkles } from 'lucide-react';
+import { Palette, Eye, RotateCcw, Check, FileUp } from 'lucide-react';
 import { api } from '../../services/api';
 
 const DEFAULT_LAYOUT = {
@@ -125,28 +125,22 @@ export default function LayoutEditorDrawer({
   };
 
   return (
-    <div
-      className={`relative z-10 mb-5 p-4 rounded-xl border space-y-4 ${
-        darkMode
-          ? 'bg-[#0A141D]/90 border-[#00D296]/40 text-slate-200'
-          : 'bg-[#F0FBF7] border-[#00D296]/40 text-[#0A141D]'
-      }`}
-    >
+    <div className="relative z-10 mb-5 p-4 rounded-xl border border-vetaro-accent/35 bg-vetaro-subtle text-vetaro-ink space-y-4">
       {/* Linha Rápida + Clonagem de 1 a 10 PDFs */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3 text-xs">
-          <span className="font-extrabold text-[#00D296] flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2.5 text-xs">
+          <span className="font-semibold text-vetaro-accent flex items-center gap-1.5">
             <Palette className="w-4 h-4" /> Modo atual:
           </span>
           <span
-            className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold ${
+            className={`px-2.5 py-0.5 rounded-md text-[11px] font-medium font-mono tabular-nums ${
               serverLayout.modo_template === 'clonado_pdf'
-                ? 'bg-[#00D296] text-[#062E2B]'
-                : 'bg-slate-700 text-slate-200'
+                ? 'bg-vetaro-accent-soft text-vetaro-accent border border-vetaro-accent/25'
+                : 'bg-vetaro-surface text-vetaro-muted border border-vetaro-border'
             }`}
           >
             {serverLayout.modo_template === 'clonado_pdf'
-              ? `Padrão Clonado do Veterinário (${serverLayout.pdfs_referencia_qtd || 1} PDF)`
+              ? `Padrão Clonado (${serverLayout.pdfs_referencia_qtd || 1} PDF)`
               : 'Padrão Vetaro'}
           </span>
 
@@ -166,11 +160,11 @@ export default function LayoutEditorDrawer({
             type="button"
             disabled={cloningPdfs}
             onClick={() => pdfInputRef.current && pdfInputRef.current.click()}
-            className="px-3 py-1 rounded-lg text-xs font-extrabold bg-[#00D296] text-[#062E2B] flex items-center gap-1.5 shadow-sm hover:opacity-90 transition"
+            className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-vetaro-accent text-white dark:text-[#05241D] flex items-center gap-1.5 hover:bg-vetaro-accent-hover transition disabled:opacity-50"
           >
             <FileUp className="w-3.5 h-3.5" />
             <span>
-              {cloningPdfs ? 'Extraindo Padrão (300 DPI)...' : 'Subir até 10 PDFs (Clonar Meu Padrão)'}
+              {cloningPdfs ? 'Extraindo Padrão (300 DPI)...' : 'Subir até 10 PDFs (Clonar Padrão)'}
             </span>
           </button>
         </div>
@@ -179,11 +173,7 @@ export default function LayoutEditorDrawer({
           <button
             type="button"
             onClick={() => setAdvancedOpen(!advancedOpen)}
-            className={`px-3 py-1 rounded-lg text-xs font-bold border transition ${
-              darkMode
-                ? 'border-slate-700 bg-[#12222F] text-slate-200 hover:border-[#00D296]'
-                : 'border-slate-300 bg-white text-[#0A141D] hover:border-[#0D5C56]'
-            }`}
+            className="px-3 py-1.5 rounded-lg text-xs font-medium border border-vetaro-border bg-vetaro-surface text-vetaro-ink hover:border-vetaro-accent transition"
           >
             {advancedOpen ? 'Ocultar Tipografia A4' : 'Tipografia & Preview A4'}
           </button>
@@ -193,34 +183,26 @@ export default function LayoutEditorDrawer({
               onClose();
               onToast('Preferências do Editor de Layout aplicadas!');
             }}
-            className="px-3 py-1 rounded-lg text-xs font-extrabold bg-[#00D296] text-[#062E2B]"
+            className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-vetaro-accent text-white dark:text-[#05241D] hover:bg-vetaro-accent-hover transition"
           >
             Fechar
           </button>
         </div>
       </div>
 
-      {/* Painel Completo de Tipografia + Preview A4 (Conectado a /api/layout-config) */}
+      {/* Painel Completo de Tipografia + Preview A4 */}
       {advancedOpen && (
-        <div
-          className={`pt-4 border-t grid grid-cols-1 lg:grid-cols-12 gap-5 ${
-            darkMode ? 'border-slate-800' : 'border-teal-500/20'
-          }`}
-        >
+        <div className="pt-4 border-t border-vetaro-border grid grid-cols-1 lg:grid-cols-12 gap-5">
           <div className="lg:col-span-6 space-y-3 text-xs">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div>
-                <label className="block font-bold mb-1 opacity-80">Fonte Oficial</label>
+                <label className="block font-medium mb-1 text-vetaro-muted">Fonte Oficial</label>
                 <select
                   value={serverLayout.font_family}
                   onChange={(e) =>
                     setServerLayout({ ...serverLayout, font_family: e.target.value })
                   }
-                  className={`w-full px-2.5 py-1.5 rounded-lg border font-semibold ${
-                    darkMode
-                      ? 'bg-[#12222F] border-slate-700 text-white'
-                      : 'bg-white border-slate-300 text-[#0A141D]'
-                  }`}
+                  className="w-full px-2.5 py-1.5 rounded-lg border border-vetaro-border bg-vetaro-surface text-vetaro-ink font-medium focus:outline-none focus:border-vetaro-accent"
                 >
                   <option value="Calibri, sans-serif">Calibri (Padrão)</option>
                   <option value="'Microsoft New Tai Lue', 'Segoe UI', Carlito, Calibri, sans-serif">
@@ -231,17 +213,13 @@ export default function LayoutEditorDrawer({
                 </select>
               </div>
               <div>
-                <label className="block font-bold mb-1 opacity-80">Corpo (pt)</label>
+                <label className="block font-medium mb-1 text-vetaro-muted">Corpo (pt)</label>
                 <select
                   value={serverLayout.font_size_body}
                   onChange={(e) =>
                     setServerLayout({ ...serverLayout, font_size_body: e.target.value })
                   }
-                  className={`w-full px-2.5 py-1.5 rounded-lg border font-semibold ${
-                    darkMode
-                      ? 'bg-[#12222F] border-slate-700 text-white'
-                      : 'bg-white border-slate-300 text-[#0A141D]'
-                  }`}
+                  className="w-full px-2.5 py-1.5 rounded-lg border border-vetaro-border bg-vetaro-surface text-vetaro-ink font-mono text-xs focus:outline-none focus:border-vetaro-accent"
                 >
                   <option value="9pt">9pt</option>
                   <option value="9.5pt">9.5pt</option>
@@ -257,17 +235,13 @@ export default function LayoutEditorDrawer({
                 </select>
               </div>
               <div>
-                <label className="block font-bold mb-1 opacity-80">Título (pt)</label>
+                <label className="block font-medium mb-1 text-vetaro-muted">Título (pt)</label>
                 <select
                   value={serverLayout.font_size_titulo}
                   onChange={(e) =>
                     setServerLayout({ ...serverLayout, font_size_titulo: e.target.value })
                   }
-                  className={`w-full px-2.5 py-1.5 rounded-lg border font-semibold ${
-                    darkMode
-                      ? 'bg-[#12222F] border-slate-700 text-white'
-                      : 'bg-white border-slate-300 text-[#0A141D]'
-                  }`}
+                  className="w-full px-2.5 py-1.5 rounded-lg border border-vetaro-border bg-vetaro-surface text-vetaro-ink font-mono text-xs focus:outline-none focus:border-vetaro-accent"
                 >
                   <option value="10.5pt">10.5pt</option>
                   <option value="11pt">11pt</option>
@@ -291,18 +265,14 @@ export default function LayoutEditorDrawer({
                 { key: 'margin_right', label: 'Margem Dir.' }
               ].map((m) => (
                 <div key={m.key}>
-                  <label className="block font-bold mb-1 opacity-80">{m.label}</label>
+                  <label className="block font-medium mb-1 text-vetaro-muted">{m.label}</label>
                   <input
                     type="text"
                     value={serverLayout[m.key]}
                     onChange={(e) =>
                       setServerLayout({ ...serverLayout, [m.key]: e.target.value })
                     }
-                    className={`w-full px-2.5 py-1.5 rounded-lg border font-semibold ${
-                      darkMode
-                        ? 'bg-[#12222F] border-slate-700 text-white'
-                        : 'bg-white border-slate-300 text-[#0A141D]'
-                    }`}
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-vetaro-border bg-vetaro-surface text-vetaro-ink font-mono text-xs focus:outline-none focus:border-vetaro-accent"
                   />
                 </div>
               ))}
@@ -310,17 +280,13 @@ export default function LayoutEditorDrawer({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
-                <label className="block font-bold mb-1 opacity-80">Espaço entre Categorias (Órgãos)</label>
+                <label className="block font-medium mb-1 text-vetaro-muted">Espaço entre Categorias (Órgãos)</label>
                 <select
                   value={serverLayout.paragraph_spacing}
                   onChange={(e) =>
                     setServerLayout({ ...serverLayout, paragraph_spacing: e.target.value })
                   }
-                  className={`w-full px-2.5 py-1.5 rounded-lg border font-semibold ${
-                    darkMode
-                      ? 'bg-[#12222F] border-slate-700 text-white'
-                      : 'bg-white border-slate-300 text-[#0A141D]'
-                  }`}
+                  className="w-full px-2.5 py-1.5 rounded-lg border border-vetaro-border bg-vetaro-surface text-vetaro-ink font-mono text-xs focus:outline-none focus:border-vetaro-accent"
                 >
                   {['4pt', '6pt', '8pt', '10pt', '12pt', '14pt', '16pt', '18pt', '20pt'].map((sp) => (
                     <option key={sp} value={sp}>{sp}</option>
@@ -331,17 +297,13 @@ export default function LayoutEditorDrawer({
                 </select>
               </div>
               <div>
-                <label className="block font-bold mb-1 opacity-80">Entrelinha</label>
+                <label className="block font-medium mb-1 text-vetaro-muted">Entrelinha</label>
                 <select
                   value={serverLayout.line_height}
                   onChange={(e) =>
                     setServerLayout({ ...serverLayout, line_height: e.target.value })
                   }
-                  className={`w-full px-2.5 py-1.5 rounded-lg border font-semibold ${
-                    darkMode
-                      ? 'bg-[#12222F] border-slate-700 text-white'
-                      : 'bg-white border-slate-300 text-[#0A141D]'
-                  }`}
+                  className="w-full px-2.5 py-1.5 rounded-lg border border-vetaro-border bg-vetaro-surface text-vetaro-ink font-mono text-xs focus:outline-none focus:border-vetaro-accent"
                 >
                   {['1.15', '1.2', '1.25', '1.3', '1.35', '1.4', '1.5', '1.6'].map((lh) => (
                     <option key={lh} value={lh}>{lh}</option>
@@ -354,7 +316,7 @@ export default function LayoutEditorDrawer({
               <button
                 type="button"
                 onClick={handleResetServerLayout}
-                className="text-xs font-bold text-slate-400 hover:text-[#00D296] flex items-center gap-1"
+                className="text-xs font-medium text-vetaro-muted hover:text-vetaro-accent flex items-center gap-1 transition"
               >
                 <RotateCcw className="w-3.5 h-3.5" /> Restaurar Padrão Vetaro
               </button>
@@ -362,7 +324,7 @@ export default function LayoutEditorDrawer({
                 type="button"
                 disabled={saving}
                 onClick={handleSaveServerLayout}
-                className="px-4 py-1.5 rounded-lg text-xs font-extrabold bg-[#00D296] text-[#062E2B] flex items-center gap-1.5"
+                className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-vetaro-accent text-white dark:text-[#05241D] hover:bg-vetaro-accent-hover flex items-center gap-1.5 transition disabled:opacity-50"
               >
                 <Check className="w-3.5 h-3.5" />
                 <span>{saving ? 'Salvando...' : 'Salvar Tipografia no Servidor'}</span>
@@ -373,19 +335,19 @@ export default function LayoutEditorDrawer({
           {/* Simulação A4 em Tempo Real */}
           <div className="lg:col-span-6">
             <div className="flex items-center justify-between mb-1.5 text-[11px]">
-              <span className="font-bold flex items-center gap-1 text-[#00D296]">
+              <span className="font-medium flex items-center gap-1 text-vetaro-accent">
                 <Eye className="w-3.5 h-3.5" /> Preview A4 em Tempo Real (Pág. 1)
               </span>
-              <span className="opacity-70">{serverLayout.font_family.split(',')[0]}</span>
+              <span className="text-vetaro-muted font-mono">{serverLayout.font_family.split(',')[0]}</span>
             </div>
             <div
               style={{ fontFamily: serverLayout.font_family }}
-              className="bg-white text-slate-800 rounded-xl p-4 shadow-md border border-slate-300 text-[10px] space-y-2"
+              className="bg-white text-slate-800 rounded-xl p-4 shadow-sm border border-vetaro-border text-[10px] space-y-2"
             >
               <div className="flex items-center justify-between border-b border-slate-300 pb-2">
                 <span
                   style={{ color: serverLayout.cor_primaria }}
-                  className="font-black text-sm tracking-tight"
+                  className="font-bold text-sm tracking-tight"
                 >
                   {serverLayout.modo_template === 'clonado_pdf'
                     ? 'Template Clonado do Veterinário (Ativo)' : userProfile.clinicName || 'Vetaro'}

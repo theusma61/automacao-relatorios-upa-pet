@@ -6,7 +6,6 @@ const STORAGE_KEY = 'vetaro_ultima_clinica_parceira';
 
 export default function VolanteSelectorBar({
   tipo = 'ultrassom',
-  darkMode = true,
   value = { clinicaParceiraId: '', valorExame: '', quemPagou: 'CLINICA' },
   onChange,
   embedded = false,
@@ -90,23 +89,20 @@ export default function VolanteSelectorBar({
 
   return (
     <div
-      className={`relative z-10 transition ${
+      className={
         embedded
-          ? 'pt-2.5 border-t ' + (darkMode ? 'border-slate-800 text-slate-200' : 'border-slate-200/80 text-slate-800')
-          : 'mt-4 rounded-xl border p-3 sm:p-3.5 ' +
-            (darkMode
-              ? 'bg-[#0A141D]/80 border-slate-800 text-slate-200'
-              : 'bg-slate-50 border-slate-200 text-slate-800')
-      }`}
+          ? 'pt-3 border-t border-vetaro-border-subtle text-vetaro-ink'
+          : 'mt-4 rounded-xl border border-vetaro-border bg-vetaro-subtle p-3.5 text-vetaro-ink'
+      }
     >
       {!embedded && (
         <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-          <span className="text-[11px] font-extrabold uppercase tracking-wide text-[#00D296] inline-flex items-center gap-1.5">
+          <span className="font-mono text-[11px] uppercase tracking-wider text-vetaro-accent font-medium inline-flex items-center gap-1.5">
             <Building2 className="w-3.5 h-3.5" />
-            Modo Volante (Opcional)
+            Modo Volante (opcional)
           </span>
           {clinicaAtual?.usarIdentidadePropria && (
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#00D296]/15 text-[#00D296]">
+            <span className="font-mono text-[10px] px-2 py-0.5 rounded-md bg-vetaro-accent-soft text-vetaro-accent">
               Logo da clínica ativa no PDF
             </span>
           )}
@@ -115,7 +111,7 @@ export default function VolanteSelectorBar({
 
       {embedded && clinicaAtual?.usarIdentidadePropria && (
         <div className="flex justify-end mb-2">
-          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#00D296]/15 text-[#0D5C56] dark:text-[#00D296]">
+          <span className="font-mono text-[10px] px-2 py-0.5 rounded-md bg-vetaro-accent-soft text-vetaro-accent">
             Logo da clínica ativa no PDF
           </span>
         </div>
@@ -124,13 +120,10 @@ export default function VolanteSelectorBar({
       <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
         <div className="sm:col-span-5">
           <select
+            aria-label="Selecionar clínica parceira"
             value={value?.clinicaParceiraId || ''}
             onChange={(e) => handleSelectClinica(e.target.value)}
-            className={`w-full px-3 py-2 rounded-xl text-xs font-semibold border outline-none ${
-              darkMode
-                ? 'bg-[#0F1C26] border-slate-700 text-slate-100 focus:border-[#00D296]'
-                : 'bg-white border-slate-300 text-slate-900 focus:border-[#0D5C56]'
-            }`}
+            className="w-full px-3 py-2 rounded-lg text-xs font-medium border border-vetaro-border bg-vetaro-surface text-vetaro-ink outline-none focus:border-vetaro-accent transition-colors"
           >
             <option value="">Atendimento particular / Sem clínica</option>
             {clinicas.map((c) => (
@@ -142,56 +135,47 @@ export default function VolanteSelectorBar({
         </div>
 
         <div className="sm:col-span-3 relative">
-          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400">
+          <span className="absolute left-3 top-1/2 -translate-y-1/2 font-mono text-[11px] text-vetaro-muted">
             R$
           </span>
           <input
             type="text"
             inputMode="decimal"
+            aria-label="Valor do exame"
             value={value?.valorExame || ''}
             onChange={(e) =>
               onChange && onChange({ ...value, valorExame: e.target.value })
             }
             placeholder="Valor"
-            className={`w-full pl-8 pr-3 py-2 rounded-xl text-xs font-bold border outline-none ${
-              darkMode
-                ? 'bg-[#0F1C26] border-slate-700 text-slate-100 placeholder-slate-500 focus:border-[#00D296]'
-                : 'bg-white border-slate-300 text-slate-900 placeholder-slate-400 focus:border-[#0D5C56]'
-            }`}
+            className="w-full pl-8 pr-3 py-2 rounded-lg font-mono text-xs tabular-nums font-medium border border-vetaro-border bg-vetaro-surface text-vetaro-ink placeholder:text-vetaro-muted/70 outline-none focus:border-vetaro-accent transition-colors"
           />
         </div>
 
         <div
-          className={`sm:col-span-4 flex rounded-xl overflow-hidden border ${
-            darkMode ? 'border-slate-700/60' : 'border-slate-200'
-          }`}
+          role="group"
+          aria-label="Responsável pelo pagamento"
+          className="sm:col-span-4 flex p-0.5 rounded-lg border border-vetaro-border bg-vetaro-surface"
         >
           <button
             type="button"
+            aria-pressed={(value?.quemPagou || 'CLINICA') === 'CLINICA'}
             onClick={() => onChange && onChange({ ...value, quemPagou: 'CLINICA' })}
-            className={`flex-1 py-2 px-2 text-[11px] font-extrabold transition ${
+            className={`flex-1 py-1.5 px-2 rounded-md text-xs font-medium transition-colors ${
               (value?.quemPagou || 'CLINICA') === 'CLINICA'
-                ? darkMode
-                  ? 'bg-[#00D296] text-[#052925]'
-                  : 'bg-[#0D5C56] text-white'
-                : darkMode
-                ? 'bg-[#0F1C26] text-slate-400 hover:text-white'
-                : 'bg-white text-slate-600'
+                ? 'bg-vetaro-accent text-[var(--vetaro-accent-contrast)] font-semibold'
+                : 'text-vetaro-muted hover:text-vetaro-ink'
             }`}
           >
             Clínica paga
           </button>
           <button
             type="button"
+            aria-pressed={value?.quemPagou === 'TUTOR'}
             onClick={() => onChange && onChange({ ...value, quemPagou: 'TUTOR' })}
-            className={`flex-1 py-2 px-2 text-[11px] font-extrabold transition ${
+            className={`flex-1 py-1.5 px-2 rounded-md text-xs font-medium transition-colors ${
               value?.quemPagou === 'TUTOR'
-                ? darkMode
-                  ? 'bg-[#00D296] text-[#052925]'
-                  : 'bg-[#0D5C56] text-white'
-                : darkMode
-                ? 'bg-[#0F1C26] text-slate-400 hover:text-white'
-                : 'bg-white text-slate-600'
+                ? 'bg-vetaro-accent text-[var(--vetaro-accent-contrast)] font-semibold'
+                : 'text-vetaro-muted hover:text-vetaro-ink'
             }`}
           >
             Tutor pagou
@@ -200,8 +184,8 @@ export default function VolanteSelectorBar({
       </div>
 
       {repasseEstimado && (
-        <p className="mt-2 text-[11px] text-amber-500 dark:text-amber-400 font-semibold flex items-center gap-1.5">
-          <Wallet className="w-3.5 h-3.5" />
+        <p className="mt-2 font-mono text-[11px] tabular-nums text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
+          <Wallet className="w-3.5 h-3.5 shrink-0" />
           <span>
             Repasse automático para {clinicaAtual?.nome}: R$ {repasseEstimado} ({repassePct}%)
           </span>

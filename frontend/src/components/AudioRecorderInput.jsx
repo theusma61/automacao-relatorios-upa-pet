@@ -414,18 +414,12 @@ export default function AudioRecorderInput({
   return (
     <div
       data-tour="audio-card"
-      className={`relative z-10 mt-4 rounded-2xl border p-3.5 sm:p-4 transition-all ${
+      className={`relative z-10 mt-4 rounded-xl border p-3.5 sm:p-4 transition-all ${
         isRecording
-          ? darkMode
-            ? 'bg-[#121D27] border-rose-500/45 shadow-lg shadow-rose-950/20'
-            : 'bg-rose-50/60 border-rose-300 shadow-sm'
+          ? 'bg-rose-500/[0.06] border-rose-500/40'
           : hasAudio
-          ? darkMode
-            ? 'bg-[#0C1B25] border-[#00D296]/40 shadow-sm'
-            : 'bg-emerald-50/50 border-[#0D5C56]/30 shadow-sm'
-          : darkMode
-          ? 'bg-[#0B1620]/95 border-[#1E3545] hover:border-[#2C4B61]'
-          : 'bg-[#F5F9FA] border-slate-200 hover:border-slate-300'
+          ? 'bg-vetaro-accent-soft/60 border-vetaro-accent/35'
+          : 'bg-vetaro-subtle border-vetaro-border hover:border-vetaro-muted/50'
       }`}
     >
       <input
@@ -436,16 +430,14 @@ export default function AudioRecorderInput({
         className="hidden"
       />
 
-      {/* Layout principal alinhado ao design compacto (ícone + texto/links à esquerda | ações à direita) */}
+      {/* Layout principal compacto (ícone + texto/links à esquerda | ações à direita) */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3.5 min-w-0 flex-1">
           <div
-            className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 mt-0.5 ${
+            className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
               isRecording
-                ? 'bg-rose-500/15 text-rose-400 animate-pulse'
-                : darkMode
-                ? 'bg-[#00D296]/12 text-[#00D296]'
-                : 'bg-[#0D5C56]/10 text-[#0D5C56]'
+                ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
+                : 'bg-vetaro-accent-soft text-vetaro-accent'
             }`}
           >
             <Mic className="w-5 h-5" />
@@ -453,47 +445,27 @@ export default function AudioRecorderInput({
 
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span
-                className={`text-sm sm:text-[15px] font-extrabold tracking-tight ${
-                  darkMode ? 'text-white' : 'text-[#0A141D]'
-                }`}
-              >
+              <span className="text-sm font-semibold tracking-tight text-vetaro-ink">
                 Áudio clínico auxiliar
               </span>
-              <span
-                className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
-                  darkMode
-                    ? 'bg-[#00D296]/15 text-[#00D296] border border-[#00D296]/30'
-                    : 'bg-[#0D5C56]/10 text-[#0D5C56] border border-[#0D5C56]/25'
-                }`}
-              >
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-vetaro-accent-soft text-vetaro-accent border border-vetaro-accent/25">
                 Laudo mais preciso
               </span>
-              <kbd
-                className={`hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border ${
-                  darkMode
-                    ? 'bg-[#132230] border-[#223648] text-slate-300'
-                    : 'bg-white border-slate-200 text-slate-500'
-                }`}
-              >
+              <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded-md font-mono text-[10px] font-medium border border-vetaro-border bg-vetaro-surface text-vetaro-muted">
                 Alt + R
               </kbd>
             </div>
 
-            <p
-              className={`text-xs sm:text-[13px] mt-1 leading-relaxed ${
-                darkMode ? 'text-slate-300/85' : 'text-[#52657A]'
-              }`}
-            >
+            <p className="text-xs sm:text-[13px] mt-1 leading-relaxed text-vetaro-muted">
               Não precisa ditar o laudo inteiro: fale em ~30s a{' '}
-              <strong className={darkMode ? 'text-white' : 'text-[#0A141D]'}>
+              <strong className="font-semibold text-vetaro-ink">
                 suspeita clínica, achados sutis
               </strong>{' '}
               ou{' '}
-              <strong className={darkMode ? 'text-white' : 'text-[#0A141D]'}>
+              <strong className="font-semibold text-vetaro-ink">
                 órgãos sem foto
               </strong>{' '}
-              — a IA cruza sua fala com as imagens acima.
+              — a análise cruza sua fala com as imagens acima.
             </p>
 
             {/* Links discretos de ajuda e tour */}
@@ -502,11 +474,7 @@ export default function AudioRecorderInput({
                 type="button"
                 data-tour="audio-examples"
                 onClick={() => setExamplesOpen((v) => !v)}
-                className={`inline-flex items-center gap-1.5 text-xs font-bold transition ${
-                  darkMode
-                    ? 'text-[#00D296] hover:text-[#33E0AD]'
-                    : 'text-[#0D5C56] hover:text-[#09443F]'
-                }`}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-vetaro-accent hover:underline transition"
               >
                 <HelpCircle className="w-3.5 h-3.5 shrink-0" />
                 <span>O que falar no áudio? (exemplos)</span>
@@ -517,11 +485,7 @@ export default function AudioRecorderInput({
                   type="button"
                   onClick={onStartTour}
                   title="Ver passo a passo de como usar o áudio clínico"
-                  className={`inline-flex items-center gap-1.5 text-xs font-semibold transition ${
-                    darkMode
-                      ? 'text-slate-400 hover:text-slate-200'
-                      : 'text-[#637692] hover:text-[#0A141D]'
-                  }`}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-vetaro-muted hover:text-vetaro-ink transition"
                 >
                   <Compass className="w-3.5 h-3.5 shrink-0" />
                   <span>Ver passo a passo</span>
@@ -531,19 +495,17 @@ export default function AudioRecorderInput({
           </div>
         </div>
 
-        {/* ESTADO 1: IDLE (botões à direita, centralizados verticalmente no desktop) */}
+        {/* ESTADO 1: IDLE */}
         {!isRecording && !hasAudio && (
-          <div className="flex items-center gap-2.5 shrink-0 sm:self-center">
+          <div className="flex items-center gap-2 shrink-0 sm:self-center">
             <button
               type="button"
               disabled={disabled}
               onClick={startRecording}
-              className={`inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-[13px] font-extrabold transition shadow-sm ${
+              className={`inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-[13px] font-semibold transition ${
                 disabled
-                  ? 'opacity-50 cursor-not-allowed bg-slate-700 text-slate-400'
-                  : darkMode
-                  ? 'bg-[#00D296] text-[#052925] hover:brightness-110'
-                  : 'bg-[#0D5C56] text-white hover:brightness-110'
+                  ? 'opacity-50 cursor-not-allowed bg-vetaro-border text-vetaro-muted'
+                  : 'bg-vetaro-accent text-white dark:text-[#05241D] hover:bg-vetaro-accent-hover'
               }`}
             >
               <Mic className="w-4 h-4" />
@@ -555,12 +517,10 @@ export default function AudioRecorderInput({
               disabled={disabled}
               onClick={() => fileInputRef.current?.click()}
               title="Anexar arquivo de áudio (MP3, M4A, MP4, WAV, OGG, OPUS ou WEBM • até 15 MB)"
-              className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-[13px] font-bold border border-dashed transition ${
+              className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-[13px] font-medium border border-dashed transition ${
                 disabled
-                  ? 'opacity-50 cursor-not-allowed border-slate-700 text-slate-500'
-                  : darkMode
-                  ? 'border-[#00D296]/45 text-[#00D296] bg-[#00D296]/[0.03] hover:bg-[#00D296]/10 hover:border-[#00D296]/70'
-                  : 'border-[#0D5C56]/45 text-[#0D5C56] bg-white hover:bg-[#0D5C56]/5 hover:border-[#0D5C56]/70'
+                  ? 'opacity-50 cursor-not-allowed border-vetaro-border text-vetaro-muted'
+                  : 'border-vetaro-accent/45 text-vetaro-accent bg-vetaro-surface hover:bg-vetaro-accent-soft hover:border-vetaro-accent'
               }`}
             >
               <Paperclip className="w-4 h-4" />
@@ -572,34 +532,22 @@ export default function AudioRecorderInput({
 
       {/* Gaveta colapsável: "O que falar no áudio?" */}
       {examplesOpen && (
-        <div
-          className={`mt-3.5 pt-3 border-t space-y-2 ${
-            darkMode ? 'border-[#1E3545]' : 'border-slate-200'
-          }`}
-        >
+        <div className="mt-3.5 pt-3 border-t border-vetaro-border-subtle space-y-2">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             {EXEMPLOS_CLINICOS.map((ex) => (
               <div
                 key={ex.titulo}
-                className={`rounded-xl p-2.5 border text-[11px] leading-relaxed ${
-                  darkMode
-                    ? 'bg-[#0F1C26] border-[#1E3545] text-slate-300'
-                    : 'bg-white border-slate-200 text-[#52657A]'
-                }`}
+                className="rounded-lg p-2.5 border border-vetaro-border bg-vetaro-surface text-vetaro-muted text-[11px] leading-relaxed"
               >
-                <p
-                  className={`font-extrabold mb-0.5 ${
-                    darkMode ? 'text-[#00D296]' : 'text-[#0D5C56]'
-                  }`}
-                >
+                <p className="font-semibold mb-0.5 text-vetaro-accent">
                   {ex.titulo}
                 </p>
                 <p className="italic">{ex.texto}</p>
               </div>
             ))}
           </div>
-          <p className={`text-[10px] font-medium ${darkMode ? 'text-slate-400' : 'text-[#637692]'}`}>
-            Formatos aceitos ao anexar: MP3, M4A, MP4, WAV, OGG, OPUS ou WEBM • até 5 min (15 MB).
+          <p className="text-[11px] text-vetaro-muted font-mono tabular-nums">
+            Formatos aceitos: MP3, M4A, MP4, WAV, OGG, OPUS ou WEBM · até 5 min (15 MB).
           </p>
         </div>
       )}
@@ -607,30 +555,20 @@ export default function AudioRecorderInput({
       {/* ESTADO 2: GRAVANDO / PAUSADO */}
       {isRecording && (
         <div className="mt-3 space-y-2.5">
-          <div
-            className={`flex flex-wrap items-center justify-between gap-3 rounded-xl px-3 py-2.5 border ${
-              darkMode
-                ? 'bg-[#0A141D] border-rose-500/35'
-                : 'bg-white border-rose-200'
-            }`}
-          >
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg px-3 py-2.5 border border-rose-500/35 bg-vetaro-surface">
             <div className="flex items-center gap-2.5">
               <span
                 className={`w-2.5 h-2.5 rounded-full ${
                   recState === 'paused' ? 'bg-amber-400' : 'bg-rose-500 animate-ping'
                 }`}
               />
-              <span
-                className={`text-xs font-extrabold tabular-nums ${
-                  darkMode ? 'text-white' : 'text-[#0A141D]'
-                }`}
-              >
+              <span className="text-xs font-mono font-semibold tabular-nums text-vetaro-ink">
                 {formatTime(elapsedSec)}
-                <span className="opacity-50 font-semibold"> / {formatTime(MAX_DURATION_SEC)}</span>
+                <span className="text-vetaro-muted font-normal"> / {formatTime(MAX_DURATION_SEC)}</span>
               </span>
               <span
-                className={`text-[11px] font-bold ${
-                  recState === 'paused' ? 'text-amber-400' : 'text-rose-400'
+                className={`text-[11px] font-medium ${
+                  recState === 'paused' ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400'
                 }`}
               >
                 {recState === 'paused' ? 'Pausado' : 'Gravando...'}
@@ -643,12 +581,8 @@ export default function AudioRecorderInput({
                 <span
                   key={idx}
                   style={{ height: `${Math.round(lvl * 100)}%` }}
-                  className={`w-1 rounded-full transition-all duration-75 ${
-                    recState === 'paused'
-                      ? 'bg-slate-500/50'
-                      : darkMode
-                      ? 'bg-[#00D296]'
-                      : 'bg-[#0D5C56]'
+                  className={`w-1 rounded-sm transition-all duration-75 ${
+                    recState === 'paused' ? 'bg-vetaro-border' : 'bg-vetaro-accent'
                   }`}
                 />
               ))}
@@ -659,11 +593,7 @@ export default function AudioRecorderInput({
                 type="button"
                 onClick={togglePauseRecording}
                 title={recState === 'paused' ? 'Retomar gravação' : 'Pausar gravação'}
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-bold border inline-flex items-center gap-1 transition ${
-                  darkMode
-                    ? 'bg-[#0F1C26] border-[#1E3545] text-slate-200 hover:text-white'
-                    : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
-                }`}
+                className="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-vetaro-border bg-vetaro-subtle text-vetaro-ink hover:border-vetaro-muted inline-flex items-center gap-1 transition"
               >
                 {recState === 'paused' ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
                 <span className="hidden sm:inline">{recState === 'paused' ? 'Retomar' : 'Pausar'}</span>
@@ -673,11 +603,7 @@ export default function AudioRecorderInput({
                 type="button"
                 onClick={() => stopRecording(true)}
                 title="Descartar gravação"
-                className={`px-2 py-1.5 rounded-lg text-xs font-bold border inline-flex items-center gap-1 transition ${
-                  darkMode
-                    ? 'border-rose-500/30 text-rose-300 hover:bg-rose-500/15'
-                    : 'border-rose-200 text-rose-600 hover:bg-rose-50'
-                }`}
+                className="px-2 py-1.5 rounded-lg text-xs font-medium border border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 inline-flex items-center gap-1 transition"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
@@ -685,7 +611,7 @@ export default function AudioRecorderInput({
               <button
                 type="button"
                 onClick={() => stopRecording(false)}
-                className="px-3 py-1.5 rounded-lg text-xs font-extrabold inline-flex items-center gap-1.5 bg-[#00D296] text-[#052925] hover:brightness-110 transition"
+                className="px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 bg-vetaro-accent text-white dark:text-[#05241D] hover:bg-vetaro-accent-hover transition"
               >
                 <Square className="w-3 h-3 fill-current" />
                 <span>Concluir</span>
@@ -694,7 +620,7 @@ export default function AudioRecorderInput({
           </div>
 
           {silenceWarning && (
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-amber-500/10 border border-amber-500/30 text-amber-300">
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-[11px] font-medium bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-300">
               <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
               <span>Microfone muito baixo ou mudo — verifique se o dispositivo correto está selecionado.</span>
             </div>
@@ -704,13 +630,7 @@ export default function AudioRecorderInput({
 
       {/* ESTADO 3: ÁUDIO ANEXADO (Mini Player) */}
       {hasAudio && (
-        <div
-          className={`mt-3 rounded-xl px-3 py-2.5 border flex flex-wrap items-center gap-2.5 ${
-            darkMode
-              ? 'bg-[#0A141D] border-[#00D296]/35'
-              : 'bg-white border-[#0D5C56]/25'
-          }`}
-        >
+        <div className="mt-3 rounded-lg px-3 py-2.5 border border-vetaro-accent/30 bg-vetaro-surface flex flex-wrap items-center gap-2.5">
           <audio
             ref={audioElRef}
             src={audioUrl}
@@ -726,11 +646,7 @@ export default function AudioRecorderInput({
           <button
             type="button"
             onClick={togglePlay}
-            className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition ${
-              darkMode
-                ? 'bg-[#00D296] text-[#052925] hover:brightness-110'
-                : 'bg-[#0D5C56] text-white hover:brightness-110'
-            }`}
+            className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-vetaro-accent text-white dark:text-[#05241D] hover:bg-vetaro-accent-hover transition"
             title={isPlaying ? 'Pausar áudio' : 'Ouvir áudio anexado'}
           >
             {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 ml-0.5" />}
@@ -739,33 +655,23 @@ export default function AudioRecorderInput({
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
               <div className="flex items-center gap-1.5 min-w-0">
-                <CheckCircle2 className="w-3.5 h-3.5 text-[#00D296] shrink-0" />
-                <span
-                  className={`font-bold truncate max-w-[180px] sm:max-w-[260px] ${
-                    darkMode ? 'text-white' : 'text-[#0A141D]'
-                  }`}
-                >
+                <CheckCircle2 className="w-3.5 h-3.5 text-vetaro-accent shrink-0" />
+                <span className="font-semibold truncate max-w-[180px] sm:max-w-[260px] text-vetaro-ink">
                   {audioFile.name}
                 </span>
-                <span className={darkMode ? 'text-slate-400' : 'text-[#637692]'}>
+                <span className="text-vetaro-muted font-mono tabular-nums">
                   ({formatSize(audioFile.size)})
                 </span>
               </div>
 
               <div className="flex items-center gap-2">
                 {audioMeta?.savedOffline && (
-                  <span
-                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                      darkMode
-                        ? 'bg-[#00D296]/12 text-[#00D296]'
-                        : 'bg-emerald-50 text-[#0D5C56]'
-                    }`}
-                  >
+                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-vetaro-accent-soft text-vetaro-accent">
                     <HardDrive className="w-2.5 h-2.5" />
                     Salvo offline
                   </span>
                 )}
-                <span className={`tabular-nums font-bold ${darkMode ? 'text-slate-300' : 'text-slate-600'}`}>
+                <span className="font-mono tabular-nums font-medium text-vetaro-muted">
                   {formatTime(currentTime)} / {formatTime(duration)}
                 </span>
               </div>
@@ -780,15 +686,11 @@ export default function AudioRecorderInput({
                 audioElRef.current.currentTime = pct * duration;
                 setCurrentTime(pct * duration);
               }}
-              className={`mt-1.5 h-1.5 w-full rounded-full overflow-hidden cursor-pointer ${
-                darkMode ? 'bg-slate-800' : 'bg-slate-200'
-              }`}
+              className="mt-1.5 h-1.5 w-full rounded-sm overflow-hidden cursor-pointer bg-vetaro-border-subtle"
             >
               <div
                 style={{ width: duration > 0 ? `${Math.min(100, (currentTime / duration) * 100)}%` : '0%' }}
-                className={`h-full rounded-full transition-all ${
-                  darkMode ? 'bg-[#00D296]' : 'bg-[#0D5C56]'
-                }`}
+                className="h-full rounded-sm transition-all bg-vetaro-accent"
               />
             </div>
           </div>
@@ -798,11 +700,7 @@ export default function AudioRecorderInput({
               type="button"
               onClick={cyclePlaybackRate}
               title="Alterar velocidade de reprodução"
-              className={`px-2 py-1 rounded-lg text-[10px] font-extrabold border transition ${
-                darkMode
-                  ? 'bg-[#0F1C26] border-[#1E3545] text-slate-200 hover:text-[#00D296]'
-                  : 'bg-slate-50 border-slate-200 text-slate-700 hover:text-[#0D5C56]'
-              }`}
+              className="px-2 py-1 rounded-md font-mono tabular-nums text-[10px] font-semibold border border-vetaro-border bg-vetaro-subtle text-vetaro-ink hover:text-vetaro-accent hover:border-vetaro-accent transition"
             >
               {playbackRate}x
             </button>
@@ -812,11 +710,7 @@ export default function AudioRecorderInput({
               disabled={disabled}
               onClick={startRecording}
               title="Regravar áudio (substitui somente ao concluir)"
-              className={`p-1.5 rounded-lg border transition ${
-                darkMode
-                  ? 'bg-[#0F1C26] border-[#1E3545] text-slate-300 hover:text-white'
-                  : 'bg-slate-50 border-slate-200 text-slate-600 hover:text-[#0A141D]'
-              }`}
+              className="p-1.5 rounded-md border border-vetaro-border bg-vetaro-subtle text-vetaro-muted hover:text-vetaro-ink transition"
             >
               <RotateCcw className="w-3.5 h-3.5" />
             </button>
@@ -826,11 +720,7 @@ export default function AudioRecorderInput({
               disabled={disabled}
               onClick={handleRemoveAudio}
               title="Remover áudio anexado"
-              className={`p-1.5 rounded-lg border transition ${
-                darkMode
-                  ? 'border-rose-500/30 text-rose-300 hover:bg-rose-500/15'
-                  : 'border-rose-200 text-rose-600 hover:bg-rose-50'
-              }`}
+              className="p-1.5 rounded-md border border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 transition"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
@@ -839,7 +729,7 @@ export default function AudioRecorderInput({
       )}
 
       {errorMsg && (
-        <div className="mt-2.5 flex items-center gap-2 px-3 py-2 rounded-xl text-[11px] font-semibold bg-rose-500/10 border border-rose-500/30 text-rose-300">
+        <div className="mt-2.5 flex items-center gap-2 px-3 py-2 rounded-lg text-[11px] font-medium bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300">
           <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
           <span>{errorMsg}</span>
         </div>

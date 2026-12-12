@@ -2,17 +2,18 @@ import React from 'react';
 import {
   FileText,
   ArrowRight,
-  MoreHorizontal,
+  ArrowUpRight,
   RefreshCw,
   Share2,
-  Eye
+  Eye,
+  Wallet,
+  Palette
 } from 'lucide-react';
-import { UltrasoundIcon, CardWaveBackground } from '../components/icons/VetaroIcons';
+import { UltrasoundIcon } from '../components/icons/VetaroIcons';
 
 const LIMITE_ATIVIDADES_INICIO = 5;
 
 export default function DashboardHome({
-  darkMode,
   isTabletLayout = false,
   isMobileLayout = false,
   activities = [],
@@ -27,184 +28,140 @@ export default function DashboardHome({
   const totalDocumentos = Math.max(Number(totalHistoryCount || 0), activities.length);
 
   return (
-    <div className="space-y-7">
-      {isTabletLayout ? (
-        <div className="space-y-4">
-          <div
-            className={`relative rounded-2xl p-6 border flex items-center gap-6 overflow-hidden transition ${
-              darkMode
-                ? 'bg-gradient-to-r from-[#132530] to-[#0E3130] border-teal-500/20'
-                : 'bg-gradient-to-r from-[#E4F8F2] to-[#D5F4EC] border-[#C5EFE3]'
-            }`}
-          >
-            <CardWaveBackground dark={darkMode} />
-            <div
-              className={`w-20 h-20 rounded-2xl flex items-center justify-center shrink-0 relative z-10 ${
-                darkMode ? 'bg-[#0E3A38] text-[#00D296]' : 'bg-[#C4F1E3] text-[#00A878]'
-              }`}
-            >
-              <UltrasoundIcon className="w-10 h-10" />
+    <div className="space-y-8">
+      {/* 1. Bancada de Emissão: Ultrassom (Primária) + Cirurgia (Secundária) */}
+      <section aria-label="Iniciar novo documento">
+        <div
+          className={`grid ${
+            isMobileLayout || isTabletLayout ? 'grid-cols-1 gap-4' : 'grid-cols-2 gap-5'
+          }`}
+        >
+          {/* Módulo 01: Laudo de Ultrassom */}
+          <div className="rounded-xl border border-vetaro-border bg-vetaro-surface p-6 flex flex-col justify-between gap-6 transition-colors hover:border-vetaro-accent/60">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-vetaro-accent font-medium">
+                  01 · Ultrassonografia
+                </span>
+                <UltrasoundIcon className="w-5 h-5 text-vetaro-accent" />
+              </div>
+
+              <div>
+                <h2 className="font-serif text-2xl font-normal tracking-[-0.02em] text-vetaro-ink">
+                  Laudo de Ultrassom
+                </h2>
+                <p className="text-sm text-vetaro-muted mt-1.5 leading-relaxed">
+                  Suba as capturas do aparelho, revise cada órgão sincronizado no Vetaro Studio e exporte em PDF e Word.
+                </p>
+              </div>
             </div>
-            <div className="relative z-10">
-              <h3 className="text-xl font-extrabold">Ultrassom</h3>
-              <p
-                className={`text-sm max-w-md my-1.5 ${
-                  darkMode ? 'text-slate-300' : 'text-slate-600'
-                }`}
-              >
-                Envie suas imagens e receba um laudo completo com IA.
-              </p>
+
+            <div className="pt-4 border-t border-vetaro-border-subtle flex items-center justify-between gap-3">
               <button
                 type="button"
                 onClick={() => onNavigate('ultrassom')}
-                className={`mt-2 px-5 py-2.5 rounded-full text-xs font-bold inline-flex items-center gap-2 transition shadow-sm ${
-                  darkMode
-                    ? 'bg-[#00D296] text-[#062E2B] hover:bg-[#00e6a4]'
-                    : 'bg-[#0D5C56] text-white hover:bg-[#094742]'
-                }`}
+                className="px-4 py-2.5 rounded-lg text-sm font-semibold bg-vetaro-accent hover:bg-vetaro-accent-hover text-[var(--vetaro-accent-contrast)] inline-flex items-center gap-2 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vetaro-accent"
               >
-                Começar agora <ArrowRight className="w-4 h-4" />
+                <span>Novo laudo</span>
+                <ArrowRight className="w-4 h-4" />
               </button>
+              <span className="font-mono text-[11px] text-vetaro-muted">
+                Mindray · GE · Esaote
+              </span>
             </div>
           </div>
 
-          <div
-            className={`relative rounded-2xl p-6 border flex items-center gap-6 overflow-hidden transition ${
-              darkMode
-                ? 'bg-gradient-to-r from-[#13232F] to-[#0F2C30] border-teal-500/20'
-                : 'bg-gradient-to-r from-[#EAF6F6] to-[#DDF1F0] border-[#D0EAE8]'
-            }`}
-          >
-            <CardWaveBackground dark={darkMode} />
-            <div
-              className={`w-20 h-20 rounded-2xl flex items-center justify-center shrink-0 relative z-10 ${
-                darkMode ? 'bg-[#0E3A38] text-[#00D296]' : 'bg-[#CBEFE4] text-[#0D5C56]'
-              }`}
-            >
-              <FileText className="w-9 h-9" />
+          {/* Módulo 02: Relatório Cirúrgico */}
+          <div className="rounded-xl border border-vetaro-border bg-vetaro-surface p-6 flex flex-col justify-between gap-6 transition-colors hover:border-vetaro-accent/60">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-vetaro-muted font-medium">
+                  02 · Cirurgia
+                </span>
+                <FileText className="w-5 h-5 text-vetaro-muted" />
+              </div>
+
+              <div>
+                <h2 className="font-serif text-2xl font-normal tracking-[-0.02em] text-vetaro-ink">
+                  Relatório Cirúrgico
+                </h2>
+                <p className="text-sm text-vetaro-muted mt-1.5 leading-relaxed">
+                  Dite o pós-operatório por áudio, digite ou anexe a ficha para estruturar o relatório oficial em página única.
+                </p>
+              </div>
             </div>
-            <div className="relative z-10">
-              <h3 className="text-xl font-extrabold">Relatório</h3>
-              <p
-                className={`text-sm max-w-md my-1.5 ${
-                  darkMode ? 'text-slate-300' : 'text-slate-600'
-                }`}
-              >
-                Envie seu documento e gere um relatório personalizado.
-              </p>
+
+            <div className="pt-4 border-t border-vetaro-border-subtle flex items-center justify-between gap-3">
               <button
                 type="button"
                 onClick={() => onNavigate('relatorio')}
-                className={`mt-2 px-5 py-2.5 rounded-full text-xs font-bold inline-flex items-center gap-2 transition shadow-sm ${
-                  darkMode
-                    ? 'bg-[#00D296] text-[#062E2B] hover:bg-[#00e6a4]'
-                    : 'bg-[#0D5C56] text-white hover:bg-[#094742]'
-                }`}
+                className="px-4 py-2.5 rounded-lg text-sm font-semibold border border-vetaro-border bg-vetaro-subtle hover:bg-vetaro-bg text-vetaro-ink inline-flex items-center gap-2 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vetaro-accent"
               >
-                Começar agora <ArrowRight className="w-4 h-4" />
+                <span>Novo relatório</span>
+                <ArrowRight className="w-4 h-4" />
               </button>
+              <span className="font-mono text-[11px] text-vetaro-muted">
+                Áudio · Texto · DOCX
+              </span>
             </div>
           </div>
         </div>
-      ) : (
-        <div className={`grid ${isMobileLayout ? 'grid-cols-1 gap-4' : 'grid-cols-2 gap-6'}`}>
-          <div
-            className={`relative rounded-2xl ${
-              isMobileLayout ? 'p-5' : 'p-7'
-            } border overflow-hidden transition ${
-              darkMode
-                ? 'bg-gradient-to-br from-[#132530] to-[#0E3130] border-teal-500/20'
-                : 'bg-gradient-to-br from-[#E4F8F2] to-[#D5F4EC] border-[#C5EFE3]'
-            }`}
-          >
-            <CardWaveBackground dark={darkMode} />
-            <div className="relative z-10">
-              <div
-                className={`w-14 h-14 rounded-2xl flex items-center justify-center mb-5 ${
-                  darkMode ? 'bg-[#0E3A38] text-[#00D296]' : 'bg-[#C4F1E3] text-[#00A878]'
-                }`}
-              >
-                <UltrasoundIcon className="w-7 h-7" />
-              </div>
-              <h3 className="text-xl font-extrabold">Ultrassom</h3>
-              <p
-                className={`text-sm mt-1.5 mb-6 max-w-xs leading-relaxed ${
-                  darkMode ? 'text-slate-300' : 'text-[#3F5368]'
-                }`}
-              >
-                Envie suas imagens e receba um laudo completo com IA.
-              </p>
-              <button
-                type="button"
-                onClick={() => onNavigate('ultrassom')}
-                className={`px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition shadow-sm ${
-                  darkMode
-                    ? 'bg-[#00D296] text-[#062E2B] hover:bg-[#00e6a4]'
-                    : 'bg-[#0D5C56] text-white hover:bg-[#094742]'
-                }`}
-              >
-                Começar agora <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
+      </section>
 
-          <div
-            className={`relative rounded-2xl ${
-              isMobileLayout ? 'p-5' : 'p-7'
-            } border overflow-hidden transition ${
-              darkMode
-                ? 'bg-gradient-to-br from-[#13232F] to-[#0F2C30] border-teal-500/20'
-                : 'bg-gradient-to-br from-[#EAF6F6] to-[#DDF1F0] border-[#D0EAE8]'
-            }`}
-          >
-            <CardWaveBackground dark={darkMode} />
-            <div className="relative z-10">
-              <div
-                className={`w-14 h-14 rounded-2xl flex items-center justify-center mb-5 ${
-                  darkMode ? 'bg-[#0E3A38] text-[#00D296]' : 'bg-[#CBEFE4] text-[#0D5C56]'
-                }`}
-              >
-                <FileText className="w-7 h-7" />
-              </div>
-              <h3 className="text-xl font-extrabold">Relatório</h3>
-              <p
-                className={`text-sm mt-1.5 mb-6 max-w-xs leading-relaxed ${
-                  darkMode ? 'text-slate-300' : 'text-[#3F5368]'
-                }`}
-              >
-                Envie seu documento e gere um relatório personalizado.
-              </p>
-              <button
-                type="button"
-                onClick={() => onNavigate('relatorio')}
-                className={`px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition shadow-sm ${
-                  darkMode
-                    ? 'bg-[#00D296] text-[#062E2B] hover:bg-[#00e6a4]'
-                    : 'bg-[#0D5C56] text-white hover:bg-[#094742]'
-                }`}
-              >
-                Começar agora <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
+      {/* 2. Faixa de Atalhos Operacionais */}
+      <section
+        aria-label="Atalhos operacionais"
+        className="border-y border-vetaro-border py-3.5 flex flex-wrap items-center justify-between gap-4 text-xs"
+      >
+        <div className="flex items-center gap-2 text-vetaro-muted">
+          <span className="font-mono font-semibold text-vetaro-ink tabular-nums">
+            {totalDocumentos}
+          </span>
+          <span>
+            {totalDocumentos === 1 ? 'documento salvo no histórico' : 'documentos salvos no histórico'}
+          </span>
         </div>
-      )}
 
-      {/* Tabela Atividade Recente (100% PostgreSQL) */}
-      <div>
-        <div className="flex items-center justify-between mb-3">
+        <div className="flex flex-wrap items-center gap-4 sm:gap-6">
+          <button
+            type="button"
+            onClick={() => onNavigate('volante')}
+            className="inline-flex items-center gap-1.5 font-medium text-vetaro-muted hover:text-vetaro-ink transition-colors"
+          >
+            <Wallet className="w-3.5 h-3.5 text-vetaro-accent" />
+            <span>Modo Volante &amp; Repasses</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('meus-padroes')}
+            className="inline-flex items-center gap-1.5 font-medium text-vetaro-muted hover:text-vetaro-ink transition-colors"
+          >
+            <Palette className="w-3.5 h-3.5 text-vetaro-accent" />
+            <span>Meus Padrões</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </section>
+
+      {/* 3. Atividade Recente */}
+      <section aria-labelledby="recent-activity-heading" className="space-y-3.5">
+        <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <h3 className="text-base font-extrabold">Atividade recente</h3>
+            <h2
+              id="recent-activity-heading"
+              className="font-serif text-xl font-normal tracking-[-0.015em] text-vetaro-ink"
+            >
+              Atividade recente
+            </h2>
             {onRefreshHistory && (
               <button
                 type="button"
                 onClick={onRefreshHistory}
-                title="Sincronizar histórico com PostgreSQL"
-                className={`p-1.5 rounded-lg border text-xs transition ${
-                  darkMode
-                    ? 'border-slate-800 bg-[#0E1A24] text-slate-400 hover:text-[#00D296]'
-                    : 'border-slate-200 bg-white text-slate-500 hover:text-[#0D5C56]'
-                }`}
+                aria-label="Atualizar atividade recente"
+                title="Atualizar histórico"
+                className="p-1.5 rounded-lg border border-vetaro-border bg-vetaro-surface text-vetaro-muted hover:text-vetaro-ink transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-vetaro-accent"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${loadingHistory ? 'animate-spin' : ''}`} />
               </button>
@@ -215,112 +172,129 @@ export default function DashboardHome({
             <button
               type="button"
               onClick={() => onNavigate('historico')}
-              className={`text-xs font-bold inline-flex items-center gap-1 hover:underline ${
-                darkMode ? 'text-[#00D296]' : 'text-[#0D5C56]'
-              }`}
+              className="text-xs sm:text-sm font-medium text-vetaro-accent hover:text-vetaro-accent-hover inline-flex items-center gap-1.5 transition-colors"
             >
-              Ver todos{totalDocumentos > LIMITE_ATIVIDADES_INICIO ? ` (${totalDocumentos})` : ''}{' '}
+              <span>
+                Ver histórico completo
+                {totalDocumentos > LIMITE_ATIVIDADES_INICIO ? ` (${totalDocumentos})` : ''}
+              </span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           )}
         </div>
 
-        <div
-          className={`rounded-2xl border divide-y overflow-hidden ${
-            darkMode
-              ? 'bg-[#0E1A24] border-slate-800/90 divide-slate-800/80'
-              : 'bg-white border-slate-200 divide-slate-100'
-          }`}
-        >
+        <div className="rounded-xl border border-vetaro-border bg-vetaro-surface divide-y divide-vetaro-border-subtle overflow-hidden">
           {recentActivities.length === 0 ? (
-            <div className="p-8 text-center text-xs text-slate-400">
-              {loadingHistory
-                ? 'Carregando histórico do PostgreSQL...'
-                : 'Nenhum laudo de ultrassom ou relatório cirúrgico emitido ainda.'}
+            <div className="px-6 py-10 text-center space-y-3">
+              <p className="text-sm text-vetaro-muted">
+                {loadingHistory
+                  ? 'Carregando exames recentes...'
+                  : 'Nenhum laudo de ultrassom ou relatório cirúrgico emitido ainda.'}
+              </p>
+              {!loadingHistory && (
+                <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('ultrassom')}
+                    className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-vetaro-accent hover:bg-vetaro-accent-hover text-[var(--vetaro-accent-contrast)] transition-colors"
+                  >
+                    Emitir primeiro laudo
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('relatorio')}
+                    className="px-3.5 py-2 rounded-lg text-xs font-medium border border-vetaro-border bg-vetaro-subtle hover:bg-vetaro-bg text-vetaro-ink transition-colors"
+                  >
+                    Criar relatório cirúrgico
+                  </button>
+                </div>
+              )}
             </div>
           ) : (
-            recentActivities.map((item) => (
-              <div
-                key={item.id}
-                onClick={() => onSelectReport(item)}
-                className={`px-4 sm:px-6 py-3.5 flex items-center justify-between gap-2 cursor-pointer transition ${
-                  darkMode ? 'hover:bg-white/5' : 'hover:bg-slate-50'
-                }`}
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div
-                    className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                      darkMode
-                        ? 'bg-slate-800 text-slate-300'
-                        : 'bg-slate-100 text-[#0A141D]'
-                    }`}
-                  >
-                    <FileText className="w-4 h-4" />
-                  </div>
-                  <div className="min-w-0 truncate">
-                    <p className="text-xs sm:text-sm font-bold truncate">
-                      {item.title}
-                      {item.patient ? (
-                        <span className="font-normal opacity-80"> — {item.patient}</span>
-                      ) : null}
-                    </p>
-                    {(item.tutor || item.date) && (
-                      <p className="text-[11px] text-slate-400 truncate mt-0.5">
-                        {item.tutor ? `Tutor: ${item.tutor}` : ''}
-                        {item.tutor && item.date ? ' · ' : ''}
-                        {item.date || ''}
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-                  {Number(item.visualizacoes || 0) > 0 && (
+            recentActivities.map((item) => {
+              const isUltrasound = item.type === 'ultrassom' || item.tipo === 'ultrassom';
+              return (
+                <div
+                  key={item.id}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => onSelectReport(item)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onSelectReport(item);
+                    }
+                  }}
+                  className="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 cursor-pointer hover:bg-vetaro-subtle transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-vetaro-accent"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
                     <span
-                      title={`Visualizado ${item.visualizacoes}x via link público`}
-                      className={`hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold ${
-                        darkMode
-                          ? 'bg-sky-500/15 text-sky-300'
-                          : 'bg-sky-50 text-sky-700'
+                      className={`w-9 h-9 rounded-lg border flex items-center justify-center font-mono text-[11px] font-semibold shrink-0 ${
+                        isUltrasound
+                          ? 'border-vetaro-accent/30 bg-vetaro-accent-soft text-vetaro-accent'
+                          : 'border-vetaro-border bg-vetaro-subtle text-vetaro-muted'
                       }`}
                     >
-                      <Eye className="w-3 h-3" />
-                      <span>{item.visualizacoes}x</span>
+                      {isUltrasound ? 'US' : 'CIR'}
                     </span>
-                  )}
-                  <span
-                    className={`px-3 py-1 rounded-full text-xs font-bold ${
-                      darkMode
-                        ? 'bg-[#0D4A3E] text-[#2CE5B1]'
-                        : 'bg-[#D3F7E9] text-[#0D684E]'
-                    }`}
-                  >
-                    {item.status}
-                  </span>
-                  {onShareReport && (
-                    <button
-                      type="button"
-                      title="Compartilhar via WhatsApp / Link Público"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onShareReport(item);
-                      }}
-                      className={`p-1.5 rounded-lg border transition ${
-                        darkMode
-                          ? 'border-slate-700 bg-[#0A141D] text-[#00D296] hover:border-[#00D296]'
-                          : 'border-slate-200 bg-slate-50 text-[#0D5C56] hover:border-[#0D5C56]'
-                      }`}
-                    >
-                      <Share2 className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                  <MoreHorizontal className="w-4 h-4 text-slate-400" />
+
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-vetaro-ink truncate">
+                        <span>{item.title}</span>
+                        {item.patient ? (
+                          <span className="text-vetaro-muted font-normal"> — {item.patient}</span>
+                        ) : null}
+                      </p>
+                      {(item.tutor || item.date) && (
+                        <p className="text-xs text-vetaro-muted truncate mt-0.5">
+                          {item.tutor ? `Tutor: ${item.tutor}` : ''}
+                          {item.tutor && item.date ? ' · ' : ''}
+                          <span className="font-mono text-[11px] tabular-nums">
+                            {item.date || ''}
+                          </span>
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    {Number(item.visualizacoes || 0) > 0 && (
+                      <span
+                        title={`Visualizado ${item.visualizacoes}x via link público`}
+                        className="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-md border border-vetaro-border bg-vetaro-subtle font-mono text-[11px] tabular-nums text-vetaro-muted"
+                      >
+                        <Eye className="w-3 h-3 text-vetaro-accent" />
+                        <span>{item.visualizacoes}x</span>
+                      </span>
+                    )}
+
+                    <span className="hidden sm:inline-block px-2 py-1 rounded-md bg-vetaro-accent-soft text-vetaro-accent font-mono text-[11px] font-medium">
+                      {item.status}
+                    </span>
+
+                    {onShareReport && (
+                      <button
+                        type="button"
+                        aria-label={`Compartilhar ${item.title}`}
+                        title="Compartilhar via WhatsApp / Link Público"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onShareReport(item);
+                        }}
+                        className="p-2 rounded-lg border border-vetaro-border bg-vetaro-bg text-vetaro-muted hover:text-vetaro-accent hover:border-vetaro-accent/60 transition-colors"
+                      >
+                        <Share2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+
+                    <ArrowUpRight className="w-4 h-4 text-vetaro-muted hidden sm:block" />
+                  </div>
                 </div>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
-      </div>
+      </section>
     </div>
   );
 }

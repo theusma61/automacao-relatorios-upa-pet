@@ -379,28 +379,20 @@ const LiveA4HtmlPreview = forwardRef(function LiveA4HtmlPreview(
   return (
     <div
       ref={outerContainerRef}
-      className={`w-full h-full flex flex-col min-h-0 relative ${
-        darkMode ? 'bg-[#111c27]' : 'bg-slate-200/90'
-      }`}
+      className="w-full h-full flex flex-col min-h-0 relative bg-vetaro-bg"
     >
       {showToolbar && (
-        <div
-          className={`px-3 py-1.5 border-b flex items-center justify-between gap-2 shrink-0 text-[11px] ${
-            darkMode
-              ? 'bg-[#0C1720] border-slate-800 text-slate-300'
-              : 'bg-white/95 border-slate-300 text-slate-700'
-          }`}
-        >
+        <div className="px-3 py-1.5 border-b border-vetaro-border bg-vetaro-surface text-vetaro-ink flex items-center justify-between gap-2 shrink-0 text-[11px]">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="inline-flex items-center gap-1.5 font-bold min-w-0">
+            <span className="inline-flex items-center gap-1.5 font-medium min-w-0">
               <span
-                className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                  loading ? 'bg-[#00D296] animate-ping' : 'bg-[#00D296]'
+                className={`w-1.5 h-1.5 rounded-full shrink-0 bg-vetaro-signal ${
+                  loading ? 'animate-ping' : ''
                 }`}
                 title="Preview A4 sincronizado em tempo real"
               />
-              <FileText className="w-3.5 h-3.5 text-[#00D296] shrink-0" />
-              <span className="truncate">
+              <FileText className="w-3.5 h-3.5 text-vetaro-accent shrink-0" />
+              <span className="truncate font-mono tabular-nums">
                 {pageCount > 0 ? (
                   <>
                     <span className="sm:hidden">{pageCount} pág.</span>
@@ -414,11 +406,11 @@ const LiveA4HtmlPreview = forwardRef(function LiveA4HtmlPreview(
               </span>
             </span>
             {statusLabel ? (
-              <span className="text-[10px] font-bold text-[#00D296] animate-pulse shrink-0">
+              <span className="text-[10px] font-medium text-vetaro-accent shrink-0">
                 {statusLabel}
               </span>
             ) : loading ? (
-              <span className="text-[10px] font-semibold text-slate-400 shrink-0">
+              <span className="text-[10px] font-medium text-vetaro-muted shrink-0">
                 Atualizando...
               </span>
             ) : null}
@@ -430,11 +422,7 @@ const LiveA4HtmlPreview = forwardRef(function LiveA4HtmlPreview(
                 type="button"
                 onClick={handleZoomOut}
                 title="Diminuir zoom"
-                className={`p-1 rounded-md border transition ${
-                  darkMode
-                    ? 'border-slate-700/80 hover:border-[#00D296] text-slate-300 hover:text-white'
-                    : 'border-slate-300 hover:border-[#0D5C56] text-slate-600 hover:text-slate-900'
-                }`}
+                className="p-1 rounded-md border border-vetaro-border bg-vetaro-subtle text-vetaro-muted hover:border-vetaro-accent hover:text-vetaro-ink transition"
               >
                 <ZoomOut className="w-3.5 h-3.5" />
               </button>
@@ -442,12 +430,10 @@ const LiveA4HtmlPreview = forwardRef(function LiveA4HtmlPreview(
                 type="button"
                 onClick={handleResetFit}
                 title="Ajustar à largura"
-                className={`px-2 py-0.5 rounded-md border font-bold text-[10px] transition inline-flex items-center gap-1 ${
+                className={`px-2 py-0.5 rounded-md border font-mono tabular-nums font-medium text-[10px] transition inline-flex items-center gap-1 ${
                   zoomMode === 'fit'
-                    ? 'border-[#00D296]/50 bg-[#00D296]/15 text-[#00D296]'
-                    : darkMode
-                    ? 'border-slate-700/80 text-slate-300 hover:border-[#00D296]'
-                    : 'border-slate-300 text-slate-700 hover:border-[#0D5C56]'
+                    ? 'border-vetaro-accent/45 bg-vetaro-accent-soft text-vetaro-accent'
+                    : 'border-vetaro-border bg-vetaro-subtle text-vetaro-muted hover:border-vetaro-accent hover:text-vetaro-ink'
                 }`}
               >
                 <Maximize2 className="w-3 h-3" />
@@ -457,18 +443,14 @@ const LiveA4HtmlPreview = forwardRef(function LiveA4HtmlPreview(
                 type="button"
                 onClick={handleZoomIn}
                 title="Aumentar zoom"
-                className={`p-1 rounded-md border transition ${
-                  darkMode
-                    ? 'border-slate-700/80 hover:border-[#00D296] text-slate-300 hover:text-white'
-                    : 'border-slate-300 hover:border-[#0D5C56] text-slate-600 hover:text-slate-900'
-                }`}
+                className="p-1 rounded-md border border-vetaro-border bg-vetaro-subtle text-vetaro-muted hover:border-vetaro-accent hover:text-vetaro-ink transition"
               >
                 <ZoomIn className="w-3.5 h-3.5" />
               </button>
             </div>
             {toolbarRightSlot && (
               <>
-                <span className={`w-px h-4 ${darkMode ? 'bg-slate-800' : 'bg-slate-300'}`} />
+                <span className="w-px h-4 bg-vetaro-border" />
                 {toolbarRightSlot}
               </>
             )}
@@ -484,16 +466,16 @@ const LiveA4HtmlPreview = forwardRef(function LiveA4HtmlPreview(
       >
         {error && !html ? (
           <div className="h-full flex flex-col items-center justify-center p-6 text-center gap-2">
-            <AlertCircle className="w-7 h-7 text-rose-400" />
-            <p className="text-xs font-bold text-rose-400">
+            <AlertCircle className="w-7 h-7 text-rose-500" />
+            <p className="text-xs font-semibold text-rose-600 dark:text-rose-400">
               Não foi possível carregar a pré-visualização ao vivo.
             </p>
-            <p className="text-[11px] text-slate-400 max-w-sm">{error}</p>
+            <p className="text-[11px] text-vetaro-muted max-w-sm">{error}</p>
             {onRetry && (
               <button
                 type="button"
                 onClick={onRetry}
-                className="mt-2 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#00D296] text-[#062E2B] inline-flex items-center gap-1.5"
+                className="mt-2 px-3 py-1.5 rounded-lg text-xs font-semibold bg-vetaro-accent text-white dark:text-[#05241D] hover:bg-vetaro-accent-hover inline-flex items-center gap-1.5 transition"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Tentar novamente</span>
@@ -506,9 +488,9 @@ const LiveA4HtmlPreview = forwardRef(function LiveA4HtmlPreview(
             style={{ minHeight: '100%' }}
           >
             {!html && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center text-slate-400 text-xs gap-2 z-10">
-                <RefreshCw className="w-6 h-6 animate-spin text-[#00D296]" />
-                <p className="font-bold">{emptyMessage}</p>
+              <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center text-vetaro-muted text-xs gap-2 z-10">
+                <RefreshCw className="w-6 h-6 animate-spin text-vetaro-accent" />
+                <p className="font-medium">{emptyMessage}</p>
               </div>
             )}
 

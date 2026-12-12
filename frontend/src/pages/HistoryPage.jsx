@@ -5,14 +5,11 @@ import {
   SlidersHorizontal,
   Download,
   RefreshCw,
-  FileText,
-  ClipboardList,
   User,
   Calendar,
   Building2,
   Eye,
   Share2,
-  FolderOpen,
   SearchX,
   ChevronLeft,
   ChevronRight
@@ -47,7 +44,7 @@ function extrairTermosBusca(query) {
   return termos;
 }
 
-function HighlightText({ text, terms, darkMode }) {
+function HighlightText({ text, terms }) {
   const str = String(text || '').normalize('NFC');
   if (!str || !terms || terms.length === 0) return <>{str}</>;
 
@@ -85,9 +82,7 @@ function HighlightText({ text, terms, darkMode }) {
     parts.push(
       <mark
         key={`m-${i}`}
-        className={`rounded px-0.5 font-bold ${
-          darkMode ? 'bg-[#00D296]/25 text-white' : 'bg-[#00D296]/30 text-[#062E2B]'
-        }`}
+        className="rounded px-0.5 font-semibold bg-vetaro-accent-soft text-vetaro-accent"
       >
         {str.slice(start, end)}
       </mark>
@@ -111,7 +106,6 @@ const ATALHOS_BUSCA = [
 ];
 
 export default function HistoryPage({
-  darkMode,
   isMobileLayout = false,
   onSelectReport,
   onShareReport,
@@ -277,7 +271,9 @@ export default function HistoryPage({
             title: `Relatório Cirúrgico — ${cir.procedimento || 'Oficial'}`,
             pacienteNome: cir.pacienteNome || 'Paciente',
             pacienteEspecie: cir.pacienteEspecie || 'Canina',
-            patient: `${cir.pacienteNome || 'Paciente'}${cir.pacienteEspecie ? ` (${cir.pacienteEspecie})` : ''}`,
+            patient: `${cir.pacienteNome || 'Paciente'}${
+              cir.pacienteEspecie ? ` (${cir.pacienteEspecie})` : ''
+            }`,
             tutor,
             tutorNome: tutor,
             procedimento: cir.procedimento || 'Procedimento Cirúrgico',
@@ -411,7 +407,18 @@ export default function HistoryPage({
       });
     }
     return chips;
-  }, [debouncedQuery, tipo, especie, periodo, dataInicio, dataFim, clinicaId, clinicas, entrega, statusPagamento]);
+  }, [
+    debouncedQuery,
+    tipo,
+    especie,
+    periodo,
+    dataInicio,
+    dataFim,
+    clinicaId,
+    clinicas,
+    entrega,
+    statusPagamento
+  ]);
 
   const removerChip = (key) => {
     if (key === 'query') {
@@ -502,7 +509,9 @@ export default function HistoryPage({
     if (!onSelectReport) return;
     onSelectReport({
       ...item,
-      date: item.criadoEm ? `Gerado em ${formatarDataHoraPtBr(item.criadoEm)}` : item.dataExame || '',
+      date: item.criadoEm
+        ? `Gerado em ${formatarDataHoraPtBr(item.criadoEm)}`
+        : item.dataExame || '',
       summary:
         item.tipo === 'ultrassom'
           ? `Laudo de Ultrassonografia Abdominal — Paciente ${item.pacienteNome} (${
@@ -529,94 +538,51 @@ export default function HistoryPage({
   const inicioExibicao = total === 0 ? 0 : (page - 1) * limit + 1;
   const fimExibicao = Math.min(total, page * limit);
 
-  const surfaceClass = darkMode
-    ? 'bg-[#0E1A24] border-slate-800/90'
-    : 'bg-white border-slate-200';
-  const inputClass = darkMode
-    ? 'bg-[#0A141D] border-slate-700 text-white placeholder:text-slate-500 focus:border-[#00D296]'
-    : 'bg-slate-50 border-slate-200 text-[#0A141D] placeholder:text-slate-400 focus:border-[#0D5C56]';
+  const controlCls =
+    'px-3 py-2 rounded-lg border border-vetaro-border bg-vetaro-bg text-xs font-medium text-vetaro-ink placeholder:text-vetaro-muted/70 focus:outline-none focus:border-vetaro-accent transition-colors';
 
   return (
-    <div className="space-y-5">
-      {/* Cabeçalho da seção */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div>
-          <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">Histórico</h2>
-          <p className={`text-xs sm:text-sm mt-0.5 font-medium ${darkMode ? 'text-slate-400' : 'text-[#52657A]'}`}>
-            Busque por animal, tutor, tipo de documento ou período em todos os laudos e relatórios emitidos.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={carregarHistorico}
-          className={`self-start sm:self-auto px-3 py-2 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 transition ${
-            darkMode
-              ? 'border-slate-800 bg-[#0E1A24] text-slate-300 hover:border-[#00D296] hover:text-[#00D296]'
-              : 'border-slate-200 bg-white text-slate-600 hover:border-[#0D5C56] hover:text-[#0D5C56]'
-          }`}
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-          <span>Atualizar</span>
-        </button>
-      </div>
-
-      {/* KPIs dinâmicos */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className={`rounded-2xl border p-4 ${surfaceClass}`}>
-          <div className={`flex items-center justify-between text-xs font-semibold ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
-            <span>Resultados</span>
-            <FolderOpen className="w-4 h-4 text-[#00D296]" />
-          </div>
-          <p className="text-2xl font-extrabold mt-1.5 tracking-tight">{resumo.total}</p>
-          <p className={`text-[11px] mt-0.5 ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>no filtro atual</p>
-        </div>
-
-        <div className={`rounded-2xl border p-4 ${surfaceClass}`}>
-          <div className={`flex items-center justify-between text-xs font-semibold ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
-            <span>Ultrassom</span>
-            <span className="w-2 h-2 rounded-full bg-[#00D296]" />
-          </div>
-          <p className="text-2xl font-extrabold mt-1.5 tracking-tight">{resumo.ultrassom}</p>
-          <p className={`text-[11px] mt-0.5 ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>Laudos de imagem</p>
-        </div>
-
-        <div className={`rounded-2xl border p-4 ${surfaceClass}`}>
-          <div className={`flex items-center justify-between text-xs font-semibold ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
-            <span>Cirúrgicos</span>
-            <span className="w-2 h-2 rounded-full bg-sky-400" />
-          </div>
-          <p className="text-2xl font-extrabold mt-1.5 tracking-tight">{resumo.cirurgia}</p>
-          <p className={`text-[11px] mt-0.5 ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>Relatórios operatórios</p>
-        </div>
-
-        <div className={`rounded-2xl border p-4 ${surfaceClass}`}>
-          <div className={`flex items-center justify-between text-xs font-semibold ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
-            <span>Vistos pelo tutor</span>
-            <Eye className="w-4 h-4 text-sky-400" />
-          </div>
-          <p className="text-2xl font-extrabold mt-1.5 tracking-tight">{resumo.visualizados}</p>
-          <p className={`text-[11px] mt-0.5 ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>via link público</p>
-        </div>
-      </div>
-
-      {/* Painel de Busca Inteligente + Filtros */}
-      <div
-        className={`rounded-2xl border p-4 sm:p-5 space-y-3.5 ${
-          darkMode ? 'bg-[#0F1C26] border-[#1E3545]' : 'bg-white border-slate-200'
-        }`}
+    <div className="space-y-6">
+      {/* Resumo consolidado em 4 colunas (Ledger com divisórias finas) */}
+      <section
+        aria-label="Resumo do histórico filtrado"
+        className="rounded-xl border border-vetaro-border bg-vetaro-surface grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 sm:divide-x divide-vetaro-border-subtle overflow-hidden"
       >
-        {/* Linha 1: Campo de busca + Botão filtros avançados + CSV */}
+        {[
+          { label: 'Resultados', val: resumo.total, sub: 'no filtro atual', accent: false },
+          { label: 'Ultrassom', val: resumo.ultrassom, sub: 'laudos de imagem', accent: true },
+          { label: 'Cirúrgicos', val: resumo.cirurgia, sub: 'relatórios operatórios', accent: false },
+          { label: 'Visualizados', val: resumo.visualizados, sub: 'via link público', accent: false }
+        ].map((kpi) => (
+          <div key={kpi.label} className="p-4 sm:p-5 space-y-1">
+            <p className="font-mono text-[11px] uppercase tracking-wider text-vetaro-muted">
+              {kpi.label}
+            </p>
+            <p
+              className={`font-mono text-2xl font-semibold tabular-nums ${
+                kpi.accent ? 'text-vetaro-accent' : 'text-vetaro-ink'
+              }`}
+            >
+              {kpi.val}
+            </p>
+            <p className="text-xs text-vetaro-muted">{kpi.sub}</p>
+          </div>
+        ))}
+      </section>
+
+      {/* Painel de Busca & Filtros */}
+      <div className="rounded-xl border border-vetaro-border bg-vetaro-surface p-4 sm:p-5 space-y-3.5">
+        {/* Linha 1: Campo de busca + Filtros avançados + CSV + Atualizar */}
         <div className="flex flex-col sm:flex-row gap-2.5">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-vetaro-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               ref={inputRef}
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Buscar por animal, tutor, procedimento ou clínica (ex: Bolota, tutor:Carla, piometra)..."
-              className={`w-full pl-10 pr-16 py-2.5 rounded-xl border text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#00D296]/20 transition ${inputClass}`}
+              placeholder="Buscar por animal, tutor, procedimento ou clínica (ex: Thor, tutor:Mariana, piometra)..."
+              className="w-full pl-10 pr-16 py-2.5 rounded-lg border border-vetaro-border bg-vetaro-bg text-xs sm:text-sm text-vetaro-ink placeholder:text-vetaro-muted/70 focus:outline-none focus:border-vetaro-accent transition-colors"
             />
             <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
               {searchInput && (
@@ -627,18 +593,15 @@ export default function HistoryPage({
                     setDebouncedQuery('');
                     setPage(1);
                   }}
+                  aria-label="Limpar busca"
                   title="Limpar busca"
-                  className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white transition"
+                  className="p-1 rounded-md text-vetaro-muted hover:text-vetaro-ink transition-colors"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
               )}
               {!isMobileLayout && (
-                <kbd
-                  className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold border ${
-                    darkMode ? 'border-slate-700 text-slate-400' : 'border-slate-200 text-slate-400'
-                  }`}
-                >
+                <kbd className="px-1.5 py-0.5 rounded font-mono text-[10px] border border-vetaro-border bg-vetaro-surface text-vetaro-muted">
                   /
                 </kbd>
               )}
@@ -649,14 +612,17 @@ export default function HistoryPage({
             <button
               type="button"
               onClick={() => setAdvancedOpen((prev) => !prev)}
-              className={`px-3.5 py-2.5 rounded-xl border text-xs font-bold inline-flex items-center gap-2 transition ${inputClass}`}
+              aria-expanded={advancedOpen}
+              className={`px-3.5 py-2.5 rounded-lg border text-xs font-medium inline-flex items-center gap-2 transition-colors ${
+                advancedOpen || filtrosAvancadosAtivos > 0
+                  ? 'border-vetaro-accent bg-vetaro-accent-soft text-vetaro-accent'
+                  : 'border-vetaro-border bg-vetaro-subtle text-vetaro-ink hover:bg-vetaro-bg'
+              }`}
             >
-              <SlidersHorizontal
-                className={`w-4 h-4 ${darkMode ? 'text-[#00D296]' : 'text-[#0D5C56]'}`}
-              />
+              <SlidersHorizontal className="w-3.5 h-3.5" />
               <span>Filtros</span>
               {filtrosAvancadosAtivos > 0 && (
-                <span className="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#00D296] text-[#062E2B]">
+                <span className="px-1.5 py-0.5 rounded font-mono text-[10px] font-semibold tabular-nums bg-vetaro-accent text-[var(--vetaro-accent-contrast)]">
                   {filtrosAvancadosAtivos}
                 </span>
               )}
@@ -666,17 +632,29 @@ export default function HistoryPage({
               type="button"
               onClick={exportarCsvPagina}
               title="Exportar resultados da página atual em CSV"
-              className={`px-3.5 py-2.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 transition ${inputClass}`}
+              className="px-3.5 py-2.5 rounded-lg border border-vetaro-border bg-vetaro-subtle hover:bg-vetaro-bg text-xs font-medium text-vetaro-ink inline-flex items-center gap-1.5 transition-colors"
             >
-              <Download className="w-4 h-4" />
+              <Download className="w-3.5 h-3.5 text-vetaro-accent" />
               <span className="hidden sm:inline">CSV</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={carregarHistorico}
+              aria-label="Atualizar histórico"
+              title="Atualizar histórico"
+              className="p-2.5 rounded-lg border border-vetaro-border bg-vetaro-subtle hover:bg-vetaro-bg text-vetaro-muted hover:text-vetaro-ink transition-colors"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             </button>
           </div>
         </div>
 
-        {/* Atalhos rápidos de operadores determinísticos (sem IA) */}
+        {/* Atalhos rápidos de operadores */}
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-          <span className="text-[11px] font-bold text-slate-400 shrink-0 mr-1">Operadores:</span>
+          <span className="font-mono text-[11px] text-vetaro-muted shrink-0 mr-1">
+            Operadores:
+          </span>
           {ATALHOS_BUSCA.map((item) => (
             <button
               key={item.label}
@@ -688,28 +666,19 @@ export default function HistoryPage({
                 });
                 inputRef.current?.focus();
               }}
-              className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border shrink-0 transition ${
-                darkMode
-                  ? 'border-slate-700/80 bg-[#0A141D] text-slate-300 hover:border-[#00D296] hover:text-[#00D296]'
-                  : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-[#0D5C56] hover:text-[#0D5C56]'
-              }`}
+              className="px-2 py-1 rounded-md font-mono text-[11px] border border-vetaro-border bg-vetaro-subtle text-vetaro-muted hover:border-vetaro-accent hover:text-vetaro-accent shrink-0 transition-colors"
             >
               {item.label}
             </button>
           ))}
         </div>
 
-        {/* Linha 2: Filtros principais (Tipo, Espécie, Período, Ordenação) */}
-        <div
-          className={`flex flex-wrap items-center gap-2.5 pt-3 border-t ${
-            darkMode ? 'border-slate-800/80' : 'border-slate-100'
-          }`}
-        >
-          {/* Tipo de Documento */}
+        {/* Linha 2: Filtros principais */}
+        <div className="flex flex-wrap items-center gap-2.5 pt-3 border-t border-vetaro-border-subtle">
           <div
-            className={`inline-flex p-1 rounded-xl border ${
-              darkMode ? 'bg-[#0A141D] border-slate-800' : 'bg-slate-100 border-slate-200'
-            }`}
+            role="group"
+            aria-label="Filtrar por tipo de documento"
+            className="inline-flex p-0.5 rounded-lg border border-vetaro-border bg-vetaro-bg"
           >
             {[
               { id: 'todos', label: 'Todos' },
@@ -721,18 +690,15 @@ export default function HistoryPage({
                 <button
                   key={opt.id}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => {
                     setTipo(opt.id);
                     setPage(1);
                   }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+                  className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
                     active
-                      ? darkMode
-                        ? 'bg-[#00D296] text-[#062E2B] shadow-sm'
-                        : 'bg-[#0D5C56] text-white shadow-sm'
-                      : darkMode
-                      ? 'text-slate-400 hover:text-white'
-                      : 'text-slate-600 hover:text-[#0A141D]'
+                      ? 'bg-vetaro-accent text-[var(--vetaro-accent-contrast)] font-semibold'
+                      : 'text-vetaro-muted hover:text-vetaro-ink'
                   }`}
                 >
                   {opt.label}
@@ -741,7 +707,6 @@ export default function HistoryPage({
             })}
           </div>
 
-          {/* Espécie */}
           <select
             aria-label="Filtrar por espécie"
             value={especie}
@@ -749,7 +714,7 @@ export default function HistoryPage({
               setEspecie(e.target.value);
               setPage(1);
             }}
-            className={`px-3 py-2 rounded-xl border text-xs font-bold focus:outline-none ${inputClass}`}
+            className={controlCls}
           >
             <option value="todas">Espécie: Todas</option>
             <option value="Canina">Espécie: Canina</option>
@@ -757,7 +722,6 @@ export default function HistoryPage({
             <option value="Outros">Espécie: Outros</option>
           </select>
 
-          {/* Período / Data */}
           <select
             aria-label="Filtrar por período"
             value={periodo}
@@ -765,7 +729,7 @@ export default function HistoryPage({
               setPeriodo(e.target.value);
               setPage(1);
             }}
-            className={`px-3 py-2 rounded-xl border text-xs font-bold focus:outline-none ${inputClass}`}
+            className={controlCls}
           >
             <option value="">Data: Qualquer período</option>
             <option value="hoje">Data: Hoje</option>
@@ -775,7 +739,6 @@ export default function HistoryPage({
             <option value="personalizado">Data: Período personalizado...</option>
           </select>
 
-          {/* Ordenação */}
           <div className="sm:ml-auto">
             <select
               aria-label="Ordenar histórico"
@@ -784,7 +747,7 @@ export default function HistoryPage({
                 setSort(e.target.value);
                 setPage(1);
               }}
-              className={`px-3 py-2 rounded-xl border text-xs font-bold focus:outline-none ${inputClass}`}
+              className={controlCls}
             >
               <option value="data_desc">Ordenar: Mais recentes</option>
               <option value="data_asc">Ordenar: Mais antigos</option>
@@ -797,13 +760,9 @@ export default function HistoryPage({
 
         {/* Intervalo de data personalizado */}
         {periodo === 'personalizado' && (
-          <div
-            className={`grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t ${
-              darkMode ? 'border-slate-800/80' : 'border-slate-100'
-            }`}
-          >
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-vetaro-border-subtle">
             <div>
-              <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">
+              <label className="block font-mono text-[11px] uppercase tracking-wider text-vetaro-muted mb-1">
                 Data inicial
               </label>
               <input
@@ -813,11 +772,11 @@ export default function HistoryPage({
                   setDataInicio(e.target.value);
                   setPage(1);
                 }}
-                className={`w-full px-3 py-2 rounded-xl border text-xs font-bold focus:outline-none ${inputClass}`}
+                className={`w-full ${controlCls} font-mono`}
               />
             </div>
             <div>
-              <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">
+              <label className="block font-mono text-[11px] uppercase tracking-wider text-vetaro-muted mb-1">
                 Data final
               </label>
               <input
@@ -827,7 +786,7 @@ export default function HistoryPage({
                   setDataFim(e.target.value);
                   setPage(1);
                 }}
-                className={`w-full px-3 py-2 rounded-xl border text-xs font-bold focus:outline-none ${inputClass}`}
+                className={`w-full ${controlCls} font-mono`}
               />
             </div>
           </div>
@@ -835,14 +794,10 @@ export default function HistoryPage({
 
         {/* Painel expansível de filtros avançados */}
         {advancedOpen && (
-          <div
-            className={`grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t ${
-              darkMode ? 'border-slate-800/80' : 'border-slate-100'
-            }`}
-          >
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-vetaro-border-subtle">
             <div>
-              <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">
-                Clínica Parceira (Volante)
+              <label className="block font-mono text-[11px] uppercase tracking-wider text-vetaro-muted mb-1">
+                Clínica parceira
               </label>
               <select
                 value={clinicaId}
@@ -850,7 +805,7 @@ export default function HistoryPage({
                   setClinicaId(e.target.value);
                   setPage(1);
                 }}
-                className={`w-full px-3 py-2 rounded-xl border text-xs font-bold focus:outline-none ${inputClass}`}
+                className={`w-full ${controlCls}`}
               >
                 <option value="todas">Todas as clínicas</option>
                 <option value="proprio">Atendimento Próprio</option>
@@ -863,8 +818,8 @@ export default function HistoryPage({
             </div>
 
             <div>
-              <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">
-                Entrega Inteligente
+              <label className="block font-mono text-[11px] uppercase tracking-wider text-vetaro-muted mb-1">
+                Entrega digital
               </label>
               <select
                 value={entrega}
@@ -872,7 +827,7 @@ export default function HistoryPage({
                   setEntrega(e.target.value);
                   setPage(1);
                 }}
-                className={`w-full px-3 py-2 rounded-xl border text-xs font-bold focus:outline-none ${inputClass}`}
+                className={`w-full ${controlCls}`}
               >
                 <option value="todos">Todos os status</option>
                 <option value="visualizado">Visualizado pelo tutor</option>
@@ -882,8 +837,8 @@ export default function HistoryPage({
             </div>
 
             <div>
-              <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">
-                Financeiro (Volante)
+              <label className="block font-mono text-[11px] uppercase tracking-wider text-vetaro-muted mb-1">
+                Financeiro volante
               </label>
               <select
                 value={statusPagamento}
@@ -891,7 +846,7 @@ export default function HistoryPage({
                   setStatusPagamento(e.target.value);
                   setPage(1);
                 }}
-                className={`w-full px-3 py-2 rounded-xl border text-xs font-bold focus:outline-none ${inputClass}`}
+                className={`w-full ${controlCls}`}
               >
                 <option value="TODOS">Todos</option>
                 <option value="PAGO">Pago</option>
@@ -903,26 +858,18 @@ export default function HistoryPage({
 
         {/* Chips de filtros ativos */}
         {activeChips.length > 0 && (
-          <div
-            className={`flex flex-wrap items-center gap-2 pt-3 border-t ${
-              darkMode ? 'border-slate-800/80' : 'border-slate-100'
-            }`}
-          >
+          <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-vetaro-border-subtle">
             {activeChips.map((chip) => (
               <span
                 key={chip.key}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border ${
-                  darkMode
-                    ? 'bg-[#0D3131] text-[#00D296] border-[#00D296]/25'
-                    : 'bg-[#DDF7F0] text-[#0D5C56] border-[#0D5C56]/20'
-                }`}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-vetaro-accent-soft text-vetaro-accent border border-vetaro-accent/25"
               >
                 <span>{chip.label}</span>
                 <button
                   type="button"
                   onClick={() => removerChip(chip.key)}
                   aria-label={`Remover filtro ${chip.label}`}
-                  className="hover:opacity-70"
+                  className="hover:opacity-70 leading-none"
                 >
                   ×
                 </button>
@@ -931,7 +878,7 @@ export default function HistoryPage({
             <button
               type="button"
               onClick={limparTodosFiltros}
-              className="text-[11px] font-bold text-slate-400 hover:text-rose-400 ml-1 transition"
+              className="text-xs font-medium text-vetaro-muted hover:text-rose-600 dark:hover:text-rose-400 ml-1 transition-colors"
             >
               Limpar tudo
             </button>
@@ -940,8 +887,8 @@ export default function HistoryPage({
       </div>
 
       {/* Cabeçalho da listagem + Seletor de itens por página */}
-      <div className="flex items-center justify-between px-1">
-        <p className="text-xs font-bold text-slate-400">
+      <div className="flex items-center justify-between gap-3 px-0.5">
+        <p className="font-mono text-xs text-vetaro-muted tabular-nums">
           {total === 0
             ? 'Nenhum documento encontrado'
             : `Mostrando ${inicioExibicao}–${fimExibicao} de ${total} ${
@@ -950,7 +897,7 @@ export default function HistoryPage({
         </p>
 
         <div className="flex items-center gap-2 text-xs">
-          <span className="text-slate-400 font-semibold hidden sm:inline">Por página:</span>
+          <span className="text-vetaro-muted hidden sm:inline">Por página:</span>
           <select
             aria-label="Itens por página"
             value={limit}
@@ -958,7 +905,7 @@ export default function HistoryPage({
               setLimit(Number(e.target.value));
               setPage(1);
             }}
-            className={`px-2.5 py-1 rounded-lg border text-xs font-bold focus:outline-none ${inputClass}`}
+            className="px-2.5 py-1 rounded-lg border border-vetaro-border bg-vetaro-surface font-mono text-xs tabular-nums text-vetaro-ink focus:outline-none focus:border-vetaro-accent"
           >
             <option value={10}>10</option>
             <option value={20}>20</option>
@@ -967,48 +914,36 @@ export default function HistoryPage({
         </div>
       </div>
 
-      {/* Tabela / Lista Paginada */}
-      <div
-        className={`rounded-2xl border divide-y overflow-hidden ${
-          darkMode
-            ? 'bg-[#0E1A24] border-slate-800/90 divide-slate-800/80'
-            : 'bg-white border-slate-200 divide-slate-100'
-        }`}
-      >
+      {/* Lista Paginada de Documentos */}
+      <div className="rounded-xl border border-vetaro-border bg-vetaro-surface divide-y divide-vetaro-border-subtle overflow-hidden">
         {loading ? (
-          <div className="p-6 space-y-3">
+          <div className="p-5 space-y-3">
             {[1, 2, 3, 4, 5].map((n) => (
               <div
                 key={n}
-                className={`h-14 rounded-xl animate-pulse ${
-                  darkMode ? 'bg-slate-800/60' : 'bg-slate-100'
-                }`}
+                className="h-14 rounded-lg bg-vetaro-subtle border border-vetaro-border-subtle animate-pulse"
               />
             ))}
           </div>
         ) : erro ? (
-          <div className="p-8 text-center space-y-2">
-            <p className="text-sm font-bold text-rose-400">{erro}</p>
+          <div className="p-10 text-center space-y-3">
+            <p className="text-sm font-medium text-rose-600 dark:text-rose-400">{erro}</p>
             <button
               type="button"
               onClick={carregarHistorico}
-              className="px-4 py-2 rounded-xl bg-[#00D296] text-[#062E2B] text-xs font-extrabold"
+              className="px-4 py-2 rounded-lg bg-vetaro-accent hover:bg-vetaro-accent-hover text-[var(--vetaro-accent-contrast)] text-xs font-semibold transition-colors"
             >
               Tentar novamente
             </button>
           </div>
         ) : itens.length === 0 ? (
           <div className="p-10 text-center space-y-3">
-            <div
-              className={`w-12 h-12 rounded-2xl mx-auto flex items-center justify-center ${
-                darkMode ? 'bg-slate-800/80 text-slate-400' : 'bg-slate-100 text-slate-400'
-              }`}
-            >
-              <SearchX className="w-6 h-6" />
-            </div>
+            <SearchX className="w-6 h-6 mx-auto text-vetaro-muted" />
             <div>
-              <p className="text-sm font-extrabold">Nenhum laudo ou relatório encontrado</p>
-              <p className="text-xs text-slate-400 mt-1">
+              <p className="text-sm font-semibold text-vetaro-ink">
+                Nenhum laudo ou relatório encontrado
+              </p>
+              <p className="text-xs sm:text-sm text-vetaro-muted mt-1">
                 Tente buscar por outro nome de animal, tutor ou ajuste os filtros ativos.
               </p>
             </div>
@@ -1016,9 +951,7 @@ export default function HistoryPage({
               <button
                 type="button"
                 onClick={limparTodosFiltros}
-                className={`px-4 py-2 rounded-xl text-xs font-extrabold transition ${
-                  darkMode ? 'bg-[#00D296] text-[#062E2B]' : 'bg-[#0D5C56] text-white'
-                }`}
+                className="px-4 py-2 rounded-lg text-xs font-semibold bg-vetaro-accent hover:bg-vetaro-accent-hover text-[var(--vetaro-accent-contrast)] transition-colors"
               >
                 Limpar todos os filtros
               </button>
@@ -1030,107 +963,75 @@ export default function HistoryPage({
             return (
               <div
                 key={item.id}
+                role="button"
+                tabIndex={0}
                 onClick={() => abrirRelatorio(item)}
-                className={`px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer transition ${
-                  darkMode ? 'hover:bg-white/[0.03]' : 'hover:bg-slate-50'
-                }`}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    abrirRelatorio(item);
+                  }
+                }}
+                className="px-4 sm:px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer hover:bg-vetaro-subtle transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-vetaro-accent"
               >
-                <div className="flex items-start sm:items-center gap-3.5 min-w-0">
-                  <div
-                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5 sm:mt-0 ${
+                <div className="flex items-start gap-3.5 min-w-0">
+                  <span
+                    className={`w-9 h-9 rounded-lg border flex items-center justify-center font-mono text-[11px] font-semibold shrink-0 mt-0.5 ${
                       isUltra
-                        ? darkMode
-                          ? 'bg-[#0E3A38] text-[#00D296]'
-                          : 'bg-[#DDF7F0] text-[#0D5C56]'
-                        : darkMode
-                        ? 'bg-sky-500/15 text-sky-300'
-                        : 'bg-sky-50 text-sky-700'
+                        ? 'border-vetaro-accent/30 bg-vetaro-accent-soft text-vetaro-accent'
+                        : 'border-vetaro-border bg-vetaro-subtle text-vetaro-muted'
                     }`}
                   >
-                    {isUltra ? (
-                      <FileText className="w-4 h-4" />
-                    ) : (
-                      <ClipboardList className="w-4 h-4" />
-                    )}
-                  </div>
+                    {isUltra ? 'US' : 'CIR'}
+                  </span>
 
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                      <span className="text-xs sm:text-sm font-extrabold">
-                        <HighlightText
-                          text={item.pacienteNome}
-                          terms={termosHighlight}
-                          darkMode={darkMode}
-                        />
+                      <span className="text-sm font-semibold text-vetaro-ink">
+                        <HighlightText text={item.pacienteNome} terms={termosHighlight} />
                       </span>
                       {item.pacienteEspecie && (
-                        <span className="text-xs font-semibold text-slate-400">
-                          (
-                          <HighlightText
-                            text={item.pacienteEspecie}
-                            terms={termosHighlight}
-                            darkMode={darkMode}
-                          />
-                          )
+                        <span className="text-xs text-vetaro-muted">
+                          (<HighlightText text={item.pacienteEspecie} terms={termosHighlight} />)
                         </span>
                       )}
                       <span
-                        className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold ${
+                        className={`px-1.5 py-0.5 rounded font-mono text-[10px] font-medium ${
                           isUltra
-                            ? darkMode
-                              ? 'bg-[#00D296]/15 text-[#00D296]'
-                              : 'bg-emerald-50 text-[#0D5C56]'
-                            : darkMode
-                            ? 'bg-sky-500/15 text-sky-300'
-                            : 'bg-sky-50 text-sky-700'
+                            ? 'bg-vetaro-accent-soft text-vetaro-accent'
+                            : 'bg-vetaro-subtle border border-vetaro-border text-vetaro-muted'
                         }`}
                       >
                         {isUltra ? 'Ultrassom' : 'Cirúrgico'}
                       </span>
                     </div>
 
-                    <p
-                      className={`text-xs truncate mt-0.5 ${
-                        darkMode ? 'text-slate-300' : 'text-slate-600'
-                      }`}
-                    >
-                      <HighlightText
-                        text={item.procedimento}
-                        terms={termosHighlight}
-                        darkMode={darkMode}
-                      />
-                      {!isUltra && item.diagnostico && normalizarTexto(item.diagnostico) !== normalizarTexto(item.procedimento) && (
-                        <span className={darkMode ? 'text-slate-400' : 'text-slate-500'}>
-                          {' · Diag.: '}
-                          <HighlightText
-                            text={item.diagnostico}
-                            terms={termosHighlight}
-                            darkMode={darkMode}
-                          />
-                        </span>
-                      )}
+                    <p className="text-xs sm:text-sm text-vetaro-muted truncate">
+                      <HighlightText text={item.procedimento} terms={termosHighlight} />
+                      {!isUltra &&
+                        item.diagnostico &&
+                        normalizarTexto(item.diagnostico) !== normalizarTexto(item.procedimento) && (
+                          <span>
+                            {' · Diag.: '}
+                            <HighlightText text={item.diagnostico} terms={termosHighlight} />
+                          </span>
+                        )}
                     </p>
 
-                    <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] mt-1 ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-vetaro-muted">
                       {item.tutorNome ? (
                         <span className="inline-flex items-center gap-1">
                           <User className="w-3 h-3" />
-                          Tutor:{' '}
-                          <strong
-                            className={`font-semibold ${
-                              darkMode ? 'text-slate-300' : 'text-slate-700'
-                            }`}
-                          >
-                            <HighlightText
-                              text={item.tutorNome}
-                              terms={termosHighlight}
-                              darkMode={darkMode}
-                            />
-                          </strong>
+                          <span>
+                            Tutor:{' '}
+                            <strong className="font-medium text-vetaro-ink">
+                              <HighlightText text={item.tutorNome} terms={termosHighlight} />
+                            </strong>
+                          </span>
                         </span>
                       ) : null}
 
-                      <span className="inline-flex items-center gap-1">
+                      <span className="inline-flex items-center gap-1 font-mono text-[11px] tabular-nums">
                         <Calendar className="w-3 h-3" />
                         {formatarDataHoraPtBr(item.criadoEm) || item.dataExame}
                       </span>
@@ -1140,7 +1041,6 @@ export default function HistoryPage({
                         <HighlightText
                           text={item.clinicaNome || 'Atendimento Próprio'}
                           terms={termosHighlight}
-                          darkMode={darkMode}
                         />
                       </span>
                     </div>
@@ -1151,40 +1051,27 @@ export default function HistoryPage({
                   {Number(item.visualizacoes || 0) > 0 && (
                     <span
                       title={`Visualizado ${item.visualizacoes}x via link público`}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold ${
-                        darkMode
-                          ? 'bg-sky-500/15 text-sky-300'
-                          : 'bg-sky-50 text-sky-700'
-                      }`}
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-vetaro-border bg-vetaro-subtle font-mono text-[11px] tabular-nums text-vetaro-muted"
                     >
-                      <Eye className="w-3 h-3" />
+                      <Eye className="w-3 h-3 text-vetaro-accent" />
                       <span>{item.visualizacoes}x</span>
                     </span>
                   )}
 
-                  <span
-                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${
-                      darkMode
-                        ? 'bg-[#0D4A3E] text-[#2CE5B1]'
-                        : 'bg-[#D3F7E9] text-[#0D684E]'
-                    }`}
-                  >
+                  <span className="px-2 py-1 rounded-md bg-vetaro-accent-soft text-vetaro-accent font-mono text-[11px] font-medium">
                     {item.status || 'Concluído'}
                   </span>
 
                   {onShareReport && (
                     <button
                       type="button"
+                      aria-label={`Compartilhar exame de ${item.pacienteNome}`}
                       title="Compartilhar via WhatsApp / Link Público"
                       onClick={(e) => {
                         e.stopPropagation();
                         onShareReport(item);
                       }}
-                      className={`p-1.5 rounded-lg border transition ${
-                        darkMode
-                          ? 'border-slate-700 bg-[#0A141D] text-[#00D296] hover:border-[#00D296]'
-                          : 'border-slate-200 bg-slate-50 text-[#0D5C56] hover:border-[#0D5C56]'
-                      }`}
+                      className="p-2 rounded-lg border border-vetaro-border bg-vetaro-bg text-vetaro-muted hover:text-vetaro-accent hover:border-vetaro-accent/60 transition-colors"
                     >
                       <Share2 className="w-3.5 h-3.5" />
                     </button>
@@ -1195,13 +1082,10 @@ export default function HistoryPage({
                       href={item.pdfUrl}
                       target="_blank"
                       rel="noopener noreferrer"
+                      aria-label={`Baixar PDF de ${item.pacienteNome}`}
                       title="Abrir / Baixar PDF"
                       onClick={(e) => e.stopPropagation()}
-                      className={`p-1.5 rounded-lg border transition ${
-                        darkMode
-                          ? 'border-slate-700 bg-[#0A141D] text-slate-300 hover:border-[#00D296] hover:text-[#00D296]'
-                          : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-[#0D5C56] hover:text-[#0D5C56]'
-                      }`}
+                      className="p-2 rounded-lg border border-vetaro-border bg-vetaro-bg text-vetaro-muted hover:text-vetaro-ink hover:border-vetaro-accent/60 transition-colors"
                     >
                       <Download className="w-3.5 h-3.5" />
                     </a>
@@ -1216,7 +1100,7 @@ export default function HistoryPage({
       {/* Barra de Paginação */}
       {total > 0 && (
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-1">
-          <p className="text-xs font-semibold text-slate-400">
+          <p className="font-mono text-xs text-vetaro-muted tabular-nums">
             Página {page} de {totalPages}
           </p>
 
@@ -1225,7 +1109,7 @@ export default function HistoryPage({
               type="button"
               disabled={page <= 1 || loading}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className={`px-3 py-1.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1 disabled:opacity-40 transition ${surfaceClass}`}
+              className="px-3 py-1.5 rounded-lg border border-vetaro-border bg-vetaro-surface text-xs font-medium text-vetaro-ink hover:bg-vetaro-subtle inline-flex items-center gap-1 disabled:opacity-40 transition-colors"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
               <span>Anterior</span>
@@ -1233,7 +1117,7 @@ export default function HistoryPage({
 
             {paginasVisiveis.map((p, idx) =>
               p === '...' ? (
-                <span key={`sep-${idx}`} className="px-2 text-xs text-slate-400">
+                <span key={`sep-${idx}`} className="px-2 font-mono text-xs text-vetaro-muted">
                   …
                 </span>
               ) : (
@@ -1241,13 +1125,12 @@ export default function HistoryPage({
                   key={p}
                   type="button"
                   disabled={loading}
+                  aria-current={p === page ? 'page' : undefined}
                   onClick={() => setPage(p)}
-                  className={`w-8 h-8 rounded-xl text-xs font-extrabold transition ${
+                  className={`w-8 h-8 rounded-lg font-mono text-xs font-semibold tabular-nums transition-colors ${
                     p === page
-                      ? darkMode
-                        ? 'bg-[#00D296] text-[#062E2B]'
-                        : 'bg-[#0D5C56] text-white'
-                      : `border ${surfaceClass} hover:border-[#00D296]`
+                      ? 'bg-vetaro-accent text-[var(--vetaro-accent-contrast)]'
+                      : 'border border-vetaro-border bg-vetaro-surface text-vetaro-ink hover:border-vetaro-accent'
                   }`}
                 >
                   {p}
@@ -1259,7 +1142,7 @@ export default function HistoryPage({
               type="button"
               disabled={page >= totalPages || loading}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className={`px-3 py-1.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1 disabled:opacity-40 transition ${surfaceClass}`}
+              className="px-3 py-1.5 rounded-lg border border-vetaro-border bg-vetaro-surface text-xs font-medium text-vetaro-ink hover:bg-vetaro-subtle inline-flex items-center gap-1 disabled:opacity-40 transition-colors"
             >
               <span>Próxima</span>
               <ChevronRight className="w-3.5 h-3.5" />

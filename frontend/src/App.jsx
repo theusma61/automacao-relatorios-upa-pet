@@ -23,14 +23,10 @@ const MeusPadroesPage = lazy(() => import('./pages/MeusPadroesPage'));
 const ClinicasFinanceiroPage = lazy(() => import('./pages/ClinicasFinanceiroPage'));
 const HistoryPage = lazy(() => import('./pages/HistoryPage'));
 
-function LazyFallback({ darkMode }) {
+function LazyFallback() {
   return (
     <div className="flex items-center justify-center py-16">
-      <div
-        className={`w-7 h-7 rounded-full border-2 border-t-transparent animate-spin ${
-          darkMode ? 'border-[#00D296]' : 'border-[#0D5C56]'
-        }`}
-      />
+      <div className="w-6 h-6 rounded-full border-2 border-vetaro-accent border-t-transparent animate-spin" />
     </div>
   );
 }
@@ -397,15 +393,10 @@ export default function App() {
 
   if (deveBloquearParaChecarSessao) {
     return (
-      <div
-        style={{ fontFamily: "'Manrope', sans-serif" }}
-        className={`min-h-screen flex items-center justify-center ${
-          darkMode ? 'bg-[#0A141D] text-white' : 'bg-[#F8FAFC] text-[#0A141D]'
-        }`}
-      >
+      <div className="min-h-screen flex items-center justify-center bg-vetaro-bg text-vetaro-ink">
         <div className="flex flex-col items-center gap-3">
-          <VetaroLogo size={38} dark={darkMode} />
-          <p className="text-xs font-bold text-slate-400 animate-pulse">
+          <VetaroLogo size={34} dark={darkMode} />
+          <p className="font-mono text-xs text-vetaro-muted">
             Verificando sessão...
           </p>
         </div>
@@ -439,7 +430,17 @@ export default function App() {
             setDarkMode={setDarkMode}
             ssoConfig={ssoConfig}
             onGoogleCredential={loginComGoogleCredential}
-            onBackToLanding={() => setShowLanding(true)}
+            onBackToLanding={() => {
+              setShowLanding(true);
+              try {
+                const params = new URLSearchParams(window.location.search);
+                if (params.has('acao')) {
+                  params.delete('acao');
+                  const clean = window.location.pathname + (params.toString() ? `?${params.toString()}` : '');
+                  window.history.replaceState({}, '', clean);
+                }
+              } catch (_) {}
+            }}
             onToast={showToast}
           />
         </Suspense>
@@ -571,13 +572,12 @@ export default function App() {
 
   return (
     <div
-      style={{ fontFamily: "'Manrope', sans-serif" }}
       onClick={() => profileMenuOpen && setProfileMenuOpen(false)}
-      className={`transition-colors duration-300 flex ${
+      className={`transition-colors duration-200 flex bg-vetaro-bg text-vetaro-ink ${
         isMobile
           ? 'flex-col justify-between min-h-screen'
           : 'flex-row h-screen overflow-hidden'
-      } ${darkMode ? 'bg-[#0A141D] text-white' : 'bg-[#F8FAFC] text-[#0A141D]'}`}
+      }`}
     >
       {/* Sidebar Esquerda (Desktop w-64 | Tablet w-52) */}
       {!isMobile && (
@@ -586,20 +586,19 @@ export default function App() {
           activeNav={activeNav}
           setActiveNav={setActiveNav}
           compact={isTablet}
-          showWindowDots={false}
           newUiEnabled={newUiEnabled}
           onHelpClick={() =>
-            showToast('Suporte Técnico Veterinário Vetaro disponível!')
+            showToast('Suporte Técnico Veterinário Vetaro: contato@vetaro.com.br')
           }
         />
       )}
 
       {/* Área Principal Centralizada */}
       <main
-        className={`flex-1 w-full ${
+        className={`flex-1 w-full vetaro-scrollbar ${
           isMobile
             ? newUiEnabled
-              ? 'px-3.5 pt-3 pb-36'
+              ? 'px-4 pt-3 pb-32'
               : 'p-4 pb-24'
             : isTablet
             ? 'p-6 h-full overflow-y-auto'
@@ -612,12 +611,8 @@ export default function App() {
               <div
                 className={`flex items-center justify-between relative ${
                   newUiEnabled
-                    ? `sticky top-0 z-20 -mx-3.5 px-3.5 py-2.5 mb-3.5 border-b backdrop-blur-xl ${
-                        darkMode
-                          ? 'bg-[#0A141D]/90 border-slate-800/80'
-                          : 'bg-[#F8FAFC]/90 border-slate-200/80'
-                      }`
-                    : 'mb-5'
+                    ? 'sticky top-0 z-20 -mx-4 px-4 py-3 mb-4 border-b border-vetaro-border bg-vetaro-bg/95 backdrop-blur-md'
+                    : 'mb-5 pb-3 border-b border-vetaro-border'
                 }`}
               >
                 <div className="flex items-center gap-2.5 min-w-0">
@@ -627,16 +622,10 @@ export default function App() {
                     className="shrink-0"
                     aria-label="Ir para Início"
                   >
-                    <VetaroLogo size={newUiEnabled ? 24 : 26} dark={darkMode} textSize={newUiEnabled ? 'text-lg' : 'text-xl'} />
+                    <VetaroLogo size={24} dark={darkMode} textSize="text-lg" />
                   </button>
                   {newUiEnabled && activeNav !== 'inicio' && (
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border truncate ${
-                        darkMode
-                          ? 'bg-[#0F1C26] border-slate-800 text-slate-300'
-                          : 'bg-white border-slate-200 text-slate-600'
-                      }`}
-                    >
+                    <span className="px-2 py-0.5 rounded-md font-mono text-[11px] font-medium border border-vetaro-border bg-vetaro-surface text-vetaro-muted truncate">
                       {activeNav === 'ultrassom'
                         ? 'Ultrassom'
                         : activeNav === 'relatorio'
@@ -646,7 +635,7 @@ export default function App() {
                         : activeNav === 'volante'
                         ? 'Volante'
                         : activeNav === 'meus-padroes'
-                        ? 'Meus Padrões'
+                        ? 'Padrões'
                         : 'Ajustes'}
                     </span>
                   )}
@@ -655,10 +644,11 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => showToast('Nenhuma notificação pendente.')}
-                    className="p-2 rounded-full relative"
+                    aria-label="Notificações"
+                    className="p-2 rounded-lg border border-vetaro-border bg-vetaro-surface text-vetaro-muted relative"
                   >
-                    <Bell className="w-5 h-5" />
-                    <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#00D296]" />
+                    <Bell className="w-4 h-4" />
+                    <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-vetaro-signal" />
                   </button>
                   <button
                     type="button"
@@ -666,9 +656,8 @@ export default function App() {
                       e.stopPropagation();
                       setProfileMenuOpen(!profileMenuOpen);
                     }}
-                    className={`w-8 h-8 rounded-full font-bold text-xs flex items-center justify-center ${
-                      darkMode ? 'bg-white text-[#0A141D]' : 'bg-[#1E2D3D] text-white'
-                    }`}
+                    aria-label="Abrir menu do perfil"
+                    className="w-8 h-8 rounded-lg font-mono font-semibold text-xs flex items-center justify-center bg-vetaro-accent text-[var(--vetaro-accent-contrast)]"
                   >
                     {usuario.initials}
                   </button>
@@ -694,12 +683,15 @@ export default function App() {
               </div>
 
               {(!newUiEnabled || activeNav === 'inicio') && (
-                <div className={newUiEnabled ? 'mb-4' : 'mb-5'}>
-                  <h2 className={`${newUiEnabled ? 'text-xl' : 'text-2xl'} font-extrabold tracking-tight`}>
-                    Olá, {usuario.greetingName}!
-                  </h2>
-                  <p className="text-xs text-slate-400 mt-0.5">
-                    Tudo pronto para otimizar seu trabalho hoje?
+                <div className="mb-5">
+                  <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-vetaro-accent mb-0.5">
+                    Bancada clínica
+                  </p>
+                  <h1 className="font-serif text-2xl font-normal tracking-[-0.02em] text-vetaro-ink">
+                    Olá, {usuario.greetingName}
+                  </h1>
+                  <p className="text-xs text-vetaro-muted mt-0.5">
+                    Inicie um novo exame ou retome seus documentos recentes.
                   </p>
                 </div>
               )}
@@ -730,14 +722,14 @@ export default function App() {
 
           {/* Alerta caso a conta esteja como assistente/pendente */}
           {!podeEmitir && (
-            <div className="mb-6 p-4 rounded-2xl border border-amber-500/40 bg-amber-500/10 flex items-start gap-3 text-xs">
-              <ShieldAlert className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+            <div className="mb-6 p-4 rounded-xl border border-amber-500/40 bg-amber-500/10 flex items-start gap-3 text-xs">
+              <ShieldAlert className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
               <div>
-                <p className="font-extrabold text-amber-300">
+                <p className="font-semibold text-amber-800 dark:text-amber-300">
                   Conta em Modo de Consulta / Suspensa
                 </p>
-                <p className="mt-0.5 opacity-90">
-                  Você está conectado como <strong>{usuario.email}</strong>, mas sua conta
+                <p className="mt-0.5 text-vetaro-muted">
+                  Você está conectado como <strong className="text-vetaro-ink">{usuario.email}</strong>, mas sua conta
                   está restrita ao modo somente visualização. Entre em contato com o suporte para reativar a emissão de laudos.
                 </p>
               </div>
