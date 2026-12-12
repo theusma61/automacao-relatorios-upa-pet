@@ -4,12 +4,10 @@ import {
   Square,
   Pause,
   Play,
-  Upload,
+  Paperclip,
   Trash2,
   RotateCcw,
-  Sparkles,
-  ChevronDown,
-  ChevronUp,
+  Compass,
   HelpCircle,
   AlertTriangle,
   HardDrive,
@@ -438,143 +436,109 @@ export default function AudioRecorderInput({
         className="hidden"
       />
 
-      {/* Cabeçalho explicativo */}
-      <div className="flex flex-wrap items-start justify-between gap-2.5">
-        <div className="flex items-start gap-2.5 min-w-0 flex-1">
+      {/* Layout principal alinhado ao design compacto (ícone + texto/links à esquerda | ações à direita) */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-start gap-3.5 min-w-0 flex-1">
           <div
-            className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
+            className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 mt-0.5 ${
               isRecording
                 ? 'bg-rose-500/15 text-rose-400 animate-pulse'
-                : hasAudio
-                ? darkMode
-                  ? 'bg-[#00D296]/15 text-[#00D296]'
-                  : 'bg-[#0D5C56]/10 text-[#0D5C56]'
                 : darkMode
                 ? 'bg-[#00D296]/12 text-[#00D296]'
                 : 'bg-[#0D5C56]/10 text-[#0D5C56]'
             }`}
           >
-            <Mic className="w-4 h-4" />
+            <Mic className="w-5 h-5" />
           </div>
 
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-2">
               <span
-                className={`text-xs sm:text-[13px] font-extrabold tracking-tight ${
+                className={`text-sm sm:text-[15px] font-extrabold tracking-tight ${
                   darkMode ? 'text-white' : 'text-[#0A141D]'
                 }`}
               >
                 Áudio clínico auxiliar
               </span>
               <span
-                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
                   darkMode
-                    ? 'bg-[#00D296]/15 text-[#00D296] border border-[#00D296]/25'
-                    : 'bg-[#0D5C56]/10 text-[#0D5C56] border border-[#0D5C56]/20'
+                    ? 'bg-[#00D296]/15 text-[#00D296] border border-[#00D296]/30'
+                    : 'bg-[#0D5C56]/10 text-[#0D5C56] border border-[#0D5C56]/25'
                 }`}
               >
-                <Sparkles className="w-2.5 h-2.5" />
                 Laudo mais preciso
               </span>
-              <span
-                className={`text-[10px] font-semibold ${
-                  darkMode ? 'text-slate-400' : 'text-[#637692]'
+              <kbd
+                className={`hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border ${
+                  darkMode
+                    ? 'bg-[#132230] border-[#223648] text-slate-300'
+                    : 'bg-white border-slate-200 text-slate-500'
                 }`}
               >
-                Opcional · ~30s
-              </span>
+                Alt + R
+              </kbd>
             </div>
 
             <p
-              className={`text-[11px] sm:text-xs mt-1 leading-relaxed ${
+              className={`text-xs sm:text-[13px] mt-1 leading-relaxed ${
                 darkMode ? 'text-slate-300/85' : 'text-[#52657A]'
               }`}
             >
-              Não precisa ditar o laudo inteiro — fale apenas{' '}
-              <strong className={darkMode ? 'text-slate-100' : 'text-[#0A141D]'}>
-                achados dinâmicos, suspeita clínica ou órgãos sem foto
+              Não precisa ditar o laudo inteiro: fale em ~30s a{' '}
+              <strong className={darkMode ? 'text-white' : 'text-[#0A141D]'}>
+                suspeita clínica, achados sutis
               </strong>{' '}
-              para a IA cruzar com as capturas acima.
+              ou{' '}
+              <strong className={darkMode ? 'text-white' : 'text-[#0A141D]'}>
+                órgãos sem foto
+              </strong>{' '}
+              — a IA cruza sua fala com as imagens acima.
             </p>
+
+            {/* Links discretos de ajuda e tour */}
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5">
+              <button
+                type="button"
+                data-tour="audio-examples"
+                onClick={() => setExamplesOpen((v) => !v)}
+                className={`inline-flex items-center gap-1.5 text-xs font-bold transition ${
+                  darkMode
+                    ? 'text-[#00D296] hover:text-[#33E0AD]'
+                    : 'text-[#0D5C56] hover:text-[#09443F]'
+                }`}
+              >
+                <HelpCircle className="w-3.5 h-3.5 shrink-0" />
+                <span>O que falar no áudio? (exemplos)</span>
+              </button>
+
+              {typeof onStartTour === 'function' && (
+                <button
+                  type="button"
+                  onClick={onStartTour}
+                  title="Ver passo a passo de como usar o áudio clínico"
+                  className={`inline-flex items-center gap-1.5 text-xs font-semibold transition ${
+                    darkMode
+                      ? 'text-slate-400 hover:text-slate-200'
+                      : 'text-[#637692] hover:text-[#0A141D]'
+                  }`}
+                >
+                  <Compass className="w-3.5 h-3.5 shrink-0" />
+                  <span>Ver passo a passo</span>
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
-        {/* Ações rápidas do cabeçalho (exemplos + tour) */}
-        <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            data-tour="audio-examples"
-            onClick={() => setExamplesOpen((v) => !v)}
-            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition ${
-              examplesOpen
-                ? darkMode
-                  ? 'bg-[#00D296]/15 border-[#00D296]/40 text-[#00D296]'
-                  : 'bg-[#0D5C56]/10 border-[#0D5C56]/30 text-[#0D5C56]'
-                : darkMode
-                ? 'bg-[#0F1C26] border-[#1E3545] text-slate-300 hover:text-white hover:border-slate-600'
-                : 'bg-white border-slate-200 text-[#52657A] hover:text-[#0A141D]'
-            }`}
-          >
-            <span>O que falar?</span>
-            {examplesOpen ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-          </button>
-
-          {typeof onStartTour === 'function' && (
-            <button
-              type="button"
-              onClick={onStartTour}
-              title="Ver passo a passo de como usar o áudio clínico"
-              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition ${
-                darkMode
-                  ? 'bg-[#0F1C26] border-[#1E3545] text-slate-300 hover:text-[#00D296] hover:border-[#00D296]/40'
-                  : 'bg-white border-slate-200 text-[#52657A] hover:text-[#0D5C56] hover:border-[#0D5C56]/30'
-              }`}
-            >
-              <HelpCircle className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Passo a passo</span>
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Gaveta colapsável: "O que falar no áudio?" */}
-      {examplesOpen && (
-        <div
-          className={`mt-3 grid grid-cols-1 sm:grid-cols-3 gap-2 pt-3 border-t ${
-            darkMode ? 'border-[#1E3545]' : 'border-slate-200'
-          }`}
-        >
-          {EXEMPLOS_CLINICOS.map((ex) => (
-            <div
-              key={ex.titulo}
-              className={`rounded-xl p-2.5 border text-[11px] leading-relaxed ${
-                darkMode
-                  ? 'bg-[#0F1C26] border-[#1E3545] text-slate-300'
-                  : 'bg-white border-slate-200 text-[#52657A]'
-              }`}
-            >
-              <p
-                className={`font-extrabold mb-0.5 ${
-                  darkMode ? 'text-[#00D296]' : 'text-[#0D5C56]'
-                }`}
-              >
-                {ex.titulo}
-              </p>
-              <p className="italic">{ex.texto}</p>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* ESTADO 1: IDLE (sem áudio anexado) */}
-      {!isRecording && !hasAudio && (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
+        {/* ESTADO 1: IDLE (botões à direita, centralizados verticalmente no desktop) */}
+        {!isRecording && !hasAudio && (
+          <div className="flex items-center gap-2.5 shrink-0 sm:self-center">
             <button
               type="button"
               disabled={disabled}
               onClick={startRecording}
-              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-extrabold transition shadow-sm ${
+              className={`inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-[13px] font-extrabold transition shadow-sm ${
                 disabled
                   ? 'opacity-50 cursor-not-allowed bg-slate-700 text-slate-400'
                   : darkMode
@@ -582,41 +546,61 @@ export default function AudioRecorderInput({
                   : 'bg-[#0D5C56] text-white hover:brightness-110'
               }`}
             >
-              <Mic className="w-3.5 h-3.5" />
-              <span>Gravar resumo</span>
-              <kbd
-                className={`hidden sm:inline-block px-1.5 py-0.5 rounded text-[9px] font-bold ${
-                  darkMode ? 'bg-[#052925]/20 text-[#052925]' : 'bg-white/20 text-white'
-                }`}
-              >
-                Alt+R
-              </kbd>
+              <Mic className="w-4 h-4" />
+              <span>Gravar áudio</span>
             </button>
 
             <button
               type="button"
               disabled={disabled}
               onClick={() => fileInputRef.current?.click()}
-              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition ${
+              title="Anexar arquivo de áudio (MP3, M4A, MP4, WAV, OGG, OPUS ou WEBM • até 15 MB)"
+              className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-[13px] font-bold border border-dashed transition ${
                 disabled
-                  ? 'opacity-50 cursor-not-allowed'
+                  ? 'opacity-50 cursor-not-allowed border-slate-700 text-slate-500'
                   : darkMode
-                  ? 'bg-[#0F1C26] border-[#1E3545] text-slate-200 hover:border-[#00D296]/50 hover:text-white'
-                  : 'bg-white border-slate-200 text-[#0A141D] hover:border-[#0D5C56]/40'
+                  ? 'border-[#00D296]/45 text-[#00D296] bg-[#00D296]/[0.03] hover:bg-[#00D296]/10 hover:border-[#00D296]/70'
+                  : 'border-[#0D5C56]/45 text-[#0D5C56] bg-white hover:bg-[#0D5C56]/5 hover:border-[#0D5C56]/70'
               }`}
             >
-              <Upload className="w-3.5 h-3.5" />
-              <span>Enviar arquivo</span>
+              <Paperclip className="w-4 h-4" />
+              <span>Anexar</span>
             </button>
           </div>
+        )}
+      </div>
 
-          <span
-            className={`text-[10px] font-medium ${
-              darkMode ? 'text-slate-400' : 'text-[#637692]'
-            }`}
-          >
-            MP3, M4A, MP4, WAV, OGG, OPUS ou WEBM • até 5 min (15 MB)
-          </span>
+      {/* Gaveta colapsável: "O que falar no áudio?" */}
+      {examplesOpen && (
+        <div
+          className={`mt-3.5 pt-3 border-t space-y-2 ${
+            darkMode ? 'border-[#1E3545]' : 'border-slate-200'
+          }`}
+        >
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            {EXEMPLOS_CLINICOS.map((ex) => (
+              <div
+                key={ex.titulo}
+                className={`rounded-xl p-2.5 border text-[11px] leading-relaxed ${
+                  darkMode
+                    ? 'bg-[#0F1C26] border-[#1E3545] text-slate-300'
+                    : 'bg-white border-slate-200 text-[#52657A]'
+                }`}
+              >
+                <p
+                  className={`font-extrabold mb-0.5 ${
+                    darkMode ? 'text-[#00D296]' : 'text-[#0D5C56]'
+                  }`}
+                >
+                  {ex.titulo}
+                </p>
+                <p className="italic">{ex.texto}</p>
+              </div>
+            ))}
+          </div>
+          <p className={`text-[10px] font-medium ${darkMode ? 'text-slate-400' : 'text-[#637692]'}`}>
+            Formatos aceitos ao anexar: MP3, M4A, MP4, WAV, OGG, OPUS ou WEBM • até 5 min (15 MB).
+          </p>
         </div>
       )}
 

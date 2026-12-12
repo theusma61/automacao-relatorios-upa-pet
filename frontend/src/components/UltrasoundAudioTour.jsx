@@ -17,7 +17,7 @@ const TOUR_STEPS = [
   {
     selector: '[data-tour="audio-examples"]',
     title: 'Não precisa ditar o laudo inteiro',
-    body: 'Clique em "O que falar?" para ver exemplos. Basta citar achados dinâmicos (lama móvel, peristaltismo, Doppler), órgãos sem foto ou a suspeita clínica.'
+    body: 'Clique em "O que falar no áudio?" para ver exemplos. Basta citar achados dinâmicos (lama móvel, peristaltismo, Doppler), órgãos sem foto ou a suspeita clínica.'
   },
   {
     selector: '[data-tour="generate-cta"]',
