@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import {
   X,
   ChevronLeft,
@@ -251,8 +252,13 @@ export default function UltrasoundLightboxModal({
 
   const trackTransform = `translate3d(calc(-${currentIdx * 100}% + ${dragDeltaPx}px), 0, 0)`;
 
-  return (
-    <div className="fixed inset-0 z-50 bg-[#080D11]/95 flex flex-col">
+  const modalContent = (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Visualização expandida da imagem"
+      className="fixed inset-0 z-50 bg-[#080D11] flex flex-col overscroll-contain"
+    >
       {/* Cabeçalho — Sala de Exame */}
       <div className="px-3 sm:px-6 py-2.5 sm:py-3 border-b border-[#23313B] flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 bg-[#0D1317]">
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -632,4 +638,6 @@ export default function UltrasoundLightboxModal({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 }

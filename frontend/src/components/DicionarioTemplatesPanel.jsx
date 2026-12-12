@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import {
   BookMarked,
   Plus,
@@ -311,8 +312,11 @@ export function TemplateFraseModal({
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-[70] bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+  const modalContent = (
+    <div
+      onClick={(e) => e.stopPropagation()}
+      className="fixed inset-0 z-[70] bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
+    >
       <div className="w-full max-w-lg rounded-xl border border-vetaro-border bg-vetaro-surface text-vetaro-ink shadow-xl overflow-hidden">
         <div className="px-4 py-3 border-b border-vetaro-border bg-vetaro-subtle flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -453,6 +457,8 @@ export function TemplateFraseModal({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 }
 
 export default function DicionarioTemplatesPanel({
@@ -820,8 +826,10 @@ export default function DicionarioTemplatesPanel({
       />
 
       {/* Modal Importação (Até 10 PDFs ou Laudos já feitos no Vetaro) */}
-      {importOpen && (
-        <div className="fixed inset-0 z-[70] bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+      {importOpen &&
+        (() => {
+          const importModalContent = (
+            <div className="fixed inset-0 z-[70] bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
           <div className="w-full max-w-4xl max-h-[88vh] rounded-xl border border-vetaro-border bg-vetaro-surface text-vetaro-ink shadow-xl flex flex-col overflow-hidden">
             <div className="px-4 py-3 border-b border-vetaro-border bg-vetaro-subtle flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -1073,7 +1081,11 @@ export default function DicionarioTemplatesPanel({
             </div>
           </div>
         </div>
-      )}
+          );
+          return typeof document !== 'undefined'
+            ? createPortal(importModalContent, document.body)
+            : importModalContent;
+        })()}
     </div>
   );
 }

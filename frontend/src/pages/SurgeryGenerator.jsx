@@ -723,6 +723,7 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
   );
 
   return (
+    <>
     <div className="space-y-5">
       {/* Barra unificada: Abas Multi-Laudo + Ações de Contexto (mesmo padrão do Ultrassom) */}
       <div className="rounded-xl p-1.5 border border-vetaro-border bg-vetaro-surface flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
@@ -1416,6 +1417,7 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
           </div>
         </section>
       )}
+    </div>
 
       {/* SLIDE-OVER DRAWER: BIBLIOTECA DE MODELOS CIRÚRGICOS */}
       {modelsDrawerOpen && (
@@ -1749,6 +1751,6 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
           }}
         />
       )}
-    </div>
+    </>
   );
 }

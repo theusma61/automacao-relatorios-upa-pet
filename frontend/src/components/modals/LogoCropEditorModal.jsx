@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import {
   X,
   ZoomIn,
@@ -313,7 +314,7 @@ export default function LogoCropEditorModal({
   const btnSecClass =
     'bg-vetaro-surface border-vetaro-border text-vetaro-ink hover:border-vetaro-accent hover:text-vetaro-accent';
 
-  return (
+  const modalContent = (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/65 backdrop-blur-xs p-3 sm:p-5 overflow-y-auto">
       <div className="w-full max-w-2xl rounded-xl border border-vetaro-border bg-vetaro-surface text-vetaro-ink shadow-xl overflow-hidden my-auto">
         {/* Cabeçalho do Modal */}
@@ -531,4 +532,6 @@ export default function LogoCropEditorModal({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 }

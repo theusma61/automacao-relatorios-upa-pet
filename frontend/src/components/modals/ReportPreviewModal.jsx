@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Download,
   FileCheck,
@@ -1299,7 +1300,7 @@ export default function ReportPreviewModal({
     setHasUnsavedChanges(true);
   };
 
-  return (
+  const modalContent = (
     <div
       onClick={isStudioMode ? undefined : onClose}
       className={
@@ -4458,4 +4459,6 @@ export default function ReportPreviewModal({
       />
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 }

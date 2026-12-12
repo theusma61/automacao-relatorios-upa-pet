@@ -1038,6 +1038,7 @@ export default function UltrasoundGenerator({
   const isQueued = activeTab?.status === 'queued';
 
   return (
+    <>
     <div className="space-y-5">
       {/* Barra de Mini-Abas Multi-Exames de Ultrassom */}
       <div className="rounded-xl p-1.5 border border-vetaro-border bg-vetaro-surface">
@@ -1690,6 +1691,7 @@ export default function UltrasoundGenerator({
         </button>
       </div>
       )}
+    </div>
 
       {/* Onboarding interativo da pré-seleção e áudio clínico */}
       <PreSelectionOnboardingTour
@@ -1758,6 +1760,6 @@ export default function UltrasoundGenerator({
           }}
         />
       )}
-    </div>
+    </>
   );
 }
