@@ -5,6 +5,7 @@ const { obterTextoModelosParaPrompt, inferirModeloPorTexto } = require('../servi
 const { isAmbienteLocalSeguro } = require('./analisador_ia');
 const { extrairConteudoPages } = require('../documents/leitor_pages');
 const { extrairTextoDocx } = require('../documents/leitor_docx');
+const { obterMimeTypeAudio } = require('./audio_utils');
 
 function formatarDataHoje() {
   const d = new Date();
@@ -12,23 +13,6 @@ function formatarDataHoje() {
   const mes = String(d.getMonth() + 1).padStart(2, '0');
   const ano = d.getFullYear();
   return `${dia}/${mes}/${ano}`;
-}
-
-function obterMimeTypeAudio(caminhoArquivo) {
-  const ext = path.extname(caminhoArquivo).toLowerCase();
-  switch (ext) {
-    case '.m4a':
-      return 'audio/mp4';
-    case '.mp3':
-      return 'audio/mp3';
-    case '.wav':
-      return 'audio/wav';
-    case '.ogg':
-    case '.opus':
-      return 'audio/ogg';
-    default:
-      return 'audio/mp4';
-  }
 }
 
 function obterMimeTypeImagem(caminhoArquivo) {

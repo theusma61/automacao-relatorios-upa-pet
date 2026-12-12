@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const { ROOT_DIR } = require('../config/paths');
 const { GoogleGenerativeAI } = require('@google/generative-ai');
+const { obterMimeTypeAudio, validarArquivoAudio, audioParaGenerativePart } = require('./audio_utils');
 const { obterLayout } = require('../services/gerenciador_layout');
 
 const IA_RUNTIME_CONFIG_PATH = path.join(
@@ -165,9 +166,29 @@ function gerarAnaliseUltrassomMock(caminhoImagens = [], opcoes = {}) {
     ? reconciliarLaudoComOrdemOrgaos(laudoBase, ordemPreferida, perfilLaudo?.frasesNormalidade || {})
     : laudoBase;
 
+  const temAudioMock = Boolean(opcoes.caminhoAudio);
+  const metadadosAudioMock = temAudioMock
+    ? {
+        utilizado: true,
+        transcricao:
+          'Paciente Thor, canino macho 6 anos, dor à palpação cranial e suspeita de pancreatite. Baço discretamente aumentado, vesícula biliar com lama biliar móvel, adrenais não visualizadas por gás.',
+        suspeitaClinica: 'Pancreatite aguda / dor abdominal cranial',
+        observacoesGerais: 'Correlacionar com lipase específica pancreática (cPL) e hemograma.',
+        qualidadeAudio: 'BOA',
+        aviso: null,
+        origemPorOrgao: {
+          'BAÇO': { origem: 'audio_imagem', conflito: false, resumoAudio: 'Baço discretamente aumentado.' },
+          'VESÍCULA BILIAR': { origem: 'audio_imagem', conflito: false, resumoAudio: 'Lama biliar móvel em vesícula.' },
+          'PÂNCREAS': { origem: 'somente_audio', conflito: false, resumoAudio: 'Sensibilidade cranial / suspeita de pancreatite.' }
+        },
+        orgaosComConflito: []
+      }
+    : null;
+
   return {
     paciente,
     laudo: laudoFinal,
+    ...(metadadosAudioMock ? { metadadosAudio: metadadosAudioMock } : {}),
     tokens: {
       modelo: 'mock-local',
       chave: 'local-0-tokens',
@@ -583,43 +604,356 @@ function normalizarChaveOrgao(texto) {
     .trim();
 }
 
-function somarResumosTokens(resumoVisao, resumoRedacao) {
-  if (!resumoVisao && !resumoRedacao) return null;
-  if (!resumoRedacao) {
+function somarResumosTokens(resumoVisao, resumoRedacao, resumoAudio = null) {
+  const lista = [resumoVisao, resumoRedacao, resumoAudio].filter(Boolean);
+  if (lista.length === 0) return null;
+  if (lista.length === 1 && !resumoAudio) {
+    const unico = lista[0];
     return {
-      ...resumoVisao,
-      etapas: { visao: resumoVisao, redacao: null }
+      ...unico,
+      etapas: { visao: resumoVisao || null, redacao: resumoRedacao || null }
     };
   }
-  if (!resumoVisao) {
-    return {
-      ...resumoRedacao,
-      etapas: { visao: null, redacao: resumoRedacao }
-    };
-  }
-  const promptTokens = Number(resumoVisao.promptTokens || 0) + Number(resumoRedacao.promptTokens || 0);
-  const candidatesTokens = Number(resumoVisao.candidatesTokens || 0) + Number(resumoRedacao.candidatesTokens || 0);
-  const thoughtsTokens = Number(resumoVisao.thoughtsTokens || 0) + Number(resumoRedacao.thoughtsTokens || 0);
-  const outputTokens = Number(resumoVisao.outputTokens || 0) + Number(resumoRedacao.outputTokens || 0);
-  const totalTokens = Number(resumoVisao.totalTokens || 0) + Number(resumoRedacao.totalTokens || 0);
+  const base = resumoVisao || resumoRedacao || resumoAudio;
+  const promptTokens = lista.reduce((acc, r) => acc + Number(r.promptTokens || 0), 0);
+  const candidatesTokens = lista.reduce((acc, r) => acc + Number(r.candidatesTokens || 0), 0);
+  const thoughtsTokens = lista.reduce((acc, r) => acc + Number(r.thoughtsTokens || 0), 0);
+  const outputTokens = lista.reduce((acc, r) => acc + Number(r.outputTokens || 0), 0);
+  const totalTokens = lista.reduce((acc, r) => acc + Number(r.totalTokens || 0), 0);
   const custoEstimadoUsd = Number(
-    (Number(resumoVisao.custoEstimadoUsd || 0) + Number(resumoRedacao.custoEstimadoUsd || 0)).toFixed(5)
+    lista.reduce((acc, r) => acc + Number(r.custoEstimadoUsd || 0), 0).toFixed(5)
   );
   return {
-    modelo: resumoVisao.modelo,
-    chave: resumoVisao.chave,
-    imagensQtd: resumoVisao.imagensQtd,
+    modelo: base.modelo,
+    chave: base.chave,
+    imagensQtd: resumoVisao ? resumoVisao.imagensQtd : base.imagensQtd,
     promptTokens,
     candidatesTokens,
     thoughtsTokens,
     outputTokens,
     totalTokens,
     custoEstimadoUsd,
-    ...(resumoVisao.thinkingLevel ? { thinkingLevel: resumoVisao.thinkingLevel } : {}),
+    ...(base.thinkingLevel ? { thinkingLevel: base.thinkingLevel } : {}),
     etapas: {
-      visao: resumoVisao,
-      redacao: resumoRedacao
+      visao: resumoVisao || null,
+      redacao: resumoRedacao || null,
+      ...(resumoAudio ? { audio: resumoAudio } : {})
     }
+  };
+}
+
+/**
+ * ETAPA 1B (EXTRAÇÃO CLÍNICA DE ÁUDIO PÓS-EXAME):
+ * Prompt dedicado para transcrever e estruturar o resumo de voz do veterinário
+ * (achados dinâmicos, Doppler, órgãos sem captura, suspeita clínica e dados do paciente).
+ */
+function construirPromptExtracaoAudio() {
+  return `Você é um assistente clínico veterinário especialista em ultrassonografia abdominal.
+Ouça atentamente o áudio gravado pelo médico veterinário logo após o exame ultrassonográfico e extraia SOMENTE o que foi efetivamente falado.
+
+### REGRAS OBRIGATÓRIAS:
+1. FIDELIDADE ABSOLUTA: Nunca invente medidas, órgãos, nomes ou achados que não tenham sido mencionados no áudio.
+2. ACHADOS DINÂMICOS E CLÍNICOS: Preserve fielmente detalhes que não aparecem bem em fotos estáticas (ex.: peristaltismo, mobilidade de lama biliar/sedimento, vascularização ao Doppler, dor à palpação/transdutor, quantidade estimada de líquido livre, interposição gasosa, histórico de castração/cirurgia).
+3. STATUS POR ÓRGÃO: Para cada órgão citado no áudio, classifique "statusAudio" como:
+   - "ALTERADO": quando o veterinário descrever alteração, lesão, espessamento, aumento, sedimento, litíase, líquido livre, dor focal ou suspeita.
+   - "NORMAL": quando o veterinário afirmar explicitamente que o órgão está normal/preservado.
+   - "NAO_VISUALIZADO": quando relatar que não conseguiu visualizar/avaliar o órgão (ex.: interposição gasosa).
+4. QUALIDADE DO ÁUDIO: Classifique "qualidadeAudio" como "BOA", "PARCIAL" (ruído/trechos abafados) ou "INAUDIVEL" (sem fala compreensível).
+
+### RETORNE EXCLUSIVAMENTE JSON VÁLIDO (SEM MARKDOWN):
+{
+  "transcricaoCompleta": "Transcrição limpa e fiel do áudio em português",
+  "qualidadeAudio": "BOA | PARCIAL | INAUDIVEL",
+  "paciente": {
+    "nome": "",
+    "especie": "",
+    "raca": "",
+    "sexo": "",
+    "idade": "",
+    "tutor": "",
+    "historicoCastracao": ""
+  },
+  "suspeitaClinica": "Queixa principal, sinais clínicos ou suspeita diagnóstica mencionada (ou vazio)",
+  "observacoesPorOrgao": [
+    {
+      "orgao": "Nome canônico do órgão (ex.: BEXIGA, RIM ESQUERDO, RIM DIREITO, FÍGADO, VESÍCULA BILIAR, BAÇO, ESTÔMAGO, ALÇAS INTESTINAIS, PÂNCREAS, GLÂNDULA ADRENAL, CAVIDADE ABDOMINAL, LINFONODOS, ÚTERO, OVÁRIOS, PRÓSTATA)",
+      "sigla": "Sigla opcional (BEX, RE, RD, FIG, VB, BACO, EST, DUO, JJ, PANC, AE, AD, LL)",
+      "statusAudio": "ALTERADO | NORMAL | NAO_VISUALIZADO",
+      "achadosFalados": "Descrição clínica fiel do que foi falado para este órgão",
+      "medidasFaladas": ["0,34 cm"]
+    }
+  ],
+  "observacoesGerais": "Recomendações, exames complementares sugeridos ou observações gerais de conclusão (ou vazio)"
+}`;
+}
+
+/**
+ * Executa a Etapa 1B (extração de áudio) com degradação graciosa:
+ * se o áudio falhar ou estiver inaudível, o laudo continua normalmente usando apenas as imagens.
+ */
+async function extrairObservacoesDeAudio(caminhoAudio, executarComFallbackChavesFn, opcoes = {}) {
+  const validacao = validarArquivoAudio(caminhoAudio, { mimeFallback: opcoes.mimeAudio || '' });
+  if (!validacao.valido) {
+    return {
+      sucesso: false,
+      dadosAudio: null,
+      resumoTokens: null,
+      aviso: validacao.erro
+    };
+  }
+  try {
+    const parteAudio = audioParaGenerativePart(caminhoAudio, opcoes.mimeAudio || '', validacao);
+    const promptAudio = construirPromptExtracaoAudio();
+    const { jsonParsed, resumoTokens } = await executarComFallbackChavesFn(
+      [promptAudio, parteAudio],
+      'ETAPA 1B - ÁUDIO',
+      0,
+      {
+        preferirModeloRapido: true,
+        validarSchema: (parsed) => {
+          if (!parsed || typeof parsed !== 'object') return 'payload de áudio não é objeto';
+          if (typeof parsed.transcricaoCompleta !== 'string') return 'transcricaoCompleta ausente';
+          return null;
+        }
+      }
+    );
+
+    const qualidade = String(jsonParsed?.qualidadeAudio || 'BOA').toUpperCase();
+    const transcricao = String(jsonParsed?.transcricaoCompleta || '').trim();
+    if (qualidade === 'INAUDIVEL' || !transcricao) {
+      return {
+        sucesso: false,
+        dadosAudio: null,
+        resumoTokens: resumoTokens || null,
+        aviso: 'Áudio sem fala compreensível; laudo gerado apenas a partir das imagens.'
+      };
+    }
+
+    return {
+      sucesso: true,
+      dadosAudio: jsonParsed,
+      resumoTokens: resumoTokens || null,
+      aviso: qualidade === 'PARCIAL'
+        ? 'Alguns trechos do áudio estavam abafados ou com ruído; confira os achados destacados.'
+        : null
+    };
+  } catch (err) {
+    console.warn(`⚠️ [ETAPA 1B - ÁUDIO] Falha ao processar áudio (${err?.message || err}). Prosseguindo apenas com imagens.`);
+    return {
+      sucesso: false,
+      dadosAudio: null,
+      resumoTokens: null,
+      aviso: 'Não foi possível processar o áudio neste momento; o laudo foi gerado com base nas imagens.'
+    };
+  }
+}
+
+function ehCampoPacienteVazioOuGenerico(valor) {
+  const v = String(valor || '').trim().toLowerCase();
+  return !v || v === 'não identificado' || v === 'nao identificado' || v === 'paciente' || v === 'não informado' || v === 'nao informado' || v === 'srd';
+}
+
+/**
+ * Funde de forma determinística (0 tokens) os dados extraídos do áudio (Etapa 1B)
+ * com a auditoria visual pura (Etapa 1A) e as observações por foto.
+ *
+ * Regras clínicas:
+ * 1. Paciente: preenche apenas lacunas vazias/genéricas sem sobrescrever OCR válido do aparelho.
+ * 2. Órgão com foto + áudio: mescla os achados e detecta conflito explícito (ex.: áudio diz NORMAL
+ *    mas imagem está ALTERADO, ou vice-versa) sem NUNCA apagar o achado visual.
+ * 3. Órgão citado apenas no áudio (sem foto): gera observação estruturada para forçar a Etapa 2
+ *    a redigir aquele órgão no lugar de deixá-lo como normalidade estática ou não visualizado.
+ */
+function fundirAudioComAuditoriaVisual({
+  classificacaoImagens = [],
+  pacienteBruto = {},
+  observacoesVeterinario = [],
+  dadosAudio = null,
+  avisoAudio = null
+}) {
+  const pacienteFundido = { ...(pacienteBruto || {}) };
+  const observacoesFundidas = Array.isArray(observacoesVeterinario) ? [...observacoesVeterinario] : [];
+  const origemPorOrgao = {};
+  const orgaosComConflito = [];
+
+  if (!dadosAudio || typeof dadosAudio !== 'object') {
+    return {
+      pacienteFundido,
+      observacoesFundidas,
+      contextoClinicoAudio: null,
+      metadadosAudio: avisoAudio
+        ? {
+            utilizado: false,
+            transcricao: '',
+            suspeitaClinica: '',
+            observacoesGerais: '',
+            qualidadeAudio: 'ERRO',
+            aviso: avisoAudio,
+            origemPorOrgao: {},
+            orgaosComConflito: []
+          }
+        : null
+    };
+  }
+
+  // 1. Preenchimento de lacunas do paciente (sem sobrescrever dados já lidos das imagens)
+  const pacAudio = dadosAudio.paciente && typeof dadosAudio.paciente === 'object' ? dadosAudio.paciente : {};
+  ['nome', 'especie', 'raca', 'sexo', 'idade', 'tutor', 'historicoCastracao'].forEach((campo) => {
+    const valAudio = String(pacAudio[campo] || '').trim();
+    if (valAudio && ehCampoPacienteVazioOuGenerico(pacienteFundido[campo])) {
+      pacienteFundido[campo] = valAudio;
+    }
+  });
+
+  // 2. Cruzamento órgão a órgão (Áudio x Auditoria Visual)
+  const obsAudioLista = Array.isArray(dadosAudio.observacoesPorOrgao) ? dadosAudio.observacoesPorOrgao : [];
+  obsAudioLista.forEach((itemAudio) => {
+    const orgaoAudio = String(itemAudio?.orgao || '').trim();
+    const siglaAudio = String(itemAudio?.sigla || '').trim();
+    const achadosFalados = String(itemAudio?.achadosFalados || '').trim();
+    const medidasFaladas = Array.isArray(itemAudio?.medidasFaladas)
+      ? itemAudio.medidasFaladas.map((m) => String(m || '').trim()).filter(Boolean)
+      : [];
+    const statusAudio = String(itemAudio?.statusAudio || 'ALTERADO').toUpperCase();
+
+    if (!orgaoAudio || (!achadosFalados && medidasFaladas.length === 0)) return;
+
+    const textoMedidas = medidasFaladas.length > 0 ? ` (medidas faladas: ${medidasFaladas.join(', ')})` : '';
+    const resumoAudio = `${achadosFalados}${textoMedidas}`.trim();
+
+    const imagensCorrespondentes = classificacaoImagens.filter((cls) =>
+      imagemPertenceAoOrgao(cls, orgaoAudio, { temTopicoLinfonodos: true }) ||
+      imagemPertenceAoOrgao({ orgao: orgaoAudio, sigla: siglaAudio }, cls?.orgao || '', { temTopicoLinfonodos: true })
+    );
+
+    const chaveDisplay = orgaoAudio.toUpperCase();
+
+    if (imagensCorrespondentes.length > 0) {
+      const statusesVisuais = imagensCorrespondentes.map((i) => String(i?.statusVisual || 'NORMAL').toUpperCase());
+      const imagemAlterada = statusesVisuais.includes('ALTERADO');
+      const imagemNormal = !imagemAlterada && !statusesVisuais.includes('SUSPEITO') && statusesVisuais.includes('NORMAL');
+
+      const conflitoAudioNormalVsImgAlterada = statusAudio === 'NORMAL' && imagemAlterada;
+      const conflitoAudioAlteradoVsImgNormal = statusAudio === 'ALTERADO' && imagemNormal;
+      const temConflito = conflitoAudioNormalVsImgAlterada || conflitoAudioAlteradoVsImgNormal;
+
+      if (temConflito) {
+        const motivoConflito = conflitoAudioNormalVsImgAlterada
+          ? `Áudio relatou aspecto normal ("${resumoAudio}"), mas a imagem sugere alteração visual. Revisar antes de assinar.`
+          : `Áudio relatou alteração clínica ("${resumoAudio}"), enquanto a captura estática pareceu normal.`;
+        orgaosComConflito.push({
+          orgao: chaveDisplay,
+          statusAudio,
+          statusVisual: imagemAlterada ? 'ALTERADO' : 'NORMAL',
+          resumoAudio,
+          motivo: motivoConflito
+        });
+      }
+
+      const indicePrimeiraImg = Number.isInteger(Number(imagensCorrespondentes[0]?.indice))
+        ? Number(imagensCorrespondentes[0].indice)
+        : undefined;
+
+      // Nunca apaga o achado visual: quando áudio diz NORMAL mas imagem está ALTERADO,
+      // sinaliza explicitamente para a Etapa 2 manter o achado visual e mencionar correlação.
+      const prefixoObs = conflitoAudioNormalVsImgAlterada
+        ? '[Áudio pós-exame — possível divergência com imagem; NÃO apagar achado visual] '
+        : '[Áudio pós-exame] ';
+
+      observacoesFundidas.push({
+        ...(indicePrimeiraImg !== undefined ? { index: indicePrimeiraImg } : {}),
+        orgao: orgaoAudio,
+        sigla: siglaAudio || imagensCorrespondentes[0]?.sigla || '',
+        observacao: `${prefixoObs}${resumoAudio}`,
+        origem: 'audio',
+        statusAudio
+      });
+
+      origemPorOrgao[chaveDisplay] = {
+        origem: 'audio_imagem',
+        conflito: temConflito,
+        resumoAudio,
+        statusAudio,
+        sigla: siglaAudio || imagensCorrespondentes[0]?.sigla || ''
+      };
+    } else {
+      // Órgão citado SOMENTE no áudio (sem foto correspondente)
+      observacoesFundidas.push({
+        orgao: orgaoAudio,
+        sigla: siglaAudio,
+        observacao: `[Relato em áudio pós-exame — sem captura estática] ${resumoAudio}`,
+        origem: 'audio',
+        statusAudio
+      });
+
+      origemPorOrgao[chaveDisplay] = {
+        origem: 'somente_audio',
+        conflito: false,
+        resumoAudio,
+        statusAudio,
+        sigla: siglaAudio || ''
+      };
+    }
+  });
+
+  const suspeitaClinica = String(dadosAudio.suspeitaClinica || '').trim();
+  const observacoesGerais = String(dadosAudio.observacoesGerais || '').trim();
+  const transcricao = String(dadosAudio.transcricaoCompleta || '').trim();
+  const qualidadeAudio = String(dadosAudio.qualidadeAudio || 'BOA').toUpperCase();
+
+  const contextoClinicoAudio = (suspeitaClinica || observacoesGerais || orgaosComConflito.length > 0)
+    ? {
+        suspeitaClinica,
+        observacoesGerais,
+        conflitosAudioImagem: orgaosComConflito
+      }
+    : null;
+
+  return {
+    pacienteFundido,
+    observacoesFundidas,
+    contextoClinicoAudio,
+    metadadosAudio: {
+      utilizado: true,
+      transcricao,
+      suspeitaClinica,
+      observacoesGerais,
+      qualidadeAudio,
+      aviso: avisoAudio || null,
+      origemPorOrgao,
+      orgaosComConflito
+    }
+  };
+}
+
+/**
+ * Mapeia os órgãos citados no áudio para os nomes canônicos exatos da ordemEfetiva do laudo
+ * usando a mesma heurística oficial imagemPertenceAoOrgao (evita divergência de badges no frontend
+ * para sinônimos como "GLÂNDULA ADRENAL" -> "ADRENAL ESQUERDA/DIREITA" ou "BEXIGA" -> "VESÍCULA URINÁRIA").
+ */
+function enriquecerOrigemAudioParaOrdemEfetiva(metadadosAudio, ordemEfetiva = [], opcoesMatch = {}) {
+  if (!metadadosAudio || !metadadosAudio.origemPorOrgao || !Array.isArray(ordemEfetiva) || ordemEfetiva.length === 0) {
+    return metadadosAudio;
+  }
+  const mapaOriginal = metadadosAudio.origemPorOrgao;
+  const entradas = Object.entries(mapaOriginal);
+  if (entradas.length === 0) return metadadosAudio;
+
+  const mapaEnriquecido = { ...mapaOriginal };
+  for (const nomeOrgaoLaudo of ordemEfetiva) {
+    if (!nomeOrgaoLaudo || mapaEnriquecido[nomeOrgaoLaudo]) continue;
+    const match = entradas.find(([orgaoAudio, info]) =>
+      imagemPertenceAoOrgao({ orgao: orgaoAudio, sigla: info?.sigla || '' }, nomeOrgaoLaudo, opcoesMatch) ||
+      imagemPertenceAoOrgao({ orgao: nomeOrgaoLaudo, sigla: '' }, orgaoAudio, opcoesMatch)
+    );
+    if (match) {
+      mapaEnriquecido[nomeOrgaoLaudo] = { ...match[1] };
+    }
+  }
+
+  return {
+    ...metadadosAudio,
+    origemPorOrgao: mapaEnriquecido
   };
 }
 
@@ -1053,6 +1387,7 @@ function classificarOrgaosParaRedacao({
 
   const posicoesImagensAssociadas = new Set();
   const indicesObsAssociadas = new Set();
+  const obsAssociadas = new Set();
 
   for (const nomeOrgao of ordemEfetiva) {
     const norm = normalizarChaveOrgao(nomeOrgao);
@@ -1074,8 +1409,11 @@ function classificarOrgaosParaRedacao({
           const idxImg = Number(img?.indice);
           return Number.isInteger(idxImg) && Number.isInteger(idxObs) && idxImg === idxObs;
         });
-      if (casou && Number.isInteger(idxObs)) {
-        indicesObsAssociadas.add(idxObs);
+      if (casou) {
+        obsAssociadas.add(obs);
+        if (Number.isInteger(idxObs)) {
+          indicesObsAssociadas.add(idxObs);
+        }
       }
       return casou;
     });
@@ -1088,7 +1426,15 @@ function classificarOrgaosParaRedacao({
 
     const statuses = imagensDoOrgao.map((i) => String(i?.statusVisual || 'NORMAL').toUpperCase());
     const temObsVet = obsDoOrgao.length > 0;
-    const temObsAlteracao = obsDoOrgao.some((o) => !observacaoVeterinarioIndicaNormalidade(o.observacao));
+    const temObsAudioNaoVisualizado = obsDoOrgao.some(
+      (o) => o?.origem === 'audio' && String(o?.statusAudio || '').toUpperCase() === 'NAO_VISUALIZADO'
+    );
+    const temObsAlteracao = obsDoOrgao.some((o) => {
+      if (o?.origem === 'audio' && o?.statusAudio) {
+        return String(o.statusAudio).toUpperCase() === 'ALTERADO';
+      }
+      return !observacaoVeterinarioIndicaNormalidade(o.observacao);
+    });
     const temAlterado = statuses.includes('ALTERADO') || temObsAlteracao;
     const temSuspeito = !temAlterado && statuses.includes('SUSPEITO');
     const temNormal = statuses.includes('NORMAL');
@@ -1142,7 +1488,7 @@ function classificarOrgaosParaRedacao({
     if (temObsVet) {
       orgaosParaRedigir.push({
         orgao: nomeOrgao,
-        motivo: 'observacao_veterinario',
+        motivo: (temObsAudioNaoVisualizado && !temNormal) ? 'nao_visualizado' : 'observacao_veterinario',
         statusConsolidado,
         imagensDoOrgao,
         obsDoOrgao,
@@ -1268,12 +1614,14 @@ function classificarOrgaosParaRedacao({
     g.imagens.push(cls);
     obsVinculada.forEach((o) => {
       if (!g.obs.includes(o)) g.obs.push(o);
+      obsAssociadas.add(o);
       if (Number.isInteger(Number(o?.index))) indicesObsAssociadas.add(Number(o.index));
     });
   });
 
   // Observações do veterinário que não casaram com nenhum órgão nem com nenhuma imagem da Etapa 1
   observacoesVeterinario.forEach((obs) => {
+    if (obsAssociadas.has(obs)) return;
     const idxObs = Number(obs?.index);
     if (Number.isInteger(idxObs) && indicesObsAssociadas.has(idxObs)) return;
     const nomeBruto = (obs?.orgao && !/sem identifica/i.test(obs.orgao))
@@ -1290,13 +1638,30 @@ function classificarOrgaosParaRedacao({
     const nomesOrfaos = [];
     for (const [, grupo] of gruposOrfaos.entries()) {
       const sts = grupo.imagens.map((i) => String(i?.statusVisual || 'NORMAL').toUpperCase());
-      const temObsAlt = grupo.obs.some((o) => !observacaoVeterinarioIndicaNormalidade(o.observacao));
+      const temObsAudioNaoVis = grupo.obs.some(
+        (o) => o?.origem === 'audio' && String(o?.statusAudio || '').toUpperCase() === 'NAO_VISUALIZADO'
+      );
+      const temObsAlt = grupo.obs.some((o) => {
+        if (o?.origem === 'audio' && o?.statusAudio) {
+          return String(o.statusAudio).toUpperCase() === 'ALTERADO';
+        }
+        return !observacaoVeterinarioIndicaNormalidade(o.observacao);
+      });
       const ehAlt = sts.includes('ALTERADO') || temObsAlt;
       const ehSusp = !ehAlt && sts.includes('SUSPEITO');
-      const statusCons = ehAlt ? 'ALTERADO' : ehSusp ? 'SUSPEITO' : 'NORMAL';
+      const ehNorm = sts.includes('NORMAL');
+      const statusCons = ehAlt
+        ? 'ALTERADO'
+        : ehSusp
+          ? 'SUSPEITO'
+          : (temObsAudioNaoVis && !ehNorm)
+            ? 'NAO_VISUALIZADO'
+            : 'NORMAL';
       const motivo = (ehAlt || ehSusp)
         ? 'alterado_ou_suspeito'
-        : (grupo.obs.length > 0 ? 'observacao_veterinario' : 'normal_com_medidas');
+        : (temObsAudioNaoVis && !ehNorm)
+          ? 'nao_visualizado'
+          : (grupo.obs.length > 0 ? 'observacao_veterinario' : 'normal_com_medidas');
 
       nomesOrfaos.push(grupo.nome);
       orgaosParaRedigir.push({
@@ -1343,7 +1708,8 @@ function construirPromptRedacaoLaudo({
   nomeClinica = 'Vetaro',
   identificacaoProfissional = 'Médico(a) Veterinário(a)',
   usarEstiloClonado = false,
-  estiloClinico = null
+  estiloClinico = null,
+  contextoClinicoAudio = null
 }) {
   const regraSubitens = estiloClinico?.usarSubitensComTraco
     ? '- PRESERVE AS QUEBRAS DE LINHA E OS TRAÇOS ("\\n- ") nos órgãos cujo modelo padrão utiliza sub-itens.'
@@ -1395,7 +1761,8 @@ function construirPromptRedacaoLaudo({
    - Se motivo for "historico_castracao", informe de forma objetiva conforme "paciente.historicoCastracao".
    - Se motivo for "nao_visualizado", informe objetivamente que não foi visualizado/avaliado (mencionando o motivo se constar em "achadosImagens", ex.: interposição gasosa), sem inventar medidas ou declarar normalidade.
 5. CONSIDERAÇÕES (motivo "consideracoes"):
-   - Redija uma conclusão/conduta coerente com "resumoAlteracoesExame". Se não houver alterações, use formulação sucinta de acompanhamento conforme indicação clínica.
+   - Redija uma conclusão/conduta coerente com "resumoAlteracoesExame". Se "contextoClinicoAudio" informar "suspeitaClinica" ou "observacoesGerais" ditadas pelo veterinário, correlacione os achados com a suspeita clínica e inclua recomendações pertinentes. Se não houver alterações, use formulação sucinta de acompanhamento conforme indicação clínica.
+   - Se uma observação em "observacoesVeterinario" trouxer o aviso de possível divergência entre áudio e imagem, NÃO apague o achado visual; mantenha a descrição visual objetiva e redija de forma técnica e cautelosa.
 6. FORMATAÇÃO, ESTILO CLÍNICO E DIAGNÓSTICOS DIFERENCIAIS:
    - Use EXATAMENTE o mesmo nome de "orgao" fornecido na entrada (respeitando maiúsculas/minúsculas).
    - INÍCIO DE FRASE E FLUIDEZ: Comece SEMPRE o campo "texto" com letra MAIÚSCULA em frase completa e autônoma (ex.: "Em topografia habitual...", "Localizado em topografia habitual...", "Segmentos parcialmente visibilizados..."). NUNCA comece com minúscula (proibido "urinária com...", "apresentando..."), NUNCA complete sintaticamente o título do órgão e NUNCA repita o nome do órgão no início da frase (proibido "Estômago apresentando..." sob o tópico ESTOMAGO).
@@ -1405,7 +1772,7 @@ function construirPromptRedacaoLaudo({
    ${regraObsItalico}
 
 ### DADOS DO EXAME:
-${JSON.stringify({ paciente, resumoAlteracoesExame, orgaosParaRedigir: itensPayload }, null, 2)}
+${JSON.stringify({ paciente, resumoAlteracoesExame, ...(contextoClinicoAudio ? { contextoClinicoAudio } : {}), orgaosParaRedigir: itensPayload }, null, 2)}
 
 ### RETORNE EXCLUSIVAMENTE JSON VÁLIDO (SEM MARKDOWN):
 {
@@ -2062,14 +2429,27 @@ RETORNE EXCLUSIVAMENTE JSON VÁLIDO (sem markdown):
       jsonParsed.nomesArquivosOrdenados,
       mapaPrioridadesEfetivo
     );
+    if (opcoes.caminhoAudio) {
+      console.warn('⚠️ [MODO LEGADO] Áudio clínico auxiliar não é processado com USAR_PIPELINE_2_ETAPAS=false.');
+      jsonParsed.metadadosAudio = {
+        utilizado: false,
+        transcricao: '',
+        suspeitaClinica: '',
+        observacoesGerais: '',
+        qualidadeAudio: 'ERRO',
+        aviso: 'Áudio clínico auxiliar disponível apenas no pipeline padrão de 2 etapas; laudo gerado apenas com as imagens.',
+        origemPorOrgao: {},
+        orgaosComConflito: []
+      };
+    }
     return jsonParsed;
   }
 
   // =========================================================================
-  // MODO DEFAULT: PIPELINE EM 2 ETAPAS (VISÃO PURA -> BACKEND -> REDAÇÃO)
+  // MODO DEFAULT: PIPELINE EM 2 ETAPAS (VISÃO PURA + ÁUDIO PARALELO -> BACKEND -> REDAÇÃO)
   // =========================================================================
   const promptVisao = construirPromptAuditoriaVisual(blocoObservacoesVetEtapa1, caminhoImagens.length);
-  const { jsonParsed: resultadoEtapa1, resumoTokens: resumoTokensVisao } = await executarComFallbackChaves(
+  const promessaVisao = executarComFallbackChaves(
     montarPartesImagens(promptVisao),
     'ETAPA 1 - VISÃO',
     caminhoImagens.length,
@@ -2087,10 +2467,39 @@ RETORNE EXCLUSIVAMENTE JSON VÁLIDO (sem markdown):
     }
   );
 
+  const promessaAudio = opcoes.caminhoAudio
+    ? extrairObservacoesDeAudio(opcoes.caminhoAudio, executarComFallbackChaves, {
+        mimeAudio: opcoes.mimeAudio || ''
+      })
+    : Promise.resolve(null);
+
+  const [resVisao, resAudio] = await Promise.all([promessaVisao, promessaAudio]);
+  const { jsonParsed: resultadoEtapa1, resumoTokens: resumoTokensVisao } = resVisao;
+  const resumoTokensAudio = resAudio?.resumoTokens || null;
+
   const classificacaoImagens = Array.isArray(resultadoEtapa1?.classificacaoImagens)
     ? resultadoEtapa1.classificacaoImagens
     : [];
-  const pacienteBruto = resultadoEtapa1?.paciente || {};
+  const pacienteVisao = resultadoEtapa1?.paciente || {};
+
+  const {
+    pacienteFundido: pacienteBruto,
+    observacoesFundidas: observacoesComAudio,
+    contextoClinicoAudio,
+    metadadosAudio
+  } = fundirAudioComAuditoriaVisual({
+    classificacaoImagens,
+    pacienteBruto: pacienteVisao,
+    observacoesVeterinario,
+    dadosAudio: resAudio?.sucesso ? resAudio.dadosAudio : null,
+    avisoAudio: resAudio?.aviso || null
+  });
+
+  if (metadadosAudio?.utilizado) {
+    console.log(
+      `🎙️ [ETAPA 1B - ÁUDIO] Transcrição integrada (${Object.keys(metadadosAudio.origemPorOrgao || {}).length} órgão(s) citado(s), ${(metadadosAudio.orgaosComConflito || []).length} conflito(s) sinalizado(s)).`
+    );
+  }
 
   const classificacaoOrgaos = classificarOrgaosParaRedacao({
     classificacaoImagens,
@@ -2098,7 +2507,7 @@ RETORNE EXCLUSIVAMENTE JSON VÁLIDO (sem markdown):
     ordemOrgaos,
     estiloClinico: usarEstiloClonado ? layout.writing_style_json : null,
     frasesNormalidade: opcoesOrgaos.frasesNormalidade,
-    observacoesVeterinario
+    observacoesVeterinario: observacoesComAudio
   });
 
   console.log(
@@ -2116,7 +2525,8 @@ RETORNE EXCLUSIVAMENTE JSON VÁLIDO (sem markdown):
       nomeClinica,
       identificacaoProfissional,
       usarEstiloClonado,
-      estiloClinico: usarEstiloClonado ? layout.writing_style_json : null
+      estiloClinico: usarEstiloClonado ? layout.writing_style_json : null,
+      contextoClinicoAudio
     });
 
     try {
@@ -2141,7 +2551,16 @@ RETORNE EXCLUSIVAMENTE JSON VÁLIDO (sem markdown):
   }
 
   const laudoMesclado = mesclarLaudoComNormalidadeBackend(classificacaoOrgaos, laudoEtapa2);
-  const resumoTokensTotal = somarResumosTokens(resumoTokensVisao, resumoTokensRedacao);
+  const resumoTokensTotal = somarResumosTokens(resumoTokensVisao, resumoTokensRedacao, resumoTokensAudio);
+
+  const temTopicoLinfonodosEfetivo = (classificacaoOrgaos.ordemEfetiva || []).some(
+    (o) => /^LINFONOD/.test(normalizarChaveOrgao(o))
+  );
+  const metadadosAudioFinal = enriquecerOrigemAudioParaOrdemEfetiva(
+    metadadosAudio,
+    classificacaoOrgaos.ordemEfetiva,
+    { temTopicoLinfonodos: temTopicoLinfonodosEfetivo }
+  );
 
   const jsonFinal = {
     paciente: sanitizarDadosPaciente(pacienteBruto, nomeClinica),
@@ -2150,7 +2569,8 @@ RETORNE EXCLUSIVAMENTE JSON VÁLIDO (sem markdown):
       laudoMesclado,
       classificacaoOrgaos.ordemEfetiva,
       opcoes.perfilLaudo?.frasesNormalidade || {}
-    )
+    ),
+    ...(metadadosAudioFinal ? { metadadosAudio: metadadosAudioFinal } : {})
   };
 
   if (resumoTokensTotal) {
@@ -2826,6 +3246,11 @@ module.exports = {
   garantirMedidasNoTextoNormal,
   formatarNomeProprioSeCaixaAlta,
   somarResumosTokens,
+  construirPromptExtracaoAudio,
+  extrairObservacoesDeAudio,
+  fundirAudioComAuditoriaVisual,
+  enriquecerOrigemAudioParaOrdemEfetiva,
+  obterMimeTypeAudio,
   ORDEM_ORGAOS_PADRAO_VETARO,
   FRASES_NORMALIDADE_PADRAO_VETARO,
   ordenarImagensCanonicamente,

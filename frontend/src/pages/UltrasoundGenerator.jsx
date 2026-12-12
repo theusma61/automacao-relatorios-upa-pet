@@ -26,10 +26,19 @@ import {
 } from '../components/icons/VetaroIcons';
 import ReportPreviewModal from '../components/modals/ReportPreviewModal';
 import { api } from '../services/api';
-import { salvarFotosRascunho, carregarFotosRascunho, limparFotosRascunho } from '../services/offlineDraftDb';
+import {
+  salvarFotosRascunho,
+  carregarFotosRascunho,
+  limparFotosRascunho,
+  salvarAudioRascunho,
+  carregarAudioRascunho,
+  limparAudioRascunho
+} from '../services/offlineDraftDb';
 import VolanteSelectorBar from '../components/VolanteSelectorBar';
 import UltrasoundImageSelector, { ordenarImagensPorOrgao } from '../components/UltrasoundImageSelector';
 import UltrasoundLightboxModal from '../components/modals/UltrasoundLightboxModal';
+import AudioRecorderInput from '../components/AudioRecorderInput';
+import UltrasoundAudioTour, { AUDIO_TOUR_STORAGE_KEY } from '../components/UltrasoundAudioTour';
 
 // Limites seguros calibrados para VPS Linux 2 vCPUs / 4 GB RAM
 // (Ultrassom carrega até 25 capturas Mindray por aba -> 4 abas abertas e até 2 gerações simultâneas; excedentes entram em fila)
@@ -42,6 +51,8 @@ function createEmptyTab(seq) {
     seq,
     mindrayFiles: [],
     rawFiles: [],
+    audioFile: null,
+    audioMeta: null,
     autoOrganOrder: true,
     isTriaging: false,
     status: 'idle', // 'idle' | 'queued' | 'generating' | 'done' | 'error'
@@ -225,6 +236,9 @@ export default function UltrasoundGenerator({
   const [activeTabId, setActiveTabId] = useState(() => tabs[0]?.id || '');
   const [previewModalTabId, setPreviewModalTabId] = useState(null);
   const [lightboxImageId, setLightboxImageId] = useState(null);
+  const [audioTourOpen, setAudioTourOpen] = useState(false);
+  const audioTourCheckedRef = useRef(false);
+  const savedAudioRef = useRef(new Map());
   const [volanteInfo, setVolanteInfo] = useState({ clinicaParceiraId: '', valorExame: '', quemPagou: 'CLINICA' });
   const [showPreSelectionAfterDone, setShowPreSelectionAfterDone] = useState(false);
 
@@ -271,10 +285,14 @@ export default function UltrasoundGenerator({
     (async () => {
       const updates = [];
       for (const tab of tabsRef.current) {
-        if (tab.status !== 'done' && (!tab.rawFiles || tab.rawFiles.length === 0)) {
-          const files = await carregarFotosRascunho(`${storageKey}_${tab.id}`);
-          if (files.length > 0) {
-            updates.push({ tabId: tab.id, files });
+        if (tab.status !== 'done') {
+          const key = `${storageKey}_${tab.id}`;
+          const files = (!tab.rawFiles || tab.rawFiles.length === 0)
+            ? await carregarFotosRascunho(key)
+            : [];
+          const audioDraft = !tab.audioFile ? await carregarAudioRascunho(key) : null;
+          if (files.length > 0 || audioDraft) {
+            updates.push({ tabId: tab.id, files, audioDraft });
           }
         }
       }
@@ -282,7 +300,13 @@ export default function UltrasoundGenerator({
       setTabs((prev) =>
         prev.map((tab) => {
           const match = updates.find((u) => u.tabId === tab.id);
-          if (!match || (tab.rawFiles && tab.rawFiles.length > 0)) return tab;
+          if (!match) return tab;
+          const nextAudio = (!tab.audioFile && match.audioDraft)
+            ? { audioFile: match.audioDraft.file, audioMeta: match.audioDraft.meta || { savedOffline: true } }
+            : {};
+          if (!match.files || match.files.length === 0 || (tab.rawFiles && tab.rawFiles.length > 0)) {
+            return { ...tab, ...nextAudio };
+          }
           const mindrayFiles = match.files.map((f, i) => {
             const meta = f._vetaroDraftMeta || {};
             return {
@@ -301,7 +325,7 @@ export default function UltrasoundGenerator({
               previewUrl: URL.createObjectURL(f)
             };
           });
-          return { ...tab, rawFiles: match.files, mindrayFiles };
+          return { ...tab, rawFiles: match.files, mindrayFiles, ...nextAudio };
         })
       );
       if (onToast) onToast('Capturas pendentes restauradas do rascunho offline.');
@@ -330,6 +354,28 @@ export default function UltrasoundGenerator({
         }));
         salvarFotosRascunho(key, t.rawFiles, metaList);
       }
+      if (t.status === 'done' || !t.audioFile) {
+        if (savedAudioRef.current.has(key)) {
+          savedAudioRef.current.delete(key);
+          limparAudioRascunho(key);
+        } else if (t.status === 'done') {
+          limparAudioRascunho(key);
+        }
+      } else if (savedAudioRef.current.get(key) !== t.audioFile) {
+        savedAudioRef.current.set(key, t.audioFile);
+        const tabIdAlvo = t.id;
+        const arquivoAlvo = t.audioFile;
+        salvarAudioRascunho(key, arquivoAlvo, t.audioMeta || {}).then((salvou) => {
+          if (!salvou) return;
+          setTabs((prev) =>
+            prev.map((item) =>
+              item.id === tabIdAlvo && item.audioFile === arquivoAlvo && !item.audioMeta?.savedOffline
+                ? { ...item, audioMeta: { ...(item.audioMeta || {}), savedOffline: true } }
+                : item
+            )
+          );
+        });
+      }
     });
   }, [tabs, storageKey]);
 
@@ -341,6 +387,28 @@ export default function UltrasoundGenerator({
   }, []);
 
   const activeTab = tabs.find((t) => t.id === activeTabId) || tabs[0];
+  const activeTabHasImages = Boolean(activeTab && activeTab.status !== 'done' && activeTab.rawFiles && activeTab.rawFiles.length > 0);
+
+  // Dispara o passo a passo guiado automaticamente no primeiro uso com imagens carregadas
+  // (depende apenas de flags estáveis para que a triagem automática não cancele o timer de 450ms)
+  useEffect(() => {
+    if (audioTourCheckedRef.current) return undefined;
+    if (!activeTabHasImages) return undefined;
+    try {
+      if (localStorage.getItem(AUDIO_TOUR_STORAGE_KEY)) {
+        audioTourCheckedRef.current = true;
+        return undefined;
+      }
+      const timer = setTimeout(() => {
+        audioTourCheckedRef.current = true;
+        setAudioTourOpen(true);
+      }, 450);
+      return () => clearTimeout(timer);
+    } catch (_) {
+      audioTourCheckedRef.current = true;
+      return undefined;
+    }
+  }, [activeTabHasImages]);
   const previewTab = previewModalTabId
     ? tabs.find((t) => t.id === previewModalTabId) || null
     : null;
@@ -409,15 +477,19 @@ export default function UltrasoundGenerator({
       return;
     }
 
-    if (target.rawFiles.length > 0 && target.status !== 'done') {
+    if ((target.rawFiles.length > 0 || target.audioFile) && target.status !== 'done') {
       const confirmar = window.confirm(
-        `Deseja fechar a aba "${getTabLabel(target)}"? As imagens selecionadas não geradas serão descartadas.`
+        `Deseja fechar a aba "${getTabLabel(target)}"? As capturas e o áudio pendentes serão descartados.`
       );
       if (!confirmar) return;
     }
 
     queueOrderRef.current = queueOrderRef.current.filter((id) => id !== tabId);
     revokeTabFiles(target);
+    const closedKey = `${storageKey}_${tabId}`;
+    savedAudioRef.current.delete(closedKey);
+    limparFotosRascunho(closedKey);
+    limparAudioRascunho(closedKey);
 
     if (tabs.length === 1) {
       const seq = nextSeqRef.current++;
@@ -773,10 +845,17 @@ export default function UltrasoundGenerator({
           fd.append('observacoesImagens', JSON.stringify(observacoesPayload));
         }
       }
+      if (currentTab.audioFile) {
+        fd.append('audio', currentTab.audioFile);
+      }
       if (volanteInfo?.clinicaParceiraId) fd.append('clinicaParceiraId', volanteInfo.clinicaParceiraId);
       if (volanteInfo?.valorExame) fd.append('valorExame', volanteInfo.valorExame);
       if (volanteInfo?.quemPagou) fd.append('quemPagou', volanteInfo.quemPagou);
-      updateTabById(tabId, { progressStage: '2/3 Analisando imagens com IA...' });
+      updateTabById(tabId, {
+        progressStage: currentTab.audioFile
+          ? '2/3 Analisando imagens + áudio clínico com IA...'
+          : '2/3 Analisando imagens com IA...'
+      });
       const stageTimer = setTimeout(() => {
         updateTabById(tabId, { progressStage: '3/3 Compilando PDF A4 e Word...' });
       }, 9000);
@@ -810,7 +889,8 @@ export default function UltrasoundGenerator({
         pdfUrl: res.pdfUrl,
         docxUrl: res.docxUrl,
         paciente: res.paciente,
-        laudo: res.laudo
+        laudo: res.laudo,
+        metadadosAudio: res.metadadosAudio || null
       };
 
       updateTabById(tabId, {
@@ -1389,6 +1469,7 @@ export default function UltrasoundGenerator({
 
         {/* Pré-Seleção Inteligente de Imagens (quando habilitada nas Configurações e houver capturas) */}
         {preSelectionEnabled && (activeTab.mindrayFiles.length > 0 || activeTab.isTriaging) ? (
+          <div data-tour="image-grid">
           <UltrasoundImageSelector
             darkMode={darkMode}
             images={activeTab.mindrayFiles}
@@ -1412,12 +1493,13 @@ export default function UltrasoundGenerator({
             }}
             onClearAll={() => {
               revokeTabFiles(activeTab);
-              updateTabById(activeTab.id, { mindrayFiles: [], rawFiles: [], isTriaging: false });
+              updateTabById(activeTab.id, { mindrayFiles: [], rawFiles: [], audioFile: null, audioMeta: null, isTriaging: false });
               if (fileInputRef.current) fileInputRef.current.value = '';
             }}
             onRetriage={handleRetriageTab}
             onOpenLightbox={(imgId) => setLightboxImageId(imgId)}
           />
+          </div>
         ) : (
         /* Dropzone Tracejada */
         <div
@@ -1519,7 +1601,7 @@ export default function UltrasoundGenerator({
                 type="button"
                 onClick={() => {
                   revokeTabFiles(activeTab);
-                  updateTabById(activeTab.id, { mindrayFiles: [], rawFiles: [] });
+                  updateTabById(activeTab.id, { mindrayFiles: [], rawFiles: [], audioFile: null, audioMeta: null });
                   if (fileInputRef.current) fileInputRef.current.value = '';
                 }}
                 className="text-[11px] font-bold underline text-rose-400 ml-2"
@@ -1529,6 +1611,23 @@ export default function UltrasoundGenerator({
             </div>
           )}
         </div>
+        )}
+
+        {/* Áudio clínico auxiliar pós-exame — anexado abaixo da grade de pré-seleção */}
+        {(activeTab.rawFiles.length > 0 || activeTab.audioFile) && (
+          <AudioRecorderInput
+            key={activeTab.id}
+            darkMode={darkMode}
+            audioFile={activeTab.audioFile || null}
+            audioMeta={activeTab.audioMeta || null}
+            disabled={isGenerating || isQueued || !podeEmitir || isCotaBloqueada}
+            onChangeAudio={(file, meta) => {
+              const targetTabId = activeTab.id;
+              updateTabById(targetTabId, { audioFile: file, audioMeta: meta });
+            }}
+            onStartTour={() => setAudioTourOpen(true)}
+            onToast={onToast}
+          />
         )}
 
         {/* Alerta de erro desta aba, se houver */}
@@ -1560,7 +1659,7 @@ export default function UltrasoundGenerator({
                   ? (activeTab?.progressStage || 'Gerando laudo com IA...')
                   : isQueued
                   ? 'Na fila de geração...'
-                  : `Gerar Laudo (${activeTab.rawFiles.length} ${activeTab.rawFiles.length === 1 ? 'foto' : 'fotos'})`}
+                  : `Gerar Laudo (${activeTab.rawFiles.length} ${activeTab.rawFiles.length === 1 ? 'foto' : 'fotos'}${activeTab.audioFile ? ' + áudio' : ''})`}
               </span>
             </button>
           </div>
@@ -1576,6 +1675,7 @@ export default function UltrasoundGenerator({
         {/* Botão Largo Principal */}
         <button
           type="button"
+          data-tour="generate-cta"
           onClick={handleGenerate}
           disabled={isGenerating || isQueued || !podeEmitir || isCotaBloqueada}
           className={`relative z-10 w-full mt-5 py-3.5 sm:py-4 rounded-xl font-extrabold text-sm sm:text-base flex items-center justify-center gap-2.5 shadow-lg transition ${
@@ -1622,7 +1722,7 @@ export default function UltrasoundGenerator({
                       const prefixo = activeTab.status === 'done' ? 'Regerar Laudo Oficial com IA' : 'Gerar Laudo Oficial com IA';
                       return `${prefixo} (${sel.length} ${sel.length === 1 ? 'foto' : 'fotos'}${
                         obsQtd > 0 ? ` • ${obsQtd} obs.` : ''
-                      })`;
+                      }${activeTab.audioFile ? ' + áudio' : ''})`;
                     })()
                   : activeTab.status === 'done'
                   ? 'Regerar Laudo Oficial com IA'
@@ -1633,6 +1733,13 @@ export default function UltrasoundGenerator({
         </button>
       </div>
       )}
+
+      {/* Passo a passo guiado (primeiro uso do áudio clínico) */}
+      <UltrasoundAudioTour
+        open={audioTourOpen}
+        darkMode={darkMode}
+        onClose={() => setAudioTourOpen(false)}
+      />
 
       {/* Visualizador Ampliado com Arraste Fluido (Pré-Seleção) */}
       {lightboxImageId && activeTab && (

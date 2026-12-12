@@ -30,7 +30,9 @@ import {
   MoreHorizontal,
   Maximize2,
   Minimize2,
-  ExternalLink
+  ExternalLink,
+  Mic,
+  AlertTriangle
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { VetaroLogo } from '../icons/VetaroIcons';
@@ -326,6 +328,10 @@ export default function ReportPreviewModal({
   }, []);
   const [examesAnteriores, setExamesAnteriores] = useState([]);
   const [evolucaoAberta, setEvolucaoAberta] = useState(false);
+  const [metadadosAudio, setMetadadosAudio] = useState(report?.metadadosAudio || null);
+  const [audioDrawerAberto, setAudioDrawerAberto] = useState(
+    () => (report?.metadadosAudio?.orgaosComConflito || []).length > 0
+  );
   const [exameAnteriorIdx, setExameAnteriorIdx] = useState(0);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [syncedOrgaoIdx, setSyncedOrgaoIdx] = useState(-1);
@@ -625,6 +631,9 @@ export default function ReportPreviewModal({
       }
     } else {
       // Ultrassom
+      const metaInicial = report?.metadadosAudio || null;
+      setMetadadosAudio(metaInicial);
+      setAudioDrawerAberto((metaInicial?.orgaosComConflito || []).length > 0);
       const orgaosIniciais = extrairOrgaosDeRelatorio(report);
       if (orgaosIniciais.length > 0) {
         setLaudoForm(orgaosIniciais);
@@ -643,6 +652,13 @@ export default function ReportPreviewModal({
             }
             if (dados && Array.isArray(dados.imagens)) {
               setImagensUltrassom(dados.imagens);
+            }
+            if (dados) {
+              const nextMetaAudio = dados.metadadosAudio || null;
+              setMetadadosAudio(nextMetaAudio);
+              if ((nextMetaAudio?.orgaosComConflito || []).length > 0) {
+                setAudioDrawerAberto(true);
+              }
             }
             if (dados && dados.paciente) {
               setPacienteForm((prev) => ({
@@ -2980,6 +2996,108 @@ export default function ReportPreviewModal({
                     </div>
                   )}
 
+                  {/* Resumo e Transcrição do Áudio Clínico Auxiliar (Etapa 1B) */}
+                  {metadadosAudio && (metadadosAudio.transcricao || metadadosAudio.aviso) && (
+                    <div
+                      className={`rounded-2xl border p-3.5 transition ${
+                        (metadadosAudio.orgaosComConflito || []).length > 0
+                          ? darkMode
+                            ? 'bg-[#171A1F] border-amber-500/40'
+                            : 'bg-amber-50/70 border-amber-300'
+                          : darkMode
+                          ? 'bg-[#0B1823] border-[#00D296]/30'
+                          : 'bg-emerald-50/60 border-[#0D5C56]/25'
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setAudioDrawerAberto((v) => !v)}
+                          className="flex items-center gap-2 text-left text-xs font-extrabold"
+                        >
+                          <Mic className="w-3.5 h-3.5 text-[#00D296] shrink-0" />
+                          <span>
+                            Áudio clínico auxiliar
+                            {metadadosAudio.utilizado ? ' · integrado ao laudo' : ' · aviso'}
+                          </span>
+                          {(metadadosAudio.orgaosComConflito || []).length > 0 && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/20 text-amber-400">
+                              <AlertTriangle className="w-3 h-3" />
+                              {metadadosAudio.orgaosComConflito.length}{' '}
+                              {metadadosAudio.orgaosComConflito.length === 1 ? 'divergência' : 'divergências'}
+                            </span>
+                          )}
+                          {audioDrawerAberto ? (
+                            <ChevronUp className="w-3.5 h-3.5 opacity-70" />
+                          ) : (
+                            <ChevronDown className="w-3.5 h-3.5 opacity-70" />
+                          )}
+                        </button>
+                      </div>
+
+                      {metadadosAudio.aviso && (
+                        <p className="mt-2 text-[11px] font-semibold text-amber-400">
+                          {metadadosAudio.aviso}
+                        </p>
+                      )}
+
+                      {audioDrawerAberto && (
+                        <div className="mt-3 space-y-2">
+                          {(metadadosAudio.orgaosComConflito || []).length > 0 && (
+                            <div
+                              className={`p-2.5 rounded-xl border text-[11px] space-y-1.5 ${
+                                darkMode
+                                  ? 'bg-amber-500/10 border-amber-500/35 text-amber-200'
+                                  : 'bg-amber-50 border-amber-300 text-amber-900'
+                              }`}
+                            >
+                              <p className="text-[10px] font-extrabold uppercase tracking-wider text-amber-400 flex items-center gap-1">
+                                <AlertTriangle className="w-3 h-3" />
+                                Pontos de atenção (Áudio × Imagem)
+                              </p>
+                              <ul className="space-y-1 list-disc pl-4">
+                                {metadadosAudio.orgaosComConflito.map((conf, cIdx) => (
+                                  <li key={`${conf.orgao || 'conf'}-${cIdx}`}>
+                                    <strong>{conf.orgao}:</strong> {conf.motivo || conf.resumoAudio}
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+
+                          {metadadosAudio.transcricao && (
+                            <div
+                              className={`p-2.5 rounded-xl border text-[11px] leading-relaxed ${
+                                darkMode
+                                  ? 'bg-[#0A141D] border-slate-800 text-slate-300'
+                                  : 'bg-white border-slate-200 text-slate-700'
+                              }`}
+                            >
+                              <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#00A878] mb-1">
+                                Transcrição do áudio
+                              </p>
+                              <p className="italic">“{metadadosAudio.transcricao}”</p>
+                            </div>
+                          )}
+
+                          {metadadosAudio.suspeitaClinica && (
+                            <p className={`text-[11px] ${darkMode ? 'text-slate-300' : 'text-slate-700'}`}>
+                              <strong className="text-[#00A878]">Suspeita clínica:</strong>{' '}
+                              {metadadosAudio.suspeitaClinica}
+                            </p>
+                          )}
+
+                          {metadadosAudio.observacoesGerais && (
+                            <p className={`text-[11px] ${darkMode ? 'text-slate-300' : 'text-slate-700'}`}>
+                              <strong className="text-[#00A878]">Observações gerais:</strong>{' '}
+                              {metadadosAudio.observacoesGerais}
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   {/* Sprint 3 — Comparativo de Exames Anteriores do Mesmo Paciente */}
                   {examesAnteriores.length > 0 && (
                     <div
@@ -3067,6 +3185,15 @@ export default function ReportPreviewModal({
                     const isActiveCard = activeOrgaoIdx === idx;
                     const mostrarDiagDif = Boolean((item.diagDif || '').trim()) || Boolean(diagDifAbertos[idx]);
                     const matchedImgIdx = isAnaliseMode ? resolverIndiceImagemParaOrgao(item.orgao, imagensUltrassom) : -1;
+                    const normOrgaoKey = String(item.orgao || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
+                    const audioOrigemInfo = metadadosAudio?.origemPorOrgao
+                      ? (metadadosAudio.origemPorOrgao[item.orgao] ||
+                          Object.entries(metadadosAudio.origemPorOrgao).find(([k]) => {
+                            const nk = String(k || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
+                            return nk === normOrgaoKey;
+                          })?.[1] ||
+                          null)
+                      : null;
                     return (
                     <div
                       key={idx}
@@ -3160,6 +3287,39 @@ export default function ReportPreviewModal({
                         </div>
 
                         <div className="flex items-center gap-1.5 shrink-0">
+                          {audioOrigemInfo?.conflito ? (
+                            <span
+                              title={`Divergência Áudio × Imagem: ${audioOrigemInfo.resumoAudio || ''}`}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/20 text-amber-400 border border-amber-500/35"
+                            >
+                              <AlertTriangle className="w-3 h-3" />
+                              <span className="hidden sm:inline">Revisar · Conflito</span>
+                            </span>
+                          ) : audioOrigemInfo?.origem === 'somente_audio' ? (
+                            <span
+                              title={`Relatado no áudio: ${audioOrigemInfo.resumoAudio || ''}`}
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${
+                                darkMode
+                                  ? 'bg-sky-500/15 text-sky-300 border-sky-500/30'
+                                  : 'bg-sky-50 text-sky-700 border-sky-200'
+                              }`}
+                            >
+                              <Mic className="w-3 h-3" />
+                              <span className="hidden sm:inline">Só Áudio</span>
+                            </span>
+                          ) : audioOrigemInfo?.origem === 'audio_imagem' ? (
+                            <span
+                              title={`Complementado pelo áudio: ${audioOrigemInfo.resumoAudio || ''}`}
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${
+                                darkMode
+                                  ? 'bg-[#00D296]/15 text-[#00D296] border-[#00D296]/30'
+                                  : 'bg-emerald-50 text-[#0D5C56] border-emerald-200'
+                              }`}
+                            >
+                              <Mic className="w-3 h-3" />
+                              <span className="hidden sm:inline">Áudio + Imagem</span>
+                            </span>
+                          ) : null}
                           {isSyncedFocus && (
                             <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#00D296]/15 text-[#00D296]">
                               Foto {activeImageIdx + 1}/{imagensUltrassom.length}

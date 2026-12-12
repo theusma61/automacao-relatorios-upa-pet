@@ -331,23 +331,43 @@ const storage = multer.diskStorage({
     cb(null, `${Date.now()}_${Math.random().toString(36).substring(7)}${ext}`);
   }
 });
-const ALLOWED_UPLOAD_EXT = /\.(png|jpe?g|webp|pdf|docx?|pages|txt|mp3|wav|m4a|ogg|webm|aac)$/i;
+const ALLOWED_UPLOAD_EXT = /\.(png|jpe?g|webp|pdf|docx?|pages|txt|mp3|wav|m4a|mp4|ogg|opus|webm|aac)$/i;
+const ALLOWED_IMAGE_UPLOAD_EXT = /\.(png|jpe?g|webp)$/i;
+const ALLOWED_AUDIO_UPLOAD_EXT = /\.(mp3|wav|m4a|mp4|ogg|opus|webm|aac)$/i;
 const ALLOWED_UPLOAD_MIME_PREFIXES = ['image/', 'audio/', 'text/plain'];
 const ALLOWED_UPLOAD_MIMES = new Set([
   'application/pdf',
   'application/msword',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   'application/vnd.apple.pages',
-  'application/octet-stream'
+  'application/octet-stream',
+  'video/webm',
+  'video/mp4'
 ]);
 const upload = multer({
   storage,
-  limits: { fileSize: 25 * 1024 * 1024, files: 25 },
+  limits: { fileSize: 25 * 1024 * 1024, files: 26 },
   fileFilter: (req, file, cb) => {
     const ext = path.extname(file.originalname || '').toLowerCase();
-    const mime = (file.mimetype || '').toLowerCase();
+    const mime = (file.mimetype || '').split(';')[0].trim().toLowerCase();
     if (ext === '.svg' || mime === 'image/svg+xml') {
       return cb(new Error('Arquivos SVG não são permitidos por segurança.'));
+    }
+    if (file.fieldname === 'imagens') {
+      const imgExtOk = ALLOWED_IMAGE_UPLOAD_EXT.test(ext);
+      const imgMimeOk = mime.startsWith('image/') || mime === 'application/octet-stream';
+      if (imgExtOk && imgMimeOk) return cb(null, true);
+      return cb(new Error(`Formato de imagem não suportado (${ext || mime || 'desconhecido'}). Envie JPG, PNG ou WEBP.`));
+    }
+    if (file.fieldname === 'audio') {
+      const audExtOk = ALLOWED_AUDIO_UPLOAD_EXT.test(ext);
+      const audMimeOk =
+        mime.startsWith('audio/') ||
+        mime === 'video/webm' ||
+        mime === 'video/mp4' ||
+        mime === 'application/octet-stream';
+      if (audExtOk && audMimeOk) return cb(null, true);
+      return cb(new Error(`Formato de áudio não suportado (${ext || mime || 'desconhecido'}). Envie MP3, M4A, MP4, WAV, OGG, OPUS, WEBM ou AAC.`));
     }
     const extOk = ALLOWED_UPLOAD_EXT.test(ext);
     const mimeOk = ALLOWED_UPLOAD_MIMES.has(mime) || ALLOWED_UPLOAD_MIME_PREFIXES.some((p) => mime.startsWith(p));
@@ -995,12 +1015,16 @@ app.get('/api/ultrassom/:jobId/dados', exigirAutenticacao, async (req, res) => {
 
     let estiloOverrideUs = null;
     let imagensExame = [];
+    let metadadosAudioUs = null;
     const metaUsPath = path.join(jobFolder, 'meta_exame.json');
     if (fs.existsSync(metaUsPath)) {
       try {
         const metaUs = JSON.parse(fs.readFileSync(metaUsPath, 'utf8'));
         if (metaUs.estiloOverride && typeof metaUs.estiloOverride === 'object') {
           estiloOverrideUs = metaUs.estiloOverride;
+        }
+        if (metaUs.metadadosAudio && typeof metaUs.metadadosAudio === 'object') {
+          metadadosAudioUs = metaUs.metadadosAudio;
         }
         if (Array.isArray(metaUs.imagensPaths)) {
           const metaMap = (metaUs.imagensMeta && typeof metaUs.imagensMeta === 'object') ? metaUs.imagensMeta : {};
@@ -1038,6 +1062,7 @@ app.get('/api/ultrassom/:jobId/dados', exigirAutenticacao, async (req, res) => {
       },
       laudo: laudo || [],
       imagens: imagensExame,
+      metadadosAudio: metadadosAudioUs,
       estiloPadrao: estiloPadraoUs,
       estiloOverride: estiloOverrideUs,
       pdfUrl: pdfUrl ? `${pdfUrl}${pdfUrl.includes('?') ? '&' : '?'}v=${Date.now()}` : '',
@@ -2750,15 +2775,26 @@ app.post('/api/ultrassom/triagem', exigirPermissao('gerar_ultrassom'), upload.ar
   }
 });
 
-app.post('/api/ultrassom', limiterGeracaoPesada, exigirPermissao('gerar_ultrassom'), upload.array('imagens', 25), async (req, res) => {
+app.post('/api/ultrassom', limiterGeracaoPesada, exigirPermissao('gerar_ultrassom'), upload.fields([
+  { name: 'imagens', maxCount: 25 },
+  { name: 'audio', maxCount: 1 }
+]), async (req, res) => {
+  const imagemFiles = Array.isArray(req.files)
+    ? req.files
+    : (Array.isArray(req.files?.imagens) ? req.files.imagens : []);
+  const audioFile = (!Array.isArray(req.files) && Array.isArray(req.files?.audio))
+    ? (req.files.audio[0] || null)
+    : null;
+
   // TRAVA DE LIMITES DA COTA MENSAL DE ULTRASSOM (ADMINS E PLANOS ILIMITADOS NUNCA SÃO BLOQUEADOS)
   const isAdmin = req.usuario && (req.usuario.role === 'admin' || req.usuario.plano === 'ILIMITADO' || req.usuario.plano === 'ADMIN');
   let slotCotaReservado = false;
   const limparUploadsTemp = () => {
-    if (Array.isArray(req.files)) {
-      req.files.forEach((f) => {
-        try { fs.unlinkSync(f.path); } catch (_) {}
-      });
+    imagemFiles.forEach((f) => {
+      try { fs.unlinkSync(f.path); } catch (_) {}
+    });
+    if (audioFile?.path) {
+      try { fs.unlinkSync(audioFile.path); } catch (_) {}
     }
   };
   if (!isAdmin) {
@@ -2790,8 +2826,9 @@ app.post('/api/ultrassom', limiterGeracaoPesada, exigirPermissao('gerar_ultrasso
     limparUploadsTemp();
     return res.status(400).json({ error: 'Chave da API Gemini não configurada (GEMINI_API_KEY).' });
   }
-  if (!req.files || req.files.length === 0) {
+  if (imagemFiles.length === 0) {
     if (slotCotaReservado) liberarSlotCotaUltrassom(req.usuario.id);
+    limparUploadsTemp();
     return res.status(400).json({ error: 'Nenhuma imagem enviada para o exame.' });
   }
 
@@ -2801,7 +2838,7 @@ app.post('/api/ultrassom', limiterGeracaoPesada, exigirPermissao('gerar_ultrasso
   fs.mkdirSync(imagensDir, { recursive: true });
 
   // Preserva cópia das imagens na pasta do exame para permitir recompilações instantâneas
-  const caminhosArquivos = req.files.map((f, idx) => {
+  const caminhosArquivos = imagemFiles.map((f, idx) => {
     const ext = path.extname(f.originalname) || '.jpg';
     const destino = path.join(imagensDir, `img_${idx + 1}_${Date.now()}${ext}`);
     try {
@@ -2861,6 +2898,8 @@ app.post('/api/ultrassom', limiterGeracaoPesada, exigirPermissao('gerar_ultrasso
       layout: layoutUsuario,
       perfilLaudo: perfilDoUsuario,
       observacoesImagens: observacoesImagensReq,
+      caminhoAudio: audioFile ? audioFile.path : null,
+      mimeAudio: audioFile ? (audioFile.mimetype || '') : '',
       usarMockLocal: deveUsarMockLocal(req),
       req
     });
@@ -2919,6 +2958,7 @@ app.post('/api/ultrassom', limiterGeracaoPesada, exigirPermissao('gerar_ultrasso
           laudoOriginalIA: resultadoIA.laudo,
           imagensPaths: imagensOrdenadas,
           imagensMeta: imagensMetaMap,
+          metadadosAudio: resultadoIA.metadadosAudio || null,
           clinicaParceiraId: clinicaParceiraSelecionada?.id || null,
           usuarioId: req.usuario?.id,
           criadoEm: new Date().toISOString()
@@ -2974,7 +3014,8 @@ app.post('/api/ultrassom', limiterGeracaoPesada, exigirPermissao('gerar_ultrasso
       pdfUrl,
       docxUrl,
       pdfNome,
-      docxNome
+      docxNome,
+      metadadosAudio: resultadoIA.metadadosAudio || null
     });
   } catch (err) {
     console.error('Erro ao processar ultrassom:', err);
@@ -2983,10 +3024,8 @@ app.post('/api/ultrassom', limiterGeracaoPesada, exigirPermissao('gerar_ultrasso
     if (slotCotaReservado) {
       liberarSlotCotaUltrassom(req.usuario.id);
     }
-    // Remove os arquivos temporários de uploads/
-    req.files.forEach(f => {
-      try { fs.unlinkSync(f.path); } catch (_) {}
-    });
+    // Remove os arquivos temporários de uploads/ (imagens e áudio)
+    limparUploadsTemp();
   }
 });
 
