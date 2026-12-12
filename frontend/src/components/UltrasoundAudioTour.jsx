@@ -136,13 +136,15 @@ export default function UltrasoundAudioTour({
 
   return (
     <div className="fixed inset-0 z-[90]" role="dialog" aria-modal="true" aria-label={step.title}>
-      {/* Backdrop clicável */}
+      {/* Backdrop clicável — transparente quando há spotlight para não borrar/escurecer o elemento destacado */}
       <div
         onClick={finishTour}
-        className="fixed inset-0 bg-slate-950/65 backdrop-blur-[1.5px] transition-opacity"
+        className={`fixed inset-0 transition-opacity ${
+          rect ? 'bg-transparent' : 'bg-slate-950/55'
+        }`}
       />
 
-      {/* Destaque Spotlight */}
+      {/* Destaque Spotlight (recorte 100% nítido sobre o alvo + escurecimento suave apenas ao redor) */}
       {rect && (
         <div
           style={{
@@ -150,7 +152,9 @@ export default function UltrasoundAudioTour({
             left: `${Math.max(4, rect.left - 6)}px`,
             width: `${rect.width + 12}px`,
             height: `${rect.height + 12}px`,
-            boxShadow: '0 0 0 9999px rgba(5, 12, 18, 0.58)'
+            boxShadow: darkMode
+              ? '0 0 0 9999px rgba(5, 12, 18, 0.50), 0 0 0 1px rgba(0, 210, 150, 0.35), 0 0 24px rgba(0, 210, 150, 0.28)'
+              : '0 0 0 9999px rgba(15, 23, 42, 0.42), 0 0 0 1px rgba(13, 92, 86, 0.35), 0 0 20px rgba(0, 210, 150, 0.22)'
           }}
           className="fixed rounded-2xl border-2 border-[#00D296] pointer-events-none transition-all duration-200"
         />
