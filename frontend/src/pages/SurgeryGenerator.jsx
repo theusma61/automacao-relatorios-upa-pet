@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
-  User,
   CheckCircle2,
   Download,
   FileCheck,
@@ -16,7 +15,6 @@ import {
   AlertCircle,
   RotateCcw,
   BookOpen,
-  SlidersHorizontal,
   AlignLeft,
   Paperclip,
   FilePlus2,
@@ -833,8 +831,8 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
           )}
         </div>
 
-        {/* Ações secundárias integradas na mesma barra */}
-        <div className="flex items-center gap-1 shrink-0 pt-1.5 border-t border-vetaro-border-subtle sm:pt-0 sm:border-t-0 sm:pl-2 sm:border-l sm:border-vetaro-border-subtle">
+        {/* Ação de modelos integrada na mesma barra */}
+        <div className="flex items-center shrink-0 pt-1.5 border-t border-vetaro-border-subtle sm:pt-0 sm:border-t-0 sm:pl-2 sm:border-l sm:border-vetaro-border-subtle">
           <button
             type="button"
             onClick={() => setModelsDrawerOpen(true)}
@@ -846,28 +844,6 @@ ${modelo.evolucaoConsideracoes || 'Paciente extubado acordado, parâmetros fisio
               {modelos.length}
             </span>
           </button>
-
-          <button
-            type="button"
-            onClick={() => onOpenProfile && onOpenProfile('estilo_cirurgia')}
-            title="Configurar padrão de escrita cirúrgica"
-            className="px-2.5 py-2 rounded-lg text-xs font-medium text-vetaro-muted hover:text-vetaro-ink hover:bg-vetaro-subtle flex items-center gap-1.5 transition-colors whitespace-nowrap"
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5" />
-            <span>Padrão</span>
-          </button>
-
-          {userProfile?.crmv && (
-            <button
-              type="button"
-              onClick={() => onOpenProfile && onOpenProfile('perfil')}
-              title="Editar dados do timbre e assinatura"
-              className="hidden md:inline-flex px-2.5 py-2 rounded-lg font-mono text-xs text-vetaro-muted hover:text-vetaro-ink hover:bg-vetaro-subtle items-center gap-1.5 transition-colors whitespace-nowrap"
-            >
-              <User className="w-3.5 h-3.5 text-vetaro-accent" />
-              <span>{userProfile.crmv}</span>
-            </button>
-          )}
         </div>
       </div>
 
