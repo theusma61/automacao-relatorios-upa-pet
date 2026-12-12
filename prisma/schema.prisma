@@ -51,8 +51,9 @@ model Usuario {
   assinatura        Assinatura?
   perfilLaudo       PerfilLaudo?
   perfilCirurgico   PerfilCirurgico?
-  clinicasParceiras ClinicaParceira[]
-  templatesFrases   TemplateFraseOrgao[]
+  clinicasParceiras      ClinicaParceira[]
+  templatesFrases        TemplateFraseOrgao[]
+  preferenciasAprendidas PreferenciaAprendidaLaudo[]
 
   criadoEm          DateTime             @default(now()) @map("criado_em")
   atualizadoEm      DateTime             @updatedAt @map("atualizado_em")
@@ -420,4 +421,37 @@ model TemplateFraseOrgao {
   @@index([usuarioId])
   @@index([usuarioId, orgao])
   @@map("templates_frases_orgao")
+}
+
+model PreferenciaAprendidaLaudo {
+  id                 String    @id @default(cuid())
+  usuarioId          String    @map("usuario_id")
+  usuario            Usuario   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  chavePadrao        String    @map("chave_padrao")
+  categoria          String    // TERMINOLOGIA | DIAG_DIF | DESCRICAO_NORMAL | DESCRICAO_AJUSTE
+  subtipo            String    // SUBSTITUICAO_TERMO | DIAG_DIF_SUBSTITUICAO | DIAG_DIF_ADICIONADO | DIAG_DIF_OMITIR | DIAG_DIF_CAIXA | FRASE_NORMAL_PADRAO | ADICAO_DESCRICAO | REMOCAO_DESCRICAO
+  orgao              String    @default("GERAL")
+  padraoAntes        String?   @db.Text @map("padrao_antes")
+  padraoDepois       String?   @db.Text @map("padrao_depois")
+  instrucaoPrompt    String    @db.Text @map("instrucao_prompt")
+  instrucaoCustom    String?   @db.Text @map("instrucao_custom")
+
+  ocorrencias        Int       @default(1)
+  limiarAtivacao     Int       @default(3) @map("limiar_ativacao")
+  jobsEvidencia      String[]  @default([]) @map("jobs_evidencia")
+  exemplosJson       Json?     @map("exemplos_json")
+
+  status             String    @default("EM_OBSERVACAO") // EM_OBSERVACAO | ATIVA | PAUSADA | IGNORADA
+  statusManual       Boolean   @default(false) @map("status_manual")
+  ativadaEm          DateTime? @map("ativada_em")
+  ultimaOcorrenciaEm DateTime  @default(now()) @map("ultima_ocorrencia_em")
+  criadoEm           DateTime  @default(now()) @map("criado_em")
+  atualizadoEm       DateTime  @updatedAt @map("atualizado_em")
+
+  @@unique([usuarioId, chavePadrao])
+  @@index([usuarioId])
+  @@index([usuarioId, status])
+  @@index([usuarioId, orgao])
+  @@map("preferencias_aprendidas_laudo")
 }

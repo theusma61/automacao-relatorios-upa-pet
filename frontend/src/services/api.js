@@ -301,6 +301,24 @@ export const api = {
       body: formData
     }),
 
+  // Aprendizado Contínuo pelo Diff de Edições (laudoOriginalIA × laudo final)
+  getAprendizadoLaudo: (incluirIgnoradas = true) =>
+    requestJson(`/api/laudos/aprendizado?incluirIgnoradas=${incluirIgnoradas ? '1' : '0'}`),
+  reanalisarAprendizadoLaudo: () =>
+    requestJson('/api/laudos/aprendizado/reanalisar', {
+      method: 'POST'
+    }),
+  atualizarPreferenciaAprendida: (id, payload) =>
+    requestJson(`/api/laudos/aprendizado/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    }),
+  excluirPreferenciaAprendida: (id) =>
+    requestJson(`/api/laudos/aprendizado/${encodeURIComponent(id)}`, {
+      method: 'DELETE'
+    }),
+
   // Personalização e Aprendizado de Padrão de Relatório Cirúrgico por IA (Multimodal)
   aprenderPadraoCirurgia: (formData) =>
     requestJson('/api/cirurgia/aprender-padrao', {

@@ -103,6 +103,13 @@ const {
   obterRankingTelemetriaEdicoes
 } = require('./services/telemetria_edicoes');
 const {
+  analisarEAprenderPadroesUsuario,
+  obterPreferenciasAtivasUsuario,
+  listarPreferenciasAprendidas,
+  atualizarPreferenciaAprendida,
+  excluirPreferenciaAprendida
+} = require('./services/aprendizado_continuo');
+const {
   gerarPublicToken,
   montarUrlPublica,
   prepararDadosQrCodeCompartilhamento,
@@ -1762,6 +1769,52 @@ app.post('/api/laudos/templates/extrair-pdfs', limiterGeracaoPesada, exigirAuten
   }
 });
 
+// ==================== APRENDIZADO CONTÍNUO PELO DIFF DE EDIÇÕES ====================
+app.get('/api/laudos/aprendizado', exigirAutenticacao, async (req, res) => {
+  try {
+    const incluirIgnoradas = req.query?.incluirIgnoradas !== '0';
+    const dados = await listarPreferenciasAprendidas(req.usuario.id, { incluirIgnoradas });
+    res.json({ sucesso: true, ...dados });
+  } catch (err) {
+    logger.error('Erro ao listar preferências aprendidas', { error: err.message });
+    res.status(500).json({ error: 'Erro ao carregar preferências aprendidas: ' + err.message });
+  }
+});
+
+app.post('/api/laudos/aprendizado/reanalisar', exigirAutenticacao, async (req, res) => {
+  try {
+    const resultado = await analisarEAprenderPadroesUsuario(req.usuario.id);
+    const dados = await listarPreferenciasAprendidas(req.usuario.id, { incluirIgnoradas: true });
+    res.json({ sucesso: true, resultado, ...dados });
+  } catch (err) {
+    logger.error('Erro ao reanalisar diffs de edições', { error: err.message });
+    res.status(500).json({ error: 'Erro ao reanalisar histórico de edições: ' + err.message });
+  }
+});
+
+app.patch('/api/laudos/aprendizado/:id', exigirAutenticacao, async (req, res) => {
+  try {
+    const preferencia = await atualizarPreferenciaAprendida(req.usuario.id, req.params.id, {
+      status: req.body?.status,
+      instrucaoCustom: req.body?.instrucaoCustom
+    });
+    res.json({ sucesso: true, preferencia });
+  } catch (err) {
+    const statusHttp = /não encontrada/i.test(err.message) ? 404 : 400;
+    res.status(statusHttp).json({ error: err.message });
+  }
+});
+
+app.delete('/api/laudos/aprendizado/:id', exigirAutenticacao, async (req, res) => {
+  try {
+    await excluirPreferenciaAprendida(req.usuario.id, req.params.id);
+    res.json({ sucesso: true });
+  } catch (err) {
+    const statusHttp = /não encontrada/i.test(err.message) ? 404 : 400;
+    res.status(statusHttp).json({ error: err.message });
+  }
+});
+
 // ==================== APRENDIZADO DE PADRÃO DE RELATÓRIO CIRÚRGICO (IA MULTIMODAL) ====================
 app.post('/api/cirurgia/aprender-padrao', limiterGeracaoPesada, exigirAutenticacao, uploadPdfsPadrao.array('pdfs', 10), async (req, res) => {
   try {
@@ -2856,8 +2909,13 @@ app.post('/api/ultrassom', limiterGeracaoPesada, exigirPermissao('gerar_ultrasso
 
   try {
     console.log(`📡 [WEB - ULTRASSOM] [Usuário: ${req.usuario.email}] Processando ${caminhosArquivos.length} imagens...`);
-    const layoutUsuario = await obterLayout(req.usuario?.id || null);
-    const perfilDoUsuario = await obterPerfilLaudo(req.usuario?.id || null);
+    const [layoutUsuario, perfilDoUsuario, preferenciasAprendidas] = await Promise.all([
+      obterLayout(req.usuario?.id || null),
+      obterPerfilLaudo(req.usuario?.id || null),
+      req.usuario?.id
+        ? obterPreferenciasAtivasUsuario(req.usuario.id).catch(() => [])
+        : Promise.resolve([])
+    ]);
     let clinicaParceiraSelecionada = null;
     const clinicaParceiraIdReq = String(req.body?.clinicaParceiraId || '').trim();
     if (clinicaParceiraIdReq && req.usuario?.id) {
@@ -2902,6 +2960,7 @@ app.post('/api/ultrassom', limiterGeracaoPesada, exigirPermissao('gerar_ultrasso
       usuario: usuarioEfetivo,
       layout: layoutUsuario,
       perfilLaudo: perfilDoUsuario,
+      preferenciasAprendidas,
       observacoesImagens: observacoesImagensReq,
       caminhoAudio: audioFile ? audioFile.path : null,
       mimeAudio: audioFile ? (audioFile.mimetype || '') : '',
@@ -3270,7 +3329,8 @@ app.post('/api/cirurgia', limiterGeracaoPesada, exigirPermissao('gerar_cirurgia'
       pdfUrl,
       docxUrl,
       pdfNome,
-      docxNome
+      docxNome,
+      ...(aprendizadoResumo ? { aprendizadoResumo } : {})
     });
   } catch (err) {
     console.error('Erro ao processar cirurgia:', err);
@@ -3591,8 +3651,13 @@ app.post('/api/ultrassom/recompilar', limiterGeracaoPesada, exigirAutenticacao, 
       }
     }
 
-    const layoutUsuario = await obterLayout(req.usuario?.id || null);
-    const perfilDoUsuario = await obterPerfilLaudo(req.usuario?.id || null);
+    const [layoutUsuario, perfilDoUsuario, preferenciasAprendidas] = await Promise.all([
+      obterLayout(req.usuario?.id || null),
+      obterPerfilLaudo(req.usuario?.id || null),
+      req.usuario?.id
+        ? obterPreferenciasAtivasUsuario(req.usuario.id).catch(() => [])
+        : Promise.resolve([])
+    ]);
     const usuarioEfetivo = {
       ...req.usuario,
       nome: perfilDoUsuario?.nomeDetectado || req.usuario.nome,
@@ -3608,12 +3673,14 @@ app.post('/api/ultrassom/recompilar', limiterGeracaoPesada, exigirAutenticacao, 
 
     const { layoutEfetivoUs, perfilEfetivoUs } = aplicarEstiloOverrideUltrassom(layoutUsuario, perfilDoUsuario, estiloOverrideLimpo);
 
+    let exameIdExistente = null;
     let publicTokenExistente = null;
     if (req.usuario && req.usuario.id) {
       const exameExistente = await prisma.exameLaudo.findFirst({
         where: { usuarioId: req.usuario.id, pdfArquivo: { contains: safeJobId } },
         select: { id: true, publicToken: true }
       }).catch(() => null);
+      exameIdExistente = exameExistente?.id || null;
       publicTokenExistente = exameExistente?.publicToken || gerarPublicToken();
     } else {
       publicTokenExistente = gerarPublicToken();
@@ -3675,16 +3742,26 @@ app.post('/api/ultrassom/recompilar', limiterGeracaoPesada, exigirAutenticacao, 
       atualizadoEm: new Date().toISOString()
     }, null, 2), 'utf8');
 
-    // Telemetria silenciosa (não bloqueia a resposta do PDF)
+    // Telemetria de edições + aprendizado contínuo (não bloqueia a recompilação em caso de falha)
+    let aprendizadoResumo = null;
     if (req.usuario?.id && Array.isArray(laudoOriginalIA) && laudoOriginalIA.length > 0) {
-      registrarTelemetriaEdicao({
-        jobId: safeJobId,
-        usuarioId: req.usuario.id,
-        laudoOriginalIA,
-        laudoEditado: laudo
-      }).catch((telErr) => {
-        logger.warn({ err: telErr.message }, 'Aviso silencioso na telemetria de edições');
-      });
+      try {
+        await registrarTelemetriaEdicao({
+          jobId: safeJobId,
+          exameId: exameIdExistente,
+          usuarioId: req.usuario.id,
+          laudoOriginalIA,
+          laudoEditado: laudo
+        });
+        const resAprendizado = await analisarEAprenderPadroesUsuario(req.usuario.id);
+        aprendizadoResumo = {
+          novasAtivadas: resAprendizado.novasAtivadas || [],
+          totalAtivas: resAprendizado.totalAtivas || 0,
+          totalObservacao: resAprendizado.totalObservacao || 0
+        };
+      } catch (telErr) {
+        logger.warn({ err: telErr.message }, 'Aviso não-bloqueante na telemetria/aprendizado contínuo');
+      }
     }
 
     // Atualiza o registro no PostgreSQL se existir
@@ -3719,7 +3796,8 @@ app.post('/api/ultrassom/recompilar', limiterGeracaoPesada, exigirAutenticacao, 
       pdfUrl,
       docxUrl,
       pdfNome,
-      docxNome
+      docxNome,
+      ...(aprendizadoResumo ? { aprendizadoResumo } : {})
     });
   } catch (err) {
     console.error('Erro ao recompilar laudo de ultrassom:', err);
@@ -3904,7 +3982,8 @@ app.post('/api/cirurgia/recompilar', limiterGeracaoPesada, exigirAutenticacao, e
       pdfUrl,
       docxUrl,
       pdfNome,
-      docxNome
+      docxNome,
+      ...(aprendizadoResumo ? { aprendizadoResumo } : {})
     });
   } catch (err) {
     console.error('Erro ao recompilar relatório cirúrgico:', err);

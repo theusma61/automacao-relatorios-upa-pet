@@ -6,6 +6,10 @@ const { obterMimeTypeAudio, validarArquivoAudio, audioParaGenerativePart } = req
 const { validarBiometriaExame } = require('./referencias_biometricas');
 const { auditarCoerenciaLaudo } = require('./auditor_coerencia');
 const { obterLayout } = require('../services/gerenciador_layout');
+const {
+  construirBlocoPreferenciasAprendidas,
+  mesclarFrasesNormalidadeComAprendizado
+} = require('../services/aprendizado_continuo');
 
 const IA_RUNTIME_CONFIG_PATH = path.join(
   process.env.UPLOAD_PERSISTENT_DIR ? path.resolve(process.env.UPLOAD_PERSISTENT_DIR) : path.join(ROOT_DIR, 'uploads'),
@@ -164,8 +168,12 @@ function gerarAnaliseUltrassomMock(caminhoImagens = [], opcoes = {}) {
   const ordemPreferida = Array.isArray(perfilLaudo?.ordemOrgaos) && perfilLaudo.ordemOrgaos.length > 0
     ? perfilLaudo.ordemOrgaos
     : null;
+  const frasesNormalidadeMock = mesclarFrasesNormalidadeComAprendizado(
+    perfilLaudo?.frasesNormalidade || {},
+    opcoes.preferenciasAprendidas || []
+  );
   const laudoFinal = ordemPreferida
-    ? reconciliarLaudoComOrdemOrgaos(laudoBase, ordemPreferida, perfilLaudo?.frasesNormalidade || {})
+    ? reconciliarLaudoComOrdemOrgaos(laudoBase, ordemPreferida, frasesNormalidadeMock)
     : laudoBase;
 
   const temAudioMock = Boolean(opcoes.caminhoAudio);
@@ -455,6 +463,8 @@ function construirPromptClonado(estiloClinico, nomeClinica, identificacaoProfiss
     ? `- NUNCA inclua órgãos do sexo oposto (se o paciente for Fêmea, JAMAIS inclua "Próstata"/"PRÓSTATA" ou "Testículos"/"TESTÍCULOS", substituindo pelos órgãos reprodutivos femininos no mesmo estilo do médico; se for Macho, JAMAIS inclua "Útero" ou "Ovários").`
     : '';
 
+  const blocoPreferencias = construirBlocoPreferenciasAprendidas(opcoesOrgaos.preferenciasAprendidas || []);
+
   return `
 Você é um médico veterinário especialista em diagnóstico por imagem (ultrassonografia abdominal de cães e gatos).
 Sua missão é realizar a análise técnica das imagens de ultrassom fornecidas e redigir o laudo reproduzindo FIELMENTE o estilo de escrita, a capitalização dos órgãos, a formatação de sub-itens e as frases padrão de ${nomeClinica} (${identificacaoProfissional}).
@@ -478,7 +488,7 @@ Sua missão é realizar a análise técnica das imagens de ultrassom fornecidas 
    ${regraObsItalico}
    ${regraDiagDif}
    ${regraSexo}
-
+${blocoPreferencias ? `\n${blocoPreferencias}\n` : ''}
 ${obterGuiaSemiologiaUltrassom()}
 `;
 }
@@ -514,6 +524,7 @@ function construirPromptPadraoVetaro(nomeClinica, identificacaoProfissional, opc
         : '');
 
   const listaOrgaosTexto = ordemDesejada.map(o => `   - ${o}`).join('\n');
+  const blocoPreferencias = construirBlocoPreferenciasAprendidas(opcoesOrgaos.preferenciasAprendidas || []);
 
   return `
 Você é um médico veterinário especialista em diagnóstico por imagem (ultrassonografia abdominal de cães e gatos).
@@ -548,7 +559,7 @@ ${regraRins}
 - CAVIDADE ABDOMINAL: "Ausência de liquido livre, sem alterações evidentes em linfonodos abdominais."
 - CONSIDERAÇÕES: "Sugere-se acompanhamento ultrassonográfico das alterações visibilizadas. Associar a exames complementares."
 - IMPORTANTE: Não escreva "DIAG DIF.:" dentro de "texto"; coloque os diagnósticos diferenciais exclusivamente na propriedade "diagDif" do objeto JSON.
-
+${blocoPreferencias ? `\n${blocoPreferencias}\n` : ''}
 ${obterGuiaSemiologiaUltrassom()}
 `;
 }
@@ -1712,8 +1723,12 @@ function construirPromptRedacaoLaudo({
   identificacaoProfissional = 'Médico(a) Veterinário(a)',
   usarEstiloClonado = false,
   estiloClinico = null,
-  contextoClinicoAudio = null
+  contextoClinicoAudio = null,
+  preferenciasAprendidas = []
 }) {
+  const blocoPreferencias = construirBlocoPreferenciasAprendidas(preferenciasAprendidas, {
+    orgaosAlvo: orgaosParaRedigir.map((o) => o.orgao)
+  });
   const regraSubitens = estiloClinico?.usarSubitensComTraco
     ? '- PRESERVE AS QUEBRAS DE LINHA E OS TRAÇOS ("\\n- ") nos órgãos cujo modelo padrão utiliza sub-itens.'
     : '';
@@ -1773,7 +1788,7 @@ function construirPromptRedacaoLaudo({
    ${regraDiagDif}
    ${regraSubitens}
    ${regraObsItalico}
-
+${blocoPreferencias ? `\n${blocoPreferencias}\n` : ''}
 ### DADOS DO EXAME:
 ${JSON.stringify({ paciente, resumoAlteracoesExame, ...(contextoClinicoAudio ? { contextoClinicoAudio } : {}), orgaosParaRedigir: itensPayload }, null, 2)}
 
@@ -2183,6 +2198,16 @@ async function analisarExameComIA(caminhoImagens, apiKey, opcoes = {}) {
     : 'Médico(a) Veterinário(a)';
 
   const perfilLaudo = opcoes.perfilLaudo || null;
+  const preferenciasAprendidas = Array.isArray(opcoes.preferenciasAprendidas)
+    ? opcoes.preferenciasAprendidas
+    : [];
+  const frasesNormalidadeEfetivas = mesclarFrasesNormalidadeComAprendizado(
+    perfilLaudo?.frasesNormalidade || {},
+    preferenciasAprendidas
+  );
+  if (preferenciasAprendidas.length > 0) {
+    console.log(`🧠 [APRENDIZADO CONTÍNUO] Aplicando ${preferenciasAprendidas.length} preferência(s) aprendida(s) ativa(s) nas instruções deste laudo.`);
+  }
 
   const ordemOrgaos = (Array.isArray(opcoes.ordemOrgaos) && opcoes.ordemOrgaos.length > 0)
     ? opcoes.ordemOrgaos
@@ -2200,7 +2225,8 @@ async function analisarExameComIA(caminhoImagens, apiKey, opcoes = {}) {
 
   const opcoesOrgaos = {
     ordemOrgaos,
-    frasesNormalidade: perfilLaudo?.frasesNormalidade || {}
+    frasesNormalidade: frasesNormalidadeEfetivas,
+    preferenciasAprendidas
   };
 
   const observacoesVeterinario = normalizarObservacoesImagens(opcoes.observacoesImagens, caminhoImagens.length);
@@ -2423,7 +2449,7 @@ RETORNE EXCLUSIVAMENTE JSON VÁLIDO (sem markdown):
     jsonParsed.laudo = reconciliarLaudoComOrdemOrgaos(
       jsonParsed.laudo,
       ordemOrgaos,
-      opcoes.perfilLaudo?.frasesNormalidade || {}
+      frasesNormalidadeEfetivas
     );
     const {
       classificacaoEnriquecida: clsLegadoEnriq,
@@ -2560,7 +2586,8 @@ RETORNE EXCLUSIVAMENTE JSON VÁLIDO (sem markdown):
       identificacaoProfissional,
       usarEstiloClonado,
       estiloClinico: usarEstiloClonado ? layout.writing_style_json : null,
-      contextoClinicoAudio
+      contextoClinicoAudio,
+      preferenciasAprendidas
     });
 
     try {
@@ -2600,7 +2627,7 @@ RETORNE EXCLUSIVAMENTE JSON VÁLIDO (sem markdown):
   const laudoReconciliado = reconciliarLaudoComOrdemOrgaos(
     laudoMesclado,
     classificacaoOrgaos.ordemEfetiva,
-    opcoes.perfilLaudo?.frasesNormalidade || {}
+    frasesNormalidadeEfetivas
   );
 
   // Auditoria automática de coerência interna (0 tokens): sexo/castração, lateralidade RE×RD e cobertura da conclusão

@@ -972,7 +972,16 @@ export default function ReportPreviewModal({
       }
 
       if (!silent) {
-        if (onToast) onToast('✅ Laudo atualizado! Novo PDF e Word gerados com sucesso.');
+        const novasAprendidas = !isSurgery ? (res?.aprendizadoResumo?.novasAtivadas || []) : [];
+        if (onToast) {
+          if (novasAprendidas.length > 0) {
+            onToast(
+              `Laudo atualizado! Novo PDF e Word gerados · ${novasAprendidas.length} nova(s) preferência(s) incorporada(s) às instruções da IA.`
+            );
+          } else {
+            onToast('✅ Laudo atualizado! Novo PDF e Word gerados com sucesso.');
+          }
+        }
         setActiveTab((prev) => (prev === 'edit' ? 'preview' : prev));
       }
       return res;

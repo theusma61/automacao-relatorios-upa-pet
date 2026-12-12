@@ -2,11 +2,13 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   Stethoscope,
   Building2,
-  ArrowUpRight
+  ArrowUpRight,
+  GitCompareArrows
 } from 'lucide-react';
 import { UltrasoundIcon } from '../components/icons/VetaroIcons';
 import EstiloLaudoTab from '../components/EstiloLaudoTab';
 import EstiloCirurgiaTab from '../components/EstiloCirurgiaTab';
+import AprendizadoContinuoTab from '../components/AprendizadoContinuoTab';
 
 export default function MeusPadroesPage({
   darkMode,
@@ -21,7 +23,8 @@ export default function MeusPadroesPage({
   // Lazy-mount + preservação de estado: evita descartar edições não salvas ao alternar entre abas
   const [abasMontadas, setAbasMontadas] = useState(() => ({
     ultrassom: padroesTab === 'ultrassom',
-    cirurgia: padroesTab === 'cirurgia'
+    cirurgia: padroesTab === 'cirurgia',
+    aprendizado: padroesTab === 'aprendizado'
   }));
   const [abasComAlteracoes, setAbasComAlteracoes] = useState({
     ultrassom: false,
@@ -94,6 +97,21 @@ export default function MeusPadroesPage({
               />
             )}
           </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={padroesTab === 'aprendizado'}
+            onClick={() => setPadroesTab('aprendizado')}
+            className={`px-3.5 py-2 rounded-md text-xs sm:text-sm font-medium flex items-center gap-2 transition-colors ${
+              padroesTab === 'aprendizado'
+                ? 'bg-vetaro-accent text-[var(--vetaro-accent-contrast)] font-semibold'
+                : 'text-vetaro-muted hover:text-vetaro-ink hover:bg-vetaro-subtle'
+            }`}
+          >
+            <GitCompareArrows className="w-4 h-4 shrink-0" />
+            <span>Aprendizado da IA</span>
+          </button>
         </div>
 
         {onOpenPerfilMarca && (
@@ -136,6 +154,11 @@ export default function MeusPadroesPage({
             onOpenPerfilMarca={onOpenPerfilMarca}
             onDirtyChange={handleDirtyCirurgia}
           />
+        </div>
+      )}
+      {abasMontadas.aprendizado && (
+        <div className={padroesTab === 'aprendizado' ? '' : 'hidden'}>
+          <AprendizadoContinuoTab onToast={onToast} />
         </div>
       )}
     </div>
