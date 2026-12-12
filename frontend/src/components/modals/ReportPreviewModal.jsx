@@ -41,7 +41,8 @@ import ShareReportModal from './ShareReportModal';
 import VoiceDictationButton from '../VoiceDictationButton';
 import {
   TemplateFraseModal,
-  obterTemplatesParaOrgao
+  obterTemplatesParaOrgao,
+  normalizarChaveOrgaoClient
 } from '../DicionarioTemplatesPanel';
 import UltrasoundImageAnalyzer, {
   resolverIndiceOrgaoParaImagem,
@@ -3633,7 +3634,7 @@ export default function ReportPreviewModal({
                                   api.registrarUsoTemplateFrase(tpl.id).catch(() => {});
                                 }
                               }}
-                              title={`${tpl.texto}${tpl.diagDif ? `\nDIAG. DIF.: ${tpl.diagDif}` : ''}`}
+                              title={`${tpl.padraoIa ? '[Padrão automático da IA] ' : ''}${tpl.texto}${tpl.diagDif ? `\nDIAG. DIF.: ${tpl.diagDif}` : ''}`}
                               className={`px-2 py-1 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1.5 transition ${
                                 darkMode
                                   ? 'bg-vetaro-bg border-slate-800 text-slate-300 hover:border-vetaro-accent hover:text-vetaro-accent'
@@ -4438,9 +4439,20 @@ export default function ReportPreviewModal({
         defaultOrgao={novoTplModal.orgao}
         currentOrganText={novoTplModal.textoAtual}
         currentOrganDiagDif={novoTplModal.diagDifAtual}
+        templatesExistentes={templatesUsuario}
         darkMode={darkMode}
         onSaved={(salvo) => {
-          setTemplatesUsuario((prev) => [salvo, ...prev]);
+          const orgaoSalvo = normalizarChaveOrgaoClient(salvo.orgao);
+          setTemplatesUsuario((prev) => {
+            const base = [salvo, ...prev];
+            return salvo.padraoIa
+              ? base.map((t) =>
+                  t.id !== salvo.id && normalizarChaveOrgaoClient(t.orgao) === orgaoSalvo
+                    ? { ...t, padraoIa: false }
+                    : t
+                )
+              : base;
+          });
           if (onToast) onToast(`Template "${salvo.titulo}" salvo para ${salvo.orgao}!`);
         }}
       />

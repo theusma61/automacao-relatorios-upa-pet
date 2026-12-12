@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
   BookMarked,
@@ -29,6 +29,7 @@ const ORGAOS_PADRAO_DICIONARIO = [
   'ALÇAS INTESTINAIS',
   'ADRENAL ESQUERDA',
   'ADRENAL DIREITA',
+  'ADRENAIS',
   'PÂNCREAS',
   'ÚTERO',
   'PRÓSTATA',
@@ -51,8 +52,9 @@ export function normalizarChaveOrgaoClient(orgao = '') {
   if (/^BACO/.test(up)) return 'BAÇO';
   if (/^ESTOMAGO|^EST\b/.test(up)) return 'ESTÔMAGO';
   if (/^ALCAS|^INTEST/.test(up)) return 'ALÇAS INTESTINAIS';
-  if (/^ADRENAL ESQ|^AE\b/.test(up)) return 'ADRENAL ESQUERDA';
-  if (/^ADRENAL DIR|^AD\b/.test(up)) return 'ADRENAL DIREITA';
+  if (/^(GLANDULA(S)?\s+)?ADRENAL\s+ESQ|^AE\b/.test(up)) return 'ADRENAL ESQUERDA';
+  if (/^(GLANDULA(S)?\s+)?ADRENAL\s+DIR|^AD\b/.test(up)) return 'ADRENAL DIREITA';
+  if (/^(GLANDULA(S)?\s+)?ADRENA(L|IS)\b/.test(up)) return 'ADRENAIS';
   if (/^PANCREAS|^PANC\b/.test(up)) return 'PÂNCREAS';
   if (/^UTERO/.test(up)) return 'ÚTERO';
   if (/^PROST/.test(up)) return 'PRÓSTATA';
@@ -220,11 +222,13 @@ export function obterTemplatesParaOrgao(templatesUsuario = [], orgaoAtual = '') 
     const k = normalizarChaveOrgaoClient(t.orgao);
     if (k === chave) return true;
     if ((chave === 'RIM ESQUERDO' || chave === 'RIM DIREITO') && k === 'RINS') return true;
+    if ((chave === 'ADRENAL ESQUERDA' || chave === 'ADRENAL DIREITA') && k === 'ADRENAIS') return true;
     return false;
   });
 
   if (pessoais.length > 0) {
     return [...pessoais].sort((a, b) => {
+      if (Boolean(a.padraoIa) !== Boolean(b.padraoIa)) return a.padraoIa ? -1 : 1;
       if (a.categoria === 'NORMAL' && b.categoria !== 'NORMAL') return -1;
       if (b.categoria === 'NORMAL' && a.categoria !== 'NORMAL') return 1;
       return (b.vezesUsado || 0) - (a.vezesUsado || 0);
@@ -243,12 +247,14 @@ export function TemplateFraseModal({
   currentOrganText = '',
   currentOrganDiagDif = '',
   orgaosSugeridos = [],
+  templatesExistentes = [],
   darkMode = true
 }) {
   const [orgao, setOrgao] = useState(defaultOrgao || 'BEXIGA');
   const [titulo, setTitulo] = useState('');
   const [categoria, setCategoria] = useState('ALTERACAO');
   const [modoInsercao, setModoInsercao] = useState('SUBSTITUIR');
+  const [padraoIa, setPadraoIa] = useState(false);
   const [texto, setTexto] = useState('');
   const [diagDif, setDiagDif] = useState('');
   const [salvando, setSalvando] = useState(false);
@@ -261,6 +267,17 @@ export function TemplateFraseModal({
     return Array.from(new Set(base));
   }, [orgaosSugeridos, defaultOrgao, initialTemplate]);
 
+  const outroPadraoIaNoOrgao = useMemo(() => {
+    const alvo = normalizarChaveOrgaoClient(orgao);
+    return (templatesExistentes || []).find(
+      (t) =>
+        t.categoria === 'NORMAL' &&
+        Boolean(t.padraoIa) &&
+        normalizarChaveOrgaoClient(t.orgao) === alvo &&
+        t.id !== initialTemplate?.id
+    ) || null;
+  }, [templatesExistentes, orgao, initialTemplate]);
+
   useEffect(() => {
     if (!isOpen) return;
     setErro('');
@@ -269,6 +286,7 @@ export function TemplateFraseModal({
       setTitulo(initialTemplate.titulo || '');
       setCategoria(initialTemplate.categoria || 'ALTERACAO');
       setModoInsercao(initialTemplate.modoInsercao || 'SUBSTITUIR');
+      setPadraoIa(Boolean(initialTemplate.padraoIa) && initialTemplate.categoria === 'NORMAL');
       setTexto(initialTemplate.texto || '');
       setDiagDif(initialTemplate.diagDif || '');
     } else {
@@ -276,6 +294,7 @@ export function TemplateFraseModal({
       setTitulo('');
       setCategoria('ALTERACAO');
       setModoInsercao('SUBSTITUIR');
+      setPadraoIa(false);
       setTexto('');
       setDiagDif('');
     }
@@ -297,6 +316,7 @@ export function TemplateFraseModal({
         titulo: titulo.trim(),
         categoria,
         modoInsercao,
+        padraoIa: categoria === 'NORMAL' ? Boolean(padraoIa) : false,
         texto: texto.trim(),
         diagDif: diagDif.trim()
       };
@@ -376,7 +396,15 @@ export function TemplateFraseModal({
               <label className="block text-[11px] font-medium text-vetaro-muted">Categoria</label>
               <select
                 value={categoria}
-                onChange={(e) => setCategoria(e.target.value)}
+                onChange={(e) => {
+                  const novaCat = e.target.value;
+                  setCategoria(novaCat);
+                  if (novaCat !== 'NORMAL') {
+                    setPadraoIa(false);
+                  } else if (!initialTemplate) {
+                    setPadraoIa(!outroPadraoIaNoOrgao);
+                  }
+                }}
                 className="w-full px-2.5 py-2 rounded-lg border border-vetaro-border bg-vetaro-subtle text-vetaro-ink text-xs font-medium focus:outline-none focus:border-vetaro-accent"
               >
                 <option value="NORMAL">Normalidade</option>
@@ -396,6 +424,26 @@ export function TemplateFraseModal({
               </select>
             </div>
           </div>
+
+          {categoria === 'NORMAL' && (
+            <label className="flex items-start gap-2.5 p-2.5 rounded-lg border border-vetaro-border bg-vetaro-subtle cursor-pointer hover:border-vetaro-accent/60 transition">
+              <input
+                type="checkbox"
+                checked={padraoIa}
+                onChange={(e) => setPadraoIa(e.target.checked)}
+                className="accent-[var(--vetaro-accent)] w-4 h-4 mt-0.5 shrink-0"
+              />
+              <div className="space-y-0.5 min-w-0">
+                <div className="text-xs font-semibold text-vetaro-ink">
+                  Usar como frase padrão automática da IA
+                </div>
+                <p className="text-[11px] text-vetaro-muted leading-snug">
+                  Quando este órgão estiver normal, a IA e a prévia A4 usarão este texto automaticamente.
+                  {outroPadraoIaNoOrgao && padraoIa ? ` Substituirá "${outroPadraoIaNoOrgao.titulo}".` : ''}
+                </p>
+              </div>
+            </label>
+          )}
 
           <div className="space-y-1">
             <div className="flex items-center justify-between gap-2">
@@ -464,14 +512,36 @@ export function TemplateFraseModal({
 export default function DicionarioTemplatesPanel({
   darkMode = true,
   ordemOrgaos = [],
-  onToast
+  onToast,
+  onPadroesIaChange,
+  refreshKey = 0
 }) {
   const [templates, setTemplates] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [busca, setBusca] = useState('');
   const [filtroCat, setFiltroCat] = useState('ALL');
   const [abertos, setAbertos] = useState({});
+  const [atualizandoPadraoId, setAtualizandoPadraoId] = useState(null);
   const [modalTpl, setModalTpl] = useState({ open: false, template: null, defaultOrgao: 'BEXIGA' });
+
+  const onPadroesIaChangeRef = useRef(onPadroesIaChange);
+  useEffect(() => {
+    onPadroesIaChangeRef.current = onPadroesIaChange;
+  }, [onPadroesIaChange]);
+
+  const notificarPadroesIa = useCallback((lista = []) => {
+    if (typeof onPadroesIaChangeRef.current !== 'function') return;
+    const mapa = {};
+    for (const tpl of lista) {
+      if (tpl?.categoria === 'NORMAL' && tpl?.padraoIa && tpl?.texto) {
+        const chave = normalizarChaveOrgaoClient(tpl.orgao);
+        if (chave && !mapa[chave]) {
+          mapa[chave] = tpl.texto;
+        }
+      }
+    }
+    onPadroesIaChangeRef.current(mapa);
+  }, []);
 
   // Modal de importação (PDFs + Laudos do Site)
   const [importOpen, setImportOpen] = useState(false);
@@ -488,17 +558,19 @@ export default function DicionarioTemplatesPanel({
     setCarregando(true);
     try {
       const res = await api.listarTemplatesFrases();
-      setTemplates(Array.isArray(res?.templates) ? res.templates : []);
+      const lista = Array.isArray(res?.templates) ? res.templates : [];
+      setTemplates(lista);
+      notificarPadroesIa(lista);
     } catch (err) {
       if (onToast) onToast(err?.message || 'Erro ao carregar dicionário de frases.');
     } finally {
       setCarregando(false);
     }
-  }, [onToast]);
+  }, [onToast, notificarPadroesIa]);
 
   useEffect(() => {
     carregarTemplates();
-  }, [carregarTemplates]);
+  }, [carregarTemplates, refreshKey]);
 
   const abrirImportacao = async (abaInicial = 'pdf') => {
     setImportTab(abaInicial);
@@ -527,10 +599,47 @@ export default function DicionarioTemplatesPanel({
   const handleExcluir = async (id) => {
     try {
       await api.excluirTemplateFrase(id);
-      setTemplates((prev) => prev.filter((t) => t.id !== id));
+      setTemplates((prev) => {
+        const proxima = prev.filter((t) => t.id !== id);
+        notificarPadroesIa(proxima);
+        return proxima;
+      });
       if (onToast) onToast('Template removido do dicionário.');
     } catch (err) {
       if (onToast) onToast(err?.message || 'Erro ao excluir template.');
+    }
+  };
+
+  const handleTogglePadraoIa = async (tpl) => {
+    if (!tpl || tpl.categoria !== 'NORMAL' || atualizandoPadraoId) return;
+    const novoValor = !tpl.padraoIa;
+    setAtualizandoPadraoId(tpl.id);
+    try {
+      const res = await api.definirPadraoIaTemplateFrase(tpl.id, novoValor);
+      const salvo = res?.template || { ...tpl, padraoIa: novoValor };
+      const orgaoAlvo = normalizarChaveOrgaoClient(salvo.orgao || tpl.orgao);
+      setTemplates((prev) => {
+        const proxima = prev.map((item) => {
+          if (item.id === tpl.id) return salvo;
+          if (novoValor && normalizarChaveOrgaoClient(item.orgao) === orgaoAlvo) {
+            return { ...item, padraoIa: false };
+          }
+          return item;
+        });
+        notificarPadroesIa(proxima);
+        return proxima;
+      });
+      if (onToast) {
+        onToast(
+          novoValor
+            ? `"${tpl.titulo}" definido como Padrão IA para ${orgaoAlvo}.`
+            : `Padrão IA removido de "${tpl.titulo}".`
+        );
+      }
+    } catch (err) {
+      if (onToast) onToast(err?.message || 'Erro ao definir Padrão IA.');
+    } finally {
+      setAtualizandoPadraoId(null);
     }
   };
 
@@ -573,7 +682,7 @@ export default function DicionarioTemplatesPanel({
     try {
       const res = await api.criarTemplatesFrasesLote(selecionados);
       const criados = Array.isArray(res?.criados) ? res.criados : [];
-      setTemplates((prev) => [...criados, ...prev]);
+      await carregarTemplates();
       setImportOpen(false);
       setPdfFiles([]);
       setCandidatos([]);
@@ -603,7 +712,7 @@ export default function DicionarioTemplatesPanel({
             <span className="font-mono tabular-nums text-[11px] text-vetaro-muted">({templates.length})</span>
           </h5>
           <p className="text-xs text-vetaro-muted mt-0.5">
-            Crie frases de normalidade, alterações e observações por órgão — elas aparecem como botões rápidos no Vetaro Studio.
+            Cadastre frases de normalidade, alterações e observações por órgão. A frase marcada como Padrão IA é usada automaticamente na geração do laudo e na prévia A4; todas aparecem como botões rápidos no Vetaro Studio.
           </p>
         </div>
 
@@ -639,7 +748,7 @@ export default function DicionarioTemplatesPanel({
             className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-vetaro-border bg-vetaro-surface text-vetaro-ink placeholder:text-vetaro-muted/70 text-xs focus:outline-none focus:border-vetaro-accent"
           />
         </div>
-        <div className="inline-flex rounded-lg p-0.5 border border-vetaro-border bg-vetaro-subtle shrink-0">
+        <div className="flex flex-wrap sm:inline-flex rounded-lg p-0.5 border border-vetaro-border bg-vetaro-subtle max-w-full sm:shrink-0">
           {[
             { id: 'ALL', label: 'Todos' },
             { id: 'NORMAL', label: 'Normalidade' },
@@ -687,6 +796,7 @@ export default function DicionarioTemplatesPanel({
             const isOpen = Boolean(abertos[orgao]) || Boolean(q);
             const normCount = doOrgao.filter((t) => t.categoria === 'NORMAL').length;
             const altCount = doOrgao.filter((t) => t.categoria === 'ALTERACAO').length;
+            const temPadraoIa = doOrgao.some((t) => t.categoria === 'NORMAL' && t.padraoIa);
 
             return (
               <div
@@ -704,14 +814,20 @@ export default function DicionarioTemplatesPanel({
                       <ChevronRight className="w-4 h-4 text-vetaro-muted" />
                     )}
                     <span className="text-xs font-semibold text-vetaro-ink">{orgao}</span>
+                    {temPadraoIa && (
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-vetaro-accent-soft text-vetaro-accent text-[10px] font-semibold">
+                        <span className="w-1.5 h-1.5 rounded-full bg-vetaro-signal" />
+                        <span>Padrão IA</span>
+                      </span>
+                    )}
                     {normCount > 0 && (
-                      <span className="px-1.5 py-0.5 rounded-md bg-vetaro-accent-soft text-vetaro-accent font-mono tabular-nums text-[10px] font-medium">
-                        {normCount} normal
+                      <span className="px-1.5 py-0.5 rounded-md bg-vetaro-surface border border-vetaro-border text-vetaro-muted font-mono tabular-nums text-[10px] font-medium">
+                        {normCount} {normCount === 1 ? 'normal' : 'normais'}
                       </span>
                     )}
                     {altCount > 0 && (
                       <span className="px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-800 dark:text-amber-300 font-mono tabular-nums text-[10px] font-medium">
-                        {altCount} alterações
+                        {altCount} {altCount === 1 ? 'alteração' : 'alterações'}
                       </span>
                     )}
                   </div>
@@ -737,7 +853,9 @@ export default function DicionarioTemplatesPanel({
                       </p>
                     ) : (
                       ['NORMAL', 'ALTERACAO', 'OBSERVACAO'].map((cat) => {
-                        const grupo = filtrados.filter((t) => t.categoria === cat);
+                        const grupo = filtrados
+                          .filter((t) => t.categoria === cat)
+                          .sort((a, b) => Number(Boolean(b.padraoIa)) - Number(Boolean(a.padraoIa)));
                         if (grupo.length === 0) return null;
                         return (
                           <div key={cat} className="space-y-1.5">
@@ -759,7 +877,9 @@ export default function DicionarioTemplatesPanel({
                               {grupo.map((tpl) => (
                                 <div
                                   key={tpl.id}
-                                  className="p-2.5 rounded-lg border border-vetaro-border bg-vetaro-surface space-y-1.5"
+                                  className={`p-2.5 rounded-lg border bg-vetaro-surface space-y-1.5 ${
+                                    tpl.padraoIa ? 'border-vetaro-accent/45' : 'border-vetaro-border'
+                                  }`}
                                 >
                                   <div className="flex items-start justify-between gap-2">
                                     <div className="flex items-center gap-1.5 flex-wrap">
@@ -767,6 +887,30 @@ export default function DicionarioTemplatesPanel({
                                       <span className="px-1.5 py-0.5 rounded-md bg-vetaro-subtle border border-vetaro-border-subtle text-[10px] font-medium text-vetaro-muted">
                                         {tpl.modoInsercao === 'SUBSTITUIR' ? 'Substitui' : 'Anexa'}
                                       </span>
+                                      {tpl.categoria === 'NORMAL' && (
+                                        tpl.padraoIa ? (
+                                          <button
+                                            type="button"
+                                            disabled={atualizandoPadraoId === tpl.id}
+                                            onClick={() => handleTogglePadraoIa(tpl)}
+                                            title="Frase automática usada pela IA e prévia A4. Clique para desativar."
+                                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-vetaro-accent-soft text-vetaro-accent text-[10px] font-semibold hover:opacity-85 transition disabled:opacity-50"
+                                          >
+                                            <span className="w-1.5 h-1.5 rounded-full bg-vetaro-signal" />
+                                            <span>Padrão IA</span>
+                                          </button>
+                                        ) : (
+                                          <button
+                                            type="button"
+                                            disabled={atualizandoPadraoId === tpl.id}
+                                            onClick={() => handleTogglePadraoIa(tpl)}
+                                            title="Definir como frase padrão automática da IA para este órgão"
+                                            className="px-1.5 py-0.5 rounded-md border border-vetaro-border bg-vetaro-subtle text-vetaro-muted hover:border-vetaro-accent hover:text-vetaro-accent text-[10px] font-medium transition disabled:opacity-50"
+                                          >
+                                            Usar na IA
+                                          </button>
+                                        )
+                                      )}
                                     </div>
                                     <div className="flex items-center gap-1 shrink-0">
                                       <button
@@ -815,12 +959,25 @@ export default function DicionarioTemplatesPanel({
         initialTemplate={modalTpl.template}
         defaultOrgao={modalTpl.defaultOrgao}
         orgaosSugeridos={orgaosExibidos}
+        templatesExistentes={templates}
         darkMode={darkMode}
         onSaved={(salvo, eraEdicao) => {
-          setTemplates((prev) =>
-            eraEdicao ? prev.map((t) => (t.id === salvo.id ? salvo : t)) : [salvo, ...prev]
-          );
-          setAbertos((prev) => ({ ...prev, [normalizarChaveOrgaoClient(salvo.orgao)]: true }));
+          const orgaoSalvo = normalizarChaveOrgaoClient(salvo.orgao);
+          setTemplates((prev) => {
+            const base = eraEdicao
+              ? prev.map((t) => (t.id === salvo.id ? salvo : t))
+              : [salvo, ...prev];
+            const proxima = salvo.padraoIa
+              ? base.map((t) =>
+                  t.id !== salvo.id && normalizarChaveOrgaoClient(t.orgao) === orgaoSalvo
+                    ? { ...t, padraoIa: false }
+                    : t
+                )
+              : base;
+            notificarPadroesIa(proxima);
+            return proxima;
+          });
+          setAbertos((prev) => ({ ...prev, [orgaoSalvo]: true }));
           if (onToast) onToast(eraEdicao ? 'Template atualizado!' : `Template "${salvo.titulo}" salvo!`);
         }}
       />

@@ -168,8 +168,12 @@ function gerarAnaliseUltrassomMock(caminhoImagens = [], opcoes = {}) {
   const ordemPreferida = Array.isArray(perfilLaudo?.ordemOrgaos) && perfilLaudo.ordemOrgaos.length > 0
     ? perfilLaudo.ordemOrgaos
     : null;
+  const frasesNormalidadeBase = {
+    ...(perfilLaudo?.frasesNormalidade && typeof perfilLaudo.frasesNormalidade === 'object' ? perfilLaudo.frasesNormalidade : {}),
+    ...(opcoes.frasesNormalidadePadraoIa && typeof opcoes.frasesNormalidadePadraoIa === 'object' ? opcoes.frasesNormalidadePadraoIa : {})
+  };
   const frasesNormalidadeMock = mesclarFrasesNormalidadeComAprendizado(
-    perfilLaudo?.frasesNormalidade || {},
+    frasesNormalidadeBase,
     opcoes.preferenciasAprendidas || []
   );
   const laudoFinal = ordemPreferida
@@ -1185,7 +1189,24 @@ function obterTextoNormalidadeUsuario(nomeOrgao, frasesNormalidade = {}, sequenc
       textoFraseCustom = frasesNormalidade[norm];
     } else {
       const chaveMatch = Object.keys(frasesNormalidade).find((k) => normalizarChaveOrgao(k) === norm);
-      if (chaveMatch) textoFraseCustom = frasesNormalidade[chaveMatch];
+      if (chaveMatch) {
+        textoFraseCustom = frasesNormalidade[chaveMatch];
+      } else {
+        let chavesGrupo = [];
+        if (norm === 'RIM ESQUERDO' || norm === 'RIM DIREITO') {
+          chavesGrupo = ['RINS'];
+        } else if (norm === 'ADRENAL ESQUERDA' || norm === 'ADRENAL DIREITA' || norm === 'GLANDULA ADRENAL' || norm === 'GLANDULAS ADRENAIS') {
+          chavesGrupo = ['ADRENAIS', 'GLANDULA ADRENAL'];
+        } else if (norm === 'ADRENAIS') {
+          chavesGrupo = ['GLANDULA ADRENAL', 'ADRENAL ESQUERDA', 'ADRENAL DIREITA'];
+        } else if (/^UTERO\b/.test(norm)) {
+          chavesGrupo = ['UTERO', 'UTERO / OVARIOS'];
+        }
+        if (chavesGrupo.length > 0) {
+          const chaveGrupoMatch = Object.keys(frasesNormalidade).find((k) => chavesGrupo.includes(normalizarChaveOrgao(k)));
+          if (chaveGrupoMatch) textoFraseCustom = frasesNormalidade[chaveGrupoMatch];
+        }
+      }
     }
   }
 
@@ -2201,8 +2222,12 @@ async function analisarExameComIA(caminhoImagens, apiKey, opcoes = {}) {
   const preferenciasAprendidas = Array.isArray(opcoes.preferenciasAprendidas)
     ? opcoes.preferenciasAprendidas
     : [];
+  const frasesNormalidadeBase = {
+    ...(perfilLaudo?.frasesNormalidade && typeof perfilLaudo.frasesNormalidade === 'object' ? perfilLaudo.frasesNormalidade : {}),
+    ...(opcoes.frasesNormalidadePadraoIa && typeof opcoes.frasesNormalidadePadraoIa === 'object' ? opcoes.frasesNormalidadePadraoIa : {})
+  };
   const frasesNormalidadeEfetivas = mesclarFrasesNormalidadeComAprendizado(
-    perfilLaudo?.frasesNormalidade || {},
+    frasesNormalidadeBase,
     preferenciasAprendidas
   );
   if (preferenciasAprendidas.length > 0) {

@@ -93,6 +93,11 @@ export default function EstiloLaudoTab({
   const [salvando, setSalvando] = useState(false);
   const [redefinindo, setRedefinindo] = useState(false);
 
+  // Frases de normalidade vindas do Dicionário (Padrão IA) para refletir em tempo real na prévia A4
+  const [frasesNormalidadeDicionario, setFrasesNormalidadeDicionario] = useState(null);
+  const [frasesNormalidadeRecemImportadas, setFrasesNormalidadeRecemImportadas] = useState(false);
+  const [dicionarioRefreshKey, setDicionarioRefreshKey] = useState(0);
+
   // Navegação do editor (4 abas funcionais) + controle independente de visualização A4
   const [abaEditorAtiva, setAbaEditorAtiva] = useState('identidade'); // 'identidade' | 'diagramacao' | 'tipografia' | 'clinico'
   const [previewExpandido, setPreviewExpandido] = useState(false);
@@ -232,7 +237,9 @@ export default function EstiloLaudoTab({
         clinicaDetectada: alvo.clinicaDetectada,
         templateVisual: alvo.templateVisual,
         ordemOrgaos: alvo.ordemOrgaos,
-        frasesNormalidade: alvo.frasesNormalidade,
+        frasesNormalidade: frasesNormalidadeRecemImportadas
+          ? alvo.frasesNormalidade
+          : (frasesNormalidadeDicionario ?? undefined),
         estiloConclusao: alvo.estiloConclusao
       }, { signal: controller.signal });
       if (reqId !== previewAbortRef.current) return;
@@ -261,7 +268,9 @@ export default function EstiloLaudoTab({
         clinicaDetectada: perfilEditando.clinicaDetectada,
         templateVisual: perfilEditando.templateVisual,
         ordemOrgaos: perfilEditando.ordemOrgaos,
-        frasesNormalidade: perfilEditando.frasesNormalidade,
+        frasesNormalidade: frasesNormalidadeRecemImportadas
+          ? perfilEditando.frasesNormalidade
+          : (frasesNormalidadeDicionario ?? undefined),
         estiloConclusao: perfilEditando.estiloConclusao
       });
       const url = URL.createObjectURL(blob);
@@ -287,7 +296,7 @@ export default function EstiloLaudoTab({
       gerarPreviewHtmlAoVivo(perfilEditando);
     }, delayMs);
     return () => clearTimeout(timer);
-  }, [perfilEditando, isMobileLayout, mostrarPreviewMobile]);
+  }, [perfilEditando, isMobileLayout, mostrarPreviewMobile, frasesNormalidadeDicionario, frasesNormalidadeRecemImportadas]);
 
   useEffect(() => {
     return () => {
@@ -382,6 +391,7 @@ export default function EstiloLaudoTab({
         const estado = montarEstadoEdicao(detectado, userProfile, detectado.layoutDetectado);
         estado.atualizarUsuarioNome = Boolean(!userProfile?.nome || userProfile?.nome === 'Camila Bastos');
         setPerfilEditando(estado);
+        setFrasesNormalidadeRecemImportadas(true);
         setModalImportarAberto(false);
         setArquivosPdfs([]);
 
@@ -415,6 +425,7 @@ export default function EstiloLaudoTab({
         templateVisual: perfilEditando.templateVisual,
         ordemOrgaos: perfilEditando.ordemOrgaos,
         frasesNormalidade: perfilEditando.frasesNormalidade,
+        sincronizarFrasesNormalidadeNoDicionario: frasesNormalidadeRecemImportadas,
         vocabularioPreferido: perfilEditando.vocabularioPreferido,
         estiloConclusao: perfilEditando.estiloConclusao,
         observacoesEstilo: perfilEditando.observacoesEstilo,
@@ -442,6 +453,10 @@ export default function EstiloLaudoTab({
         }
 
         setArquivosPdfs([]);
+        if (frasesNormalidadeRecemImportadas) {
+          setFrasesNormalidadeRecemImportadas(false);
+          setDicionarioRefreshKey((k) => k + 1);
+        }
         if (onToast) {
           onToast('Seu padrão visual e clínico foi salvo! Os novos laudos seguirão este formato.', 'success');
         }
@@ -455,6 +470,7 @@ export default function EstiloLaudoTab({
   };
 
   const handleDescartarEdicao = () => {
+    setFrasesNormalidadeRecemImportadas(false);
     if (perfilSalvoSnapshot) {
       try {
         setPerfilEditando(JSON.parse(perfilSalvoSnapshot));
@@ -474,6 +490,8 @@ export default function EstiloLaudoTab({
       setPerfilDb(null);
       setPerfilEditando(null);
       setPerfilSalvoSnapshot(null);
+      setFrasesNormalidadeRecemImportadas(false);
+      setFrasesNormalidadeDicionario(null);
       setArquivosPdfs([]);
       setModalResetAberto(false);
       await carregarPerfil();
@@ -1602,39 +1620,11 @@ export default function EstiloLaudoTab({
                         </div>
                       </div>
 
-                      {Object.keys(perfilEditando.frasesNormalidade || {}).length > 0 && (
-                        <div className="space-y-3 pt-4 border-t border-vetaro-border">
-                          <h5 className="text-[11px] font-semibold uppercase text-vetaro-accent tracking-wider flex items-center gap-1.5">
-                            <Type className="w-3.5 h-3.5" />
-                            <span>Frases de Normalidade Habitualmente Usadas</span>
-                          </h5>
-                          <div className="space-y-2 max-h-56 overflow-y-auto pr-1 vetaro-scrollbar">
-                            {Object.entries(perfilEditando.frasesNormalidade || {}).map(([orgao, frase]) => (
-                              <div
-                                key={orgao}
-                                className="p-2.5 rounded-lg border border-vetaro-border bg-vetaro-subtle text-xs flex flex-col sm:flex-row sm:items-center gap-1.5"
-                              >
-                                <span className="font-semibold text-vetaro-accent shrink-0 sm:w-28">
-                                  {orgao}:
-                                </span>
-                                <input
-                                  type="text"
-                                  value={frase}
-                                  onChange={(e) => {
-                                    const novo = { ...perfilEditando.frasesNormalidade, [orgao]: e.target.value };
-                                    setPerfilEditando({ ...perfilEditando, frasesNormalidade: novo });
-                                  }}
-                                  className="flex-1 px-2 py-1 rounded-md text-xs border border-vetaro-border bg-vetaro-surface text-vetaro-ink focus:outline-none focus:border-vetaro-accent"
-                                />
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
                       <DicionarioTemplatesPanel
                         darkMode={darkMode}
                         ordemOrgaos={perfilEditando.ordemOrgaos || []}
+                        onPadroesIaChange={setFrasesNormalidadeDicionario}
+                        refreshKey={dicionarioRefreshKey}
                         onToast={onToast}
                       />
                     </div>

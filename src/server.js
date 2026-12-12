@@ -62,6 +62,9 @@ const {
   criarTemplatesEmLote,
   atualizarTemplateUsuario,
   excluirTemplateUsuario,
+  definirPadraoIaTemplate,
+  obterMapaNormalidadePadraoIa,
+  resolverFraseNormalidadeEmMapa,
   registrarUsoTemplate,
   listarLaudosDisponiveisParaImportacao,
   extrairTemplatesDeLaudosDoSite,
@@ -1714,6 +1717,16 @@ app.delete('/api/laudos/templates/:id', exigirAutenticacao, async (req, res) => 
   }
 });
 
+app.patch('/api/laudos/templates/:id/padrao-ia', exigirAutenticacao, async (req, res) => {
+  try {
+    const padraoIa = req.body?.padraoIa !== undefined ? Boolean(req.body.padraoIa) : true;
+    const resultado = await definirPadraoIaTemplate(req.usuario.id, req.params.id, padraoIa);
+    res.json({ sucesso: true, ...resultado });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
 app.post('/api/laudos/templates/:id/uso', exigirAutenticacao, async (req, res) => {
   try {
     const template = await registrarUsoTemplate(req.usuario.id, req.params.id);
@@ -2316,8 +2329,11 @@ app.post('/api/laudos/preview-padrao', limiterGeracaoPesada, exigirAutenticacao,
   const tmpDir = fs.mkdtempSync(path.join(osMod.tmpdir(), `preview_padrao_us_${req.usuario.id}_`));
   try {
     const body = req.body || {};
-    const layoutBase = await obterLayout(req.usuario?.id || null).catch(() => ({}));
-    const perfilDb = req.usuario?.id ? await obterPerfilLaudo(req.usuario.id).catch(() => null) : null;
+    const [layoutBase, perfilDb, mapaPadraoIa] = await Promise.all([
+      obterLayout(req.usuario?.id || null).catch(() => ({})),
+      req.usuario?.id ? obterPerfilLaudo(req.usuario.id).catch(() => null) : Promise.resolve(null),
+      req.usuario?.id ? obterMapaNormalidadePadraoIa(req.usuario.id).catch(() => ({})) : Promise.resolve({})
+    ]);
     const tv = {
       ...(perfilDb?.templateVisual || {}),
       ...(body.templateVisual || {})
@@ -2373,6 +2389,10 @@ app.post('/api/laudos/preview-padrao', limiterGeracaoPesada, exigirAutenticacao,
       ...(visualClonadoPreview ? { modo_template: 'clonado_pdf', visual_config_json: visualClonadoPreview } : {})
     };
 
+    const bodyFrases = (body.frasesNormalidade && typeof body.frasesNormalidade === 'object' && !Array.isArray(body.frasesNormalidade))
+      ? body.frasesNormalidade
+      : null;
+
     const perfilPreview = {
       ...(perfilDb || {}),
       ativo: true,
@@ -2384,7 +2404,11 @@ app.post('/api/laudos/preview-padrao', limiterGeracaoPesada, exigirAutenticacao,
         ...(visualClonadoPreview ? { visualConfigClonado: visualClonadoPreview } : {})
       },
       ordemOrgaos: Array.isArray(body.ordemOrgaos) && body.ordemOrgaos.length > 0 ? body.ordemOrgaos : (perfilDb?.ordemOrgaos || []),
-      frasesNormalidade: body.frasesNormalidade || perfilDb?.frasesNormalidade || {}
+      frasesNormalidade: {
+        ...(perfilDb?.frasesNormalidade || {}),
+        ...(mapaPadraoIa || {}),
+        ...(bodyFrases || {})
+      }
     };
 
     const orgaosExemplo = (perfilPreview.ordemOrgaos.length > 0
@@ -2392,8 +2416,7 @@ app.post('/api/laudos/preview-padrao', limiterGeracaoPesada, exigirAutenticacao,
       : ['BEXIGA', 'RIM ESQUERDO', 'RIM DIREITO', 'BAÇO', 'FÍGADO', 'ESTÔMAGO', 'ALÇAS INTESTINAIS']
     ).map((orgao) => ({
       orgao: String(orgao).toUpperCase(),
-      texto: perfilPreview.frasesNormalidade?.[orgao] ||
-        perfilPreview.frasesNormalidade?.[String(orgao).toUpperCase()] ||
+      texto: resolverFraseNormalidadeEmMapa(orgao, perfilPreview.frasesNormalidade) ||
         'Dimensões normais, contornos regulares, parênquima homogêneo e ecogenicidade preservada sem alterações ultrassonográficas evidentes.',
       diagDif: ''
     }));
@@ -2440,9 +2463,10 @@ app.post('/api/laudos/preview-padrao', limiterGeracaoPesada, exigirAutenticacao,
 app.post('/api/laudos/preview-padrao-html', limiterPreviewHtml, exigirAutenticacao, async (req, res) => {
   try {
     const body = req.body || {};
-    const [layoutBase, perfilDb] = await Promise.all([
+    const [layoutBase, perfilDb, mapaPadraoIa] = await Promise.all([
       obterLayout(req.usuario?.id || null).catch(() => ({})),
-      req.usuario?.id ? obterPerfilLaudo(req.usuario.id).catch(() => null) : Promise.resolve(null)
+      req.usuario?.id ? obterPerfilLaudo(req.usuario.id).catch(() => null) : Promise.resolve(null),
+      req.usuario?.id ? obterMapaNormalidadePadraoIa(req.usuario.id).catch(() => ({})) : Promise.resolve({})
     ]);
 
     const tv = {
@@ -2500,6 +2524,10 @@ app.post('/api/laudos/preview-padrao-html', limiterPreviewHtml, exigirAutenticac
       ...(visualClonadoPreview ? { modo_template: 'clonado_pdf', visual_config_json: visualClonadoPreview } : {})
     };
 
+    const bodyFrases = (body.frasesNormalidade && typeof body.frasesNormalidade === 'object' && !Array.isArray(body.frasesNormalidade))
+      ? body.frasesNormalidade
+      : null;
+
     const perfilPreview = {
       ...(perfilDb || {}),
       ativo: true,
@@ -2511,7 +2539,11 @@ app.post('/api/laudos/preview-padrao-html', limiterPreviewHtml, exigirAutenticac
         ...(visualClonadoPreview ? { visualConfigClonado: visualClonadoPreview } : {})
       },
       ordemOrgaos: Array.isArray(body.ordemOrgaos) && body.ordemOrgaos.length > 0 ? body.ordemOrgaos : (perfilDb?.ordemOrgaos || []),
-      frasesNormalidade: body.frasesNormalidade || perfilDb?.frasesNormalidade || {}
+      frasesNormalidade: {
+        ...(perfilDb?.frasesNormalidade || {}),
+        ...(mapaPadraoIa || {}),
+        ...(bodyFrases || {})
+      }
     };
 
     const orgaosExemplo = (perfilPreview.ordemOrgaos.length > 0
@@ -2519,8 +2551,7 @@ app.post('/api/laudos/preview-padrao-html', limiterPreviewHtml, exigirAutenticac
       : ['BEXIGA', 'RIM ESQUERDO', 'RIM DIREITO', 'BAÇO', 'FÍGADO', 'ESTÔMAGO', 'ALÇAS INTESTINAIS']
     ).map((orgao) => ({
       orgao: String(orgao).toUpperCase(),
-      texto: perfilPreview.frasesNormalidade?.[orgao] ||
-        perfilPreview.frasesNormalidade?.[String(orgao).toUpperCase()] ||
+      texto: resolverFraseNormalidadeEmMapa(orgao, perfilPreview.frasesNormalidade) ||
         'Dimensões normais, contornos regulares, parênquima homogêneo e ecogenicidade preservada sem alterações ultrassonográficas evidentes.',
       diagDif: ''
     }));
@@ -2909,12 +2940,15 @@ app.post('/api/ultrassom', limiterGeracaoPesada, exigirPermissao('gerar_ultrasso
 
   try {
     console.log(`📡 [WEB - ULTRASSOM] [Usuário: ${req.usuario.email}] Processando ${caminhosArquivos.length} imagens...`);
-    const [layoutUsuario, perfilDoUsuario, preferenciasAprendidas] = await Promise.all([
+    const [layoutUsuario, perfilDoUsuario, preferenciasAprendidas, frasesNormalidadePadraoIa] = await Promise.all([
       obterLayout(req.usuario?.id || null),
       obterPerfilLaudo(req.usuario?.id || null),
       req.usuario?.id
         ? obterPreferenciasAtivasUsuario(req.usuario.id).catch(() => [])
-        : Promise.resolve([])
+        : Promise.resolve([]),
+      req.usuario?.id
+        ? obterMapaNormalidadePadraoIa(req.usuario.id).catch(() => ({}))
+        : Promise.resolve({})
     ]);
     let clinicaParceiraSelecionada = null;
     const clinicaParceiraIdReq = String(req.body?.clinicaParceiraId || '').trim();
@@ -2960,6 +2994,7 @@ app.post('/api/ultrassom', limiterGeracaoPesada, exigirPermissao('gerar_ultrasso
       usuario: usuarioEfetivo,
       layout: layoutUsuario,
       perfilLaudo: perfilDoUsuario,
+      frasesNormalidadePadraoIa,
       preferenciasAprendidas,
       observacoesImagens: observacoesImagensReq,
       caminhoAudio: audioFile ? audioFile.path : null,
@@ -3651,12 +3686,15 @@ app.post('/api/ultrassom/recompilar', limiterGeracaoPesada, exigirAutenticacao, 
       }
     }
 
-    const [layoutUsuario, perfilDoUsuario, preferenciasAprendidas] = await Promise.all([
+    const [layoutUsuario, perfilDoUsuario, preferenciasAprendidas, frasesNormalidadePadraoIa] = await Promise.all([
       obterLayout(req.usuario?.id || null),
       obterPerfilLaudo(req.usuario?.id || null),
       req.usuario?.id
         ? obterPreferenciasAtivasUsuario(req.usuario.id).catch(() => [])
-        : Promise.resolve([])
+        : Promise.resolve([]),
+      req.usuario?.id
+        ? obterMapaNormalidadePadraoIa(req.usuario.id).catch(() => ({}))
+        : Promise.resolve({})
     ]);
     const usuarioEfetivo = {
       ...req.usuario,

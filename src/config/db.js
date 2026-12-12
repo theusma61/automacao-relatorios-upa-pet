@@ -12,13 +12,23 @@ function criarPrismaMockMemoria() {
     cirurgias: new Map(),
     assinaturas: new Map(),
     faturas: new Map(),
-    perfisLaudo: new Map()
+    perfisLaudo: new Map(),
+    templatesFrases: new Map()
   };
 
   let seq = 1;
   const cuid = () => `cuid_test_${Date.now()}_${seq++}`;
 
-  return {
+  const aplicarSelect = (obj, select) => {
+    if (!obj || !select) return obj;
+    const out = {};
+    for (const k of Object.keys(select)) {
+      if (select[k]) out[k] = obj[k];
+    }
+    return out;
+  };
+
+  const client = {
     clinica: {
       upsert: async ({ where, update, create }) => {
         const key = where.id || where.cnpj;
@@ -129,10 +139,18 @@ function criarPrismaMockMemoria() {
       },
       count: async () => store.usuarios.size,
       deleteMany: async ({ where }) => {
-        if (where?.id) {
-          store.usuarios.delete(where.id);
+        if (Array.isArray(where?.id?.in)) {
+          let count = 0;
+          for (const id of where.id.in) {
+            if (store.usuarios.delete(id)) count++;
+          }
+          return { count };
         }
-        return { count: 1 };
+        if (where?.id) {
+          const ok = store.usuarios.delete(where.id);
+          return { count: ok ? 1 : 0 };
+        }
+        return { count: 0 };
       }
     },
     configuracaoLayout: {
@@ -164,7 +182,15 @@ function criarPrismaMockMemoria() {
         return novo;
       },
       update: async ({ where, data }) => {
-        const existente = store.layouts.get(where.id);
+        let existente = where?.id ? store.layouts.get(where.id) : null;
+        if (!existente && where?.usuarioId) {
+          for (const l of store.layouts.values()) {
+            if (l.usuarioId === where.usuarioId) {
+              existente = l;
+              break;
+            }
+          }
+        }
         if (!existente) throw new Error('Layout não encontrado.');
         const atualizado = { ...existente, ...data, atualizadoEm: new Date() };
         store.layouts.set(atualizado.id, atualizado);
@@ -352,14 +378,34 @@ function criarPrismaMockMemoria() {
       }
     },
     perfilLaudo: {
-      findUnique: async ({ where }) => {
+      findUnique: async ({ where, select }) => {
+        let encontrado = null;
         if (where?.usuarioId) {
           for (const p of store.perfisLaudo.values()) {
-            if (p.usuarioId === where.usuarioId) return p;
+            if (p.usuarioId === where.usuarioId) { encontrado = p; break; }
+          }
+        } else if (where?.id) {
+          encontrado = store.perfisLaudo.get(where.id) || null;
+        }
+        return aplicarSelect(encontrado, select);
+      },
+      create: async ({ data }) => {
+        const id = data.id || cuid();
+        const novo = { id, criadoEm: new Date(), atualizadoEm: new Date(), ...data };
+        store.perfisLaudo.set(id, novo);
+        return novo;
+      },
+      update: async ({ where, data }) => {
+        let existente = where?.id ? store.perfisLaudo.get(where.id) : null;
+        if (!existente && where?.usuarioId) {
+          for (const p of store.perfisLaudo.values()) {
+            if (p.usuarioId === where.usuarioId) { existente = p; break; }
           }
         }
-        if (where?.id) return store.perfisLaudo.get(where.id) || null;
-        return null;
+        if (!existente) throw new Error('PerfilLaudo não encontrado.');
+        const atualizado = { ...existente, ...data, atualizadoEm: new Date() };
+        store.perfisLaudo.set(atualizado.id, atualizado);
+        return atualizado;
       },
       upsert: async ({ where, update, create }) => {
         let existente = null;
@@ -392,8 +438,114 @@ function criarPrismaMockMemoria() {
         return removido;
       }
     },
+    templateFraseOrgao: {
+      findMany: async ({ where = {}, orderBy } = {}) => {
+        let arr = Array.from(store.templatesFrases.values());
+        if (where.usuarioId !== undefined) arr = arr.filter((t) => t.usuarioId === where.usuarioId);
+        if (where.orgao !== undefined) arr = arr.filter((t) => t.orgao === where.orgao);
+        if (where.categoria !== undefined) arr = arr.filter((t) => t.categoria === where.categoria);
+        if (where.padraoIa !== undefined) arr = arr.filter((t) => Boolean(t.padraoIa) === Boolean(where.padraoIa));
+        if (Array.isArray(orderBy) && orderBy.length > 0) {
+          arr.sort((a, b) => {
+            for (const rule of orderBy) {
+              const [k, dir] = Object.entries(rule)[0] || [];
+              if (!k) continue;
+              const va = a[k];
+              const vb = b[k];
+              if (va === vb) continue;
+              const desc = dir === 'desc';
+              if (typeof va === 'boolean' || typeof vb === 'boolean') {
+                return desc ? (vb ? 1 : -1) : (va ? 1 : -1);
+              }
+              if (va instanceof Date || vb instanceof Date) {
+                return desc ? (new Date(vb) - new Date(va)) : (new Date(va) - new Date(vb));
+              }
+              if (typeof va === 'number' && typeof vb === 'number') {
+                return desc ? vb - va : va - vb;
+              }
+              return desc
+                ? String(vb || '').localeCompare(String(va || ''))
+                : String(va || '').localeCompare(String(vb || ''));
+            }
+            return 0;
+          });
+        }
+        return arr.map((t) => ({ ...t }));
+      },
+      findFirst: async ({ where = {} } = {}) => {
+        for (const t of store.templatesFrases.values()) {
+          if (where.id !== undefined && t.id !== where.id) continue;
+          if (where.usuarioId !== undefined && t.usuarioId !== where.usuarioId) continue;
+          if (where.orgao !== undefined && t.orgao !== where.orgao) continue;
+          if (where.padraoIa !== undefined && Boolean(t.padraoIa) !== Boolean(where.padraoIa)) continue;
+          return { ...t };
+        }
+        return null;
+      },
+      create: async ({ data }) => {
+        const id = data.id || cuid();
+        const novo = {
+          id,
+          categoria: 'ALTERACAO',
+          diagDif: null,
+          modoInsercao: 'SUBSTITUIR',
+          origem: 'MANUAL',
+          vezesUsado: 0,
+          ordem: 0,
+          padraoIa: false,
+          criadoEm: new Date(),
+          atualizadoEm: new Date(),
+          ...data
+        };
+        store.templatesFrases.set(id, novo);
+        return { ...novo };
+      },
+      update: async ({ where, data }) => {
+        const existente = store.templatesFrases.get(where.id);
+        if (!existente) throw new Error('Template não encontrado.');
+        const atualizado = { ...existente, ...data, atualizadoEm: new Date() };
+        store.templatesFrases.set(atualizado.id, atualizado);
+        return { ...atualizado };
+      },
+      updateMany: async ({ where = {}, data = {} } = {}) => {
+        let count = 0;
+        for (const [id, t] of store.templatesFrases.entries()) {
+          if (where.usuarioId !== undefined && t.usuarioId !== where.usuarioId) continue;
+          if (where.orgao !== undefined && t.orgao !== where.orgao) continue;
+          if (where.padraoIa !== undefined && Boolean(t.padraoIa) !== Boolean(where.padraoIa)) continue;
+          if (where.id?.not !== undefined && t.id === where.id.not) continue;
+          store.templatesFrases.set(id, { ...t, ...data, atualizadoEm: new Date() });
+          count++;
+        }
+        return { count };
+      },
+      delete: async ({ where }) => {
+        const existente = store.templatesFrases.get(where.id) || null;
+        store.templatesFrases.delete(where.id);
+        return existente;
+      },
+      deleteMany: async ({ where = {} } = {}) => {
+        let count = 0;
+        for (const [id, t] of store.templatesFrases.entries()) {
+          if (where.usuarioId !== undefined && t.usuarioId !== where.usuarioId) continue;
+          store.templatesFrases.delete(id);
+          count++;
+        }
+        return { count };
+      }
+    },
+    $transaction: async (arg) => {
+      if (typeof arg === 'function') {
+        return arg(client);
+      }
+      if (Array.isArray(arg)) {
+        return Promise.all(arg);
+      }
+      return [];
+    },
     $disconnect: async () => {}
   };
+  return client;
 }
 
 function criarClientePrisma() {

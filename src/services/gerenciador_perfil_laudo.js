@@ -4,6 +4,11 @@
 
 const { prisma } = require('../config/db');
 const { salvarLayout, obterLayout, LAYOUT_PADRAO } = require('./gerenciador_layout');
+const {
+  obterMapaNormalidadePadraoIa,
+  importarFrasesNormalidadeParaDicionario,
+  resolverFraseNormalidadeEmMapa
+} = require('./servico_templates_frases');
 
 const DISCLAIMER_CANONICO = 'O ultrassom é um exame complementar e seu resultado deve ser interpretado exclusivamente pelo médico veterinário responsável, em associação com os achados clínicos e laboratoriais do paciente.';
 
@@ -59,7 +64,26 @@ async function salvarPerfilLaudo(usuarioId, dados = {}) {
 
   const layout = dados.layoutDetectado || {};
   const ordemOrgaos = Array.isArray(dados.ordemOrgaos) ? dados.ordemOrgaos : [];
-  const frasesNormalidade = dados.frasesNormalidade || {};
+  const sincronizarDicionario = Boolean(dados.sincronizarFrasesNormalidadeNoDicionario);
+  const frasesRecebidas = (dados.frasesNormalidade && typeof dados.frasesNormalidade === 'object' && !Array.isArray(dados.frasesNormalidade))
+    ? dados.frasesNormalidade
+    : {};
+  const [mapaDicionario, perfilExistente] = await Promise.all([
+    obterMapaNormalidadePadraoIa(usuarioId).catch(() => ({})),
+    prisma.perfilLaudo.findUnique({
+      where: { usuarioId: String(usuarioId) },
+      select: { frasesNormalidade: true, templateVisual: true }
+    }).catch(() => null)
+  ]);
+
+  let frasesNormalidade = frasesRecebidas;
+  if (!sincronizarDicionario) {
+    if (Object.keys(mapaDicionario).length > 0) {
+      frasesNormalidade = mapaDicionario;
+    } else if (Object.keys(frasesRecebidas).length === 0 && perfilExistente?.frasesNormalidade && typeof perfilExistente.frasesNormalidade === 'object') {
+      frasesNormalidade = perfilExistente.frasesNormalidade;
+    }
+  }
   const vocabularioPreferido = dados.vocabularioPreferido || {};
   const arquivosAmostras = dados.amostras || dados.arquivosAmostras || [];
   const quantidadeAmostras = typeof dados.quantidadeAmostras === 'number'
@@ -67,7 +91,13 @@ async function salvarPerfilLaudo(usuarioId, dados = {}) {
     : (Array.isArray(arquivosAmostras) ? arquivosAmostras.length : 0);
 
   // 1. Limpa contaminação de CRMV do rodapé de contato e sanitiza disclaimer
-  const tVis = dados.templateVisual || dados.layoutDetectado || {};
+  const tVis = { ...(dados.templateVisual || dados.layoutDetectado || {}) };
+  if (
+    perfilExistente?.templateVisual?._frasesNormalidadeMigradasDicionario === true ||
+    Object.keys(mapaDicionario).length > 0
+  ) {
+    tVis._frasesNormalidadeMigradasDicionario = true;
+  }
   if (tVis.rodapeContato && /CRMV/i.test(tVis.rodapeContato)) {
     tVis.rodapeContato = tVis.rodapeContato.replace(/CRMV[^\s,;•]*/gi, '').replace(/^[\s,;•\-]+|[\s,;•\-]+$/g, '').trim();
   }
@@ -99,7 +129,7 @@ async function salvarPerfilLaudo(usuarioId, dados = {}) {
       const orgUpper = String(org).trim().toUpperCase();
       const achado = seqBase.find(o => String(o.orgao).trim().toUpperCase() === orgUpper);
 
-      let textoPadraoNormal = frasesNormalidade[orgUpper] || frasesNormalidade[org] || achado?.textoPadraoNormal || '';
+      let textoPadraoNormal = resolverFraseNormalidadeEmMapa(org, frasesNormalidade) || achado?.textoPadraoNormal || '';
       if (!textoPadraoNormal) {
         if (orgUpper === 'RIM ESQUERDO' || orgUpper === 'RIM DIREITO') {
           textoPadraoNormal = 'Localizado em topografia habitual, com contornos regulares, superficie lisa e dimensões preservadas, medindo aproximadamente X,XX cm. Parênquima com ecogenicidade cortical e ecotextura homogênea. Observa-se diferenciação córticomedular. Não há evidências de litiase ou hidronefrose.';
@@ -272,6 +302,21 @@ async function salvarPerfilLaudo(usuarioId, dados = {}) {
       where: { id: String(usuarioId) },
       data: updateUsuario
     });
+  }
+
+  if (sincronizarDicionario && Object.keys(frasesRecebidas).length > 0) {
+    try {
+      await importarFrasesNormalidadeParaDicionario(String(usuarioId), frasesRecebidas, {
+        sobrescreverPadraoIa: true,
+        origem: 'PDF'
+      });
+      const perfilSincronizado = await prisma.perfilLaudo.findUnique({
+        where: { usuarioId: String(usuarioId) }
+      });
+      if (perfilSincronizado) return perfilSincronizado;
+    } catch (errSync) {
+      console.warn('⚠️ [PERFIL LAUDO] Falha ao sincronizar frases importadas no dicionário:', errSync.message);
+    }
   }
 
   return perfilAtualizado;

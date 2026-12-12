@@ -283,6 +283,12 @@ export const api = {
     requestJson(`/api/laudos/templates/${encodeURIComponent(id)}`, {
       method: 'DELETE'
     }),
+  definirPadraoIaTemplateFrase: (id, padraoIa = true) =>
+    requestJson(`/api/laudos/templates/${encodeURIComponent(id)}/padrao-ia`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ padraoIa: Boolean(padraoIa) })
+    }),
   registrarUsoTemplateFrase: (id) =>
     requestJson(`/api/laudos/templates/${encodeURIComponent(id)}/uso`, {
       method: 'POST'
