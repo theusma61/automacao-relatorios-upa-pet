@@ -1,18 +1,18 @@
-# 📋 Regras de Negócio Clínicas e Padrões Médicos
+# Regras de Negócio Clínicas e Padrões Médicos
 
-Este documento detalha todas as **regras de negócio clínicas**, tabelas de corte métrico, critérios de diagnósticos diferenciais (`DIAG DIF.:`), padrões de redação e restrições de diagramação seguidas rigorosamente pelo sistema.
+Este documento detalha as **regras de negócio clínicas**, tabelas de corte métrico, critérios de diagnósticos diferenciais (`DIAG DIF.:`), padrões de redação e restrições de diagramação seguidas pela plataforma **Vetaro**.
 
-O sistema foi concebido e calibrado para espelhar a conduta médica da **Dra. Camila Bastos (CRMV/MG: 22904)** na clínica **UPA PET**.
+O padrão canônico default do sistema foi calibrado a partir da conduta médica da **Dra. Camila Bastos (CRMV/MG: 22904)** na **UPA PET**. No modo multi-tenant da Vetaro, médicos veterinários também podem personalizar ordem de órgãos, layout visual e frases padrão de normalidade (via **Dicionário de Frases com flag `Padrão IA`**, clonagem de 1–10 PDFs e aprendizado contínuo pelo diff de edições), preservando as travas de segurança clínica e validações determinísticas abaixo.
 
 ---
 
 ## 1. Módulo de Ultrassonografia Abdominal
 
-### 1.1. Ordem Canônica Estrita dos Órgãos e Imagens
+### 1.1. Ordem Canônica Estrita dos Órgãos e Imagens (Padrão Default)
 
-Tanto a descrição textual no laudo quanto a disposição das fotos nas páginas de anexo **DEVEM** seguir rigorosamente a sequência anatômica abaixo (prioridades de 1 a 20):
+Quando não houver sequência customizada ativa no perfil do médico (`ordemOrgaos`), a descrição textual no laudo e a disposição das fotos nas páginas de anexo seguem rigorosamente a sequência anatômica de prioridades de 1 a 20:
 
-| Prioridade | Órgão / Estrutura | Siglas no Mindray | Observações de Redação |
+| Prioridade | Órgão / Estrutura | Siglas Comuns no Aparelho | Observações de Redação |
 | :---: | :--- | :--- | :--- |
 | **1** | **BEXIGA** | `BEX`, `SED`, `UROLITO` | Iniciar com *"Em topografia habitual"* |
 | **2** | **RIM ESQUERDO** | `RE`, `R.ESQ`, `KIDNEY L` | Descrever em tópico próprio com medidas de comprimento |
@@ -40,7 +40,7 @@ Tanto a descrição textual no laudo quanto a disposição das fotos nas página
 ### 1.2. Critérios Diagnósticos e Tabela de Corte por Órgão
 
 #### 1. BEXIGA
-- **Frase Obrigatória de Abertura:** *"Em topografia habitual, com formato preservado e repleção líquida [pouca / adequada / acentuada]."*
+- **Frase de Abertura:** *"Em topografia habitual, com formato preservado e repleção líquida [pouca / adequada / acentuada]."*
 - **Valores de Corte Métrico para Espessura de Parede:**
   - **Felinos:** Normal de **0,13 cm até 0,15 cm**. Acima de **0,15 cm** = *Cistite*.
   - **Caninos:** Normal até **0,25 cm**. Acima de **0,25 cm** = *Cistite*.
@@ -56,7 +56,7 @@ Tanto a descrição textual no laudo quanto a disposição das fotos nas página
   - Presença de urólitos: `DIAG DIF.: URÓLITOS E SEDIMENTOS URINÁRIOS.` ou `DIAG DIF.: CÁLCULO E SEDIMENTOS.`
 
 #### 2. RINS (RIM ESQUERDO E RIM DIREITO)
-- **Regra de Apresentação:** Devem ser descritos em tópicos separados para permitir comparação direta de dimensões.
+- **Regra de Apresentação:** Devem ser descritos em tópicos separados para permitir comparação direta de dimensões (salvo quando o perfil clonado do médico definir agrupamento próprio).
 - **Frase-Base Canônica:**
   ```text
   RIM ESQUERDO: Localizado em topografia habitual, com contornos regulares, superfície lisa e dimensões preservadas, medindo aproximadamente X,XX cm. Parênquima com ecogenicidade cortical e ecotextura homogênea. Observa-se diferenciação córtico-medular. Não há evidências de litíase ou hidronefrose.
@@ -109,7 +109,7 @@ Tanto a descrição textual no laudo quanto a disposição das fotos nas página
   - Cálculos com sombra acústica: `DIAG DIF.: COLELITÍASE, COLECISTITE.`
 
 #### 7. ALÇAS INTESTINAIS
-- **Frase Obrigatória Padronizada:**
+- **Frase Padronizada:**
   ```text
   Segmentos parcialmente visibilizados, paredes normoespessas em duodeno (X,XX cm), jejuno (X,XX cm) e cólon descendente (X,XX cm). Preenchidas por conteúdo gasoso/mucoide e conteúdo fecal em cólon. Estratificação parietal preservada e peristaltismo evolutivo, sem evidências de processo obstrutivo parcial ou total.
   ```
@@ -128,7 +128,7 @@ Tanto a descrição textual no laudo quanto a disposição das fotos nas página
 - **Macho Castrado:** *"TESTÍCULOS: Não visualizados, histórico de orquiectomia."*
 
 #### 9. GLÂNDULA ADRENAL
-- **Regra de Formatação Estrita:** Quando normais, **OBRIGATÓRIO** usar a quebra de linha interna entre as medidas:
+- **Regra de Formatação:** Quando normais, usar a quebra de linha interna entre as medidas:
   ```text
   Apresenta dimensões e formato anatômicos preservados, contornos regulares, parênquima homogêneo e normoecogênico.
   AE: 0,XX cm em polo cranial, 0,XX cm em polo caudal, e X,XX cm de comprimento.
@@ -144,28 +144,32 @@ Tanto a descrição textual no laudo quanto a disposição das fotos nas página
 
 ---
 
-### 1.3. Diagramação das Fotos no Anexo (Mosaico 2x4)
+### 1.3. Validações Determinísticas Automáticas (0 Tokens)
 
-- Cada página de fotos contém no máximo **8 capturas de tela**.
-- O grid segue o padrão de leitura ocidental (linha por linha, de cima para baixo):
-  ```text
-  [ Imagem 1 ]   [ Imagem 2 ]
-  [ Imagem 3 ]   [ Imagem 4 ]
-  [ Imagem 5 ]   [ Imagem 6 ]
-  [ Imagem 7 ]   [ Imagem 8 ]
-  ```
-- Caso o exame possua mais de 8 fotos, a página seguinte repete o cabeçalho e continua exatamente na ordem canônica (9, 10 / 11, 12 / 13, 14 / 15, 16).
+Para blindar o laudo contra falsos negativos ou inconsistências clínicas silenciosas, o backend executa duas camadas determinísticas sobre o resultado da IA:
+1. **Validador Biométrico (`src/ai/referencias_biometricas.js`):** cruza a espécie (`canina` / `felina`), órgão e medidas lineares reais em `cm`/`mm` contra referências semiológicas conservadoras, promovendo órgãos limítrofes/alterados de `NORMAL` para `SUSPEITO` antes da redação final.
+2. **Auditoria de Coerência Interna (`src/ai/auditor_coerencia.js`):**
+   - Consistência **sexo × órgãos reprodutivos** (remove automaticamente órgão do sexo oposto sem imagem correspondente).
+   - Consistência **histórico de castração × texto reprodutivo**.
+   - **Lateralidade renal (`RE` × `RD`):** detecta vazamento de medida ou troca entre rim esquerdo e direito.
+   - **Cobertura das `CONSIDERAÇÕES`:** sinaliza se algum órgão alterado ficou ausente da conclusão.
+
+---
+
+### 1.4. Diagramação das Fotos no Anexo (Mosaico Padrão)
+
+- No layout padrão, cada página de fotos exibe o grid na leitura ocidental (linha por linha, de cima para baixo, com até 8 capturas por página em 2x4; o layout customizável ou clonado respeita a configuração de colunas/distribuição definida em `ConfiguracaoLayout` e `renderizador_layout_laudo.js`).
 
 ---
 
 ## 2. Módulo Cirúrgico
 
 ### 2.1. A "Regra Pétrea" da Página Única
-- **Página 1 (Inviolável):** O Relatório Cirúrgico Oficial deve conter exatamente **1 página A4**, terminando impreterivelmente na assinatura da Dra. Camila Bastos no rodapé da página 1.
-- **Página 2 (Registro Fotográfico Opcional):** Se houver fotos intraoperatórias ou da peça cirúrgica enviadas no exame, elas são renderizadas exclusivamente na **Página 2**, centralizadas em moldura elegante com cabeçalho institucional e legenda médica explicativa.
+- **Página 1 (Inviolável):** O Relatório Cirúrgico Oficial deve conter exatamente **1 página A4**, terminando na assinatura do médico responsável no rodapé da página 1. Para preservar essa restrição em textos longos, `motor_cirurgia.js` aplica ajuste tipográfico progressivo.
+- **Página 2 (Registro Fotográfico Opcional):** Se houver fotos intraoperatórias ou da peça cirúrgica enviadas no exame, elas são renderizadas exclusivamente na **Página 2**, com cabeçalho, moldura e legenda técnica.
 
-### 2.2. Vocabulário Institucional e Padrões de Sutura
-Nas descrições de técnicas cirúrgicas da UPA PET, a IA harmoniza os procedimentos de acordo com os padrões formais:
+### 2.2. Vocabulário Institucional e Padrões de Sutura (Padrão UPA PET)
+Nas descrições de técnicas cirúrgicas do padrão UPA PET, os procedimentos seguem as etapas formais:
 1. **Preparo e Antissepsia:**  
    *"Ampla tricotomia da região cirúrgica. Antissepsia realizada utilizando solução degermante à base de clorexidina, seguida de solução alcoólica, repetida por no mínimo três ciclos."*
 2. **Abordagem por Planos:**  
@@ -174,9 +178,9 @@ Nas descrições de técnicas cirúrgicas da UPA PET, a IA harmoniza os procedim
    Identificação de vasos, ligaduras triplas ou hemostasia cauterizada/local com cianoacrilato ou fios cirúrgicos adequados.
 4. **Síntese Padronizada (Padrões de Sutura e Fios):**
    - **Peritônio e Musculatura (Linha Alba):** Fio não absorvível Nylon (2-0 ou 0) em **Padrão Reverdin** ou Padrão Sultan.
-   - **Tecido Subcutâneo:** Fio absorvível Proliglecaprone (3-0 ou 2-0) ou Ácido Poliglicólico (Vicryl) em **Padrão de Sutura Intradérmica** contínua (redução de espaço morto).
+   - **Tecido Subcutâneo:** Fio absorvível Proliglecaprone (3-0 ou 2-0) ou Ácido Poliglicólico (Vicryl) em **Padrão de Sutura Intradérmica** contínua.
    - **Pele:** Fio não absorvível Nylon (3-0 ou 4-0) em **Padrão Sultan** ou pontos simples separados.
 
 ---
 
-*Para detalhes da implementação de cada script de código, consulte [MODULES_AND_FEATURES.md](./MODULES_AND_FEATURES.md).*
+*Para detalhes do pipeline de prompts de ultrassom, consulte [FLUXO_PROMPT_LAUDO_ULTRASSOM.md](./FLUXO_PROMPT_LAUDO_ULTRASSOM.md).*

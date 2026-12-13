@@ -1,206 +1,124 @@
-# 🏛️ Arquitetura e Engenharia do Sistema
+# Arquitetura e Engenharia do Sistema
 
-Este documento descreve a arquitetura do **UPA PET - Central Inteligente de Laudos e Cirurgias**, detalhando componentes, fluxo de dados, pipelines de processamento e decisões de design.
+Este documento descreve a arquitetura da plataforma **Vetaro** (`vet-ultrasound-automation`, v2.1.2), detalhando suas camadas, fluxo de dados, pipelines de IA e compilação de documentos.
 
 ---
 
 ## 1. Visão Geral da Arquitetura
 
-O sistema é desenhado seguindo uma arquitetura modular orientada a serviços e pipelines assíncronos. Ele suporta duas interfaces de entrada complementares:
-1. **Interface Web / REST API (`servidor_web.js`):** Utilizada no ambiente Cloud (hospedado no Render) por usuários via navegador, com autenticação Google SSO e controle de acesso RBAC.
-2. **Daemon de Monitoramento Local (`monitor_exames.js`):** Executado como serviço em segundo plano no Windows, monitorando pastas sincronizadas do Google Drive para geração 100% autônoma e silenciosa.
-
-Ambas as interfaces compartilham os mesmos motores de inteligência artificial (`analisador_*.js`) e os mesmos compiladores de documentos (`motor_*.js`, `gerar_docx.js`, `compilador_pdf.js`).
+A Vetaro adota uma arquitetura modular orientada a serviços sobre **PostgreSQL 16 + Prisma ORM**, expondo uma API REST multi-tenant (`src/server.js`) que serve o frontend SPA em **React + Vite** (`frontend/dist/`). Para ambientes locais sincronizados com Google Drive, o repositório mantém ainda o worker opcional `src/workers/monitor_exames.js`.
 
 ```mermaid
 flowchart TD
     subgraph ENTRADA["Canais de Entrada"]
-        A1["Navegador Web / Portal UPA PET<br>(Tailwind CSS + Google SSO)"]
-        A2["Google Drive / Pastas Locais<br>(Sincronização em tempo real)"]
+        A1["Portal Web Vetaro<br>(React 18 + Vite + Tailwind + Google SSO)"]
+        A2["Worker Local Opcional<br>(src/workers/monitor_exames.js)"]
     end
 
-    subgraph CORE_SERVER["Servidores e Controladores"]
-        B1["servidor_web.js<br>(Express REST API + Auth JWT + RBAC)"]
-        B2["monitor_exames.js<br>(FS Watcher + Debounce Timer 25s)"]
+    subgraph API_CORE["Servidor Web & Multi-Tenancy (servidor_web.js -> src/server.js)"]
+        B1["Express 5 REST API<br>(Auth JWT + RBAC + Zod + Helmet + Rate Limit)"]
+        B2[("PostgreSQL 16<br>via Prisma ORM")]
+        B3[("Storage Persistente<br>uploads/ e output/")]
     end
 
-    subgraph AI_PIPELINE["Pipeline de IA Multimodal (Google Gemini)"]
-        C1["analisador_ia.js<br>(OCR de Calipers + Visão Mindray)"]
-        C2["analisador_cirurgia.js<br>(Áudio/Docs + Mapeamento de Modelos)"]
-        C3[("Biblioteca de Modelos<br>modelos_cirurgicos/*.json")]
+    subgraph AI_PIPELINE["Pipeline de IA e Validação"]
+        C1["Triagem & Análise Ultrassom<br>(src/ai/analisador_ia.js + audio_utils.js)"]
+        C2["Validador Biométrico 0 tokens<br>(src/ai/referencias_biometricas.js)"]
+        C3["Aprendizado Contínuo + Dicionário Padrão IA<br>(aprendizado_continuo.js + servico_templates_frases.js)"]
+        C4["Auditor de Coerência 0 tokens<br>(src/ai/auditor_coerencia.js)"]
+        C5["Analisador Cirúrgico + Clonagem PDF<br>(analisador_cirurgia.js + extrator_padrao_laudo.js)"]
     end
 
     subgraph COMPILADORES["Compiladores de Documentos"]
-        D1["motor_laudo.js<br>(Layout A4 Ultrassom)"]
-        D2["motor_cirurgia.js<br>(Layout A4 Cirurgia 1 Pág + Anexo)"]
-        D3["gerar_docx.js<br>(DOCX Nativo via Biblioteca docx)"]
-        D4["compilador_pdf.js<br>(Edge CLI no Windows / Puppeteer no Render)"]
+        D1["motor_laudo.js + renderizador_layout_laudo.js<br>(HTML A4 / Preview ao Vivo)"]
+        D2["motor_cirurgia.js<br>(Relatório 1 Pág + Anexo Foto)"]
+        D3["gerar_docx.js<br>(OOXML via biblioteca docx)"]
+        D4["compilador_pdf.js<br>(Puppeteer / Chromium com p-queue concurrency=1)"]
     end
 
-    subgraph SAIDA["Artefatos Gerados"]
-        E1["Laudo_PACIENTE.pdf"]
-        E2["Laudo_PACIENTE.docx"]
-        E3["Relatorio_Cirurgico_PACIENTE.pdf"]
-        E4["Relatorio_Cirurgico_PACIENTE.docx"]
+    subgraph SAIDA["Artefatos e Entrega"]
+        E1["PDF & DOCX Oficiais"]
+        E2["Entrega Inteligente (/l/:token + QR Code + Resumo Tutor)"]
+        E3["Financeiro / Extratos PDF & CSV"]
     end
 
-    A1 -->|HTTP POST Multipart| B1
-    A2 -->|Eventos de FS| B2
+    A1 -->|HTTP / Multipart| B1
+    A2 -->|FS Watcher Debounce 25s| C1
+    A2 -->|FS Watcher Debounce 25s| C5
 
-    B1 -->|Exame Ultrassom| C1
-    B1 -->|Procedimento Cirúrgico| C2
-    B2 -->|Exame Ultrassom| C1
-    B2 -->|Procedimento Cirúrgico| C2
+    B1 <--> B2
+    B1 <--> B3
 
-    C3 -.->|Injeção no Prompt| C2
+    B1 -->|Ultrassom| C1
+    C1 --> C2
+    C3 -.->|Frases e Preferências| C1
+    C2 --> C4
+    B1 -->|Cirurgia / Clonagem| C5
 
-    C1 -->|JSON Estruturado| D1
-    C2 -->|JSON Estruturado| D2
+    C4 -->|JSON Estruturado| D1
+    C5 -->|JSON Estruturado| D2
 
     D1 --> D3
     D1 --> D4
     D2 --> D3
     D2 --> D4
 
-    D3 --> E2
-    D3 --> E4
+    D3 --> E1
     D4 --> E1
-    D4 --> E3
+    B1 --> E2
+    B1 --> E3
 ```
 
 ---
 
-## 2. Componentes Principais
+## 2. Camadas do Sistema
 
-### 2.1. Núcleo Web (`servidor_web.js`)
-- **Papel:** Ponto de entrada HTTP do sistema em produção.
-- **Porta:** 3000 (ou atribuída dinamicamente via `process.env.PORT`).
-- **Recursos Principais:**
-  - Servidor estático para o painel web responsivo (Single-Page Dashboard).
-  - Roteamento REST para submissão de ultrassons (`POST /api/ultrassom`) e cirurgias (`POST /api/cirurgia`).
-  - Autenticação Google SSO (`POST /api/auth/google`) e verificação de sessões JWT seguras (`/api/auth/me`).
-  - Endpoints de gestão de permissões de usuários (RBAC).
-  - Endpoints CRUD da Biblioteca de Modelos Cirúrgicos (`/api/modelos-cirurgicos`).
-  - Download seguro de relatórios gerados (`/downloads/:jobId/:filename`).
-  - Healthcheck para monitoramento de disponibilidade (`/health`).
+### 2.1. Entrypoint e Núcleo HTTP (`servidor_web.js` e `src/server.js`)
+- **`servidor_web.js`:** entrypoint de compatibilidade na raiz para Docker, VPS e `npm start`; carrega e executa `bootServidor()` de `src/server.js`.
+- **`src/server.js`:** concentra middlewares de segurança (`helmet`, `cors`, `express-rate-limit`, `cookie-parser`, validação via `zod`, logs estruturados via `pino`), autenticação, controle de cotas e todos os endpoints REST e rotas públicas (incluindo `/l/:token`, `/sitemap.xml`, `/robots.txt`, `/llms.txt` e `/health`).
+- **Frontend estático:** em produção, `src/server.js` serve os arquivos compilados de `frontend/dist/`. Em desenvolvimento, o Vite roda na porta `5173` com proxy configurado em `frontend/vite.config.js` para `http://localhost:3000`.
 
-### 2.2. Daemon de Monitoramento (`monitor_exames.js`)
-- **Papel:** Serviço autônomo para clínicas que salvam arquivos diretamente em pastas sincronizadas (como Google Drive para desktop).
-- **Mecanismos de Resiliência:**
-  - **Temporizador de Estabilização (Debounce):** Aguarda 25 segundos após a última alteração detectada na pasta para garantir que o upload do arquivo pesado (fotos em alta resolução ou áudios) tenha sido finalizado pelo Google Drive antes de processar.
-  - **Gatilhos de Arquivo Vazio:**
-    - `pronto.txt` / `ok.txt`: Dispara o processamento imediato sem esperar os 25 segundos.
-    - `reprocessar.txt`: Força o reprocessamento de um exame já finalizado.
-  - **Ignorância Ativa:** Não processa arquivos temporários do Word (`~$*.docx`), arquivos de sistema (`thumbs.db`) ou arquivos gerados pelo próprio robô (`Laudo_*.docx`, `Relatorio_*.docx`).
-  - **Isolamento de Concorrência:** Cria cópias de trabalho em diretório temporário do sistema operacional (`os.tmpdir()`) para evitar travamento de arquivo (`EBUSY` / `lstat`) durante sincronizações na nuvem.
+### 2.2. Frontend SPA (`frontend/src/`)
+- Construído com **React 18**, **Vite 6**, **Tailwind CSS 3** e **Lucide React**, seguindo o Design System definido em [`GEMINI.md`](../GEMINI.md) (Modo Claro *Papel Clínico* padrão e Modo Escuro *Sala de Exame* opcional).
+- Páginas principais: `LandingPage`, `LoginPage`, `DashboardHome`, `UltrasoundGenerator`, `SurgeryGenerator`, `HistoryPage`, `MeusPadroesPage`, `ClinicasFinanceiroPage` e `SettingsPage`.
+- Recursos de produtividade: triagem/pré-seleção com tours de onboarding (`PreSelectionOnboardingTour`, `UltrasoundAudioTour`), gravador de áudio clínico (`AudioRecorderInput`), dicionário de frases (`DicionarioTemplatesPanel`), preview A4 em tempo real (`LiveA4HtmlPreview`) e rascunhos offline (`offlineDraftDb.js`).
 
-### 2.3. Motores de IA Multimodal
+### 2.3. Pipeline de IA Multimodal e Validação Determinística (`src/ai/`)
+- **Ultrassonografia (`analisador_ia.js`):** executa por padrão um fluxo em **2 etapas** (`US_PIPELINE_MODO=duas_etapas`) separando a auditoria visual pura (Etapa 1, com suporte opcional a áudio clínico via `audio_utils.js`) da redação somente texto (Etapa 2). Entre as etapas atuam:
+  - **Validador Biométrico (`referencias_biometricas.js`):** 0 tokens; promove órgãos limítrofes/alterados com base em medidas reais de calipers por espécie.
+  - **Dicionário `Padrão IA` e Aprendizado Contínuo:** injeta frases padrão de normalidade (`TemplateFraseOrgao.padraoIa`) e preferências ativas aprendidas pelo diff de edições (`PreferenciaAprendidaLaudo`).
+  - **Auditor de Coerência (`auditor_coerencia.js`):** 0 tokens; valida sexo × órgãos reprodutivos, histórico de castração, lateralidade renal (`RE` × `RD`) e cobertura das considerações finais.
+- **Cirurgia (`analisador_cirurgia.js`):** processa `.docx`, `.pages`, `.txt` ou áudios ditados, mapeando contra os 14 modelos globais e modelos personalizados do usuário no PostgreSQL, além de extrair novos modelos a partir de relatórios existentes.
+- **Clonagem de Padrão (`extrator_ativos_pdf.js`, `extrator_padrao_laudo.js`, `identificador_padrao_laudo.js`, `identificador_padrao_cirurgia.js`):** analisa de 1 a 10 PDFs do veterinário para extrair layout visual, cabeçalho/assinatura e estilo textual para `PerfilLaudo` e `PerfilCirurgico`.
 
-#### A. Analisador de Ultrassom (`analisador_ia.js`)
-- **Entrada:** Array de caminhos de arquivos de imagem (capturas do Mindray).
-- **Processamento:**
-  - Converte as imagens para base64 e as envia para o Google Gemini Flash.
-  - O prompt institucional instrui o modelo a:
-    1. Identificar a sigla médica no cabeçalho ou tela do Mindray (`BEX`, `RE`, `RD`, `BACO`, `EST`, etc.).
-    2. Fazer OCR e interpretação exata de calipers de medida (ex: `Dist 0.12 cm`, `Vol X.XX ml`, etc.).
-    3. Aplicar os critérios diagnósticos da Dra. Camila Bastos e indicar `DIAG DIF.:` quando houver alterações patológicas.
-    4. Mapear o índice de prioridade canônica de 1 a 20 para cada foto recebida.
-- **Saída:** Objeto JSON contendo dados do paciente, array estruturado de órgãos (`laudo`) e a ordem canônica estrita das fotos (`classificacaoImagens`).
-- **Resiliência:** Chaveia automaticamente entre modelos secundários caso haja sobrecarga na API (fallback automático).
+### 2.4. Compilação de Documentos (`src/documents/`)
+- **Laudos de Ultrassom (`motor_laudo.js` + `renderizador_layout_laudo.js`):** gera HTML A4 (usado tanto para preview ao vivo no browser quanto para compilação PDF) respeitando o modo padrão Vetaro/UPA PET ou o layout/ativos clonados do profissional (`modoTemplate === 'clonado_pdf'`), além do `.docx` via `gerar_docx.js`.
+- **Relatórios Cirúrgicos (`motor_cirurgia.js`):** compila PDF e DOCX garantindo a diagramação do relatório em 1 página A4 no texto principal e registro fotográfico opcional na Página 2.
+- **Compilador PDF (`compilador_pdf.js`):** utiliza **Puppeteer/Chromium** em fila com `p-queue@6.6.2` (`PDF_CONCURRENCY=1` por padrão) e bloqueio de requisições de rede externas (anti-SSRF) para estabilidade de memória em VPS.
 
-#### B. Analisador Cirúrgico (`analisador_cirurgia.js`)
-- **Entrada:** Arquivos de texto (`.docx`, `.pages`, `.txt`) ou áudios gravados (`.m4a`, `.mp3`, `.wav`, etc.) + fotos intraoperatórias opcionais.
-- **Processamento:**
-  - Extrai texto puro de arquivos complexos utilizando `mammoth` (para `.docx`) e `leitor_pages.js` (para `.pages`).
-  - Lê dinamicamente os 14 modelos cadastrados em `modelos_cirurgicos/` através do `gerenciador_modelos.js`.
-  - Constrói um super-prompt contendo os dados do procedimento e todas as técnicas oficiais da UPA PET.
-  - A IA identifica o procedimento, normaliza termos, padroniza as frases de antissepsia, incisão, planos e suturas conforme o padrão da Dra. Camila.
-- **Saída:** JSON padronizado com os dados do paciente, procedimento cirúrgico estruturado, diagnóstico pré-operatório, descrição técnica e evolução pós-operatória.
+### 2.5. Autenticação, RBAC e Multi-Tenancy
+- **Autenticação:** Google Identity Services (`POST /api/auth/google` validado via `google-auth-library`) gera token **JWT** assinado e armazenado em cookie HTTP-only (`upa_pet_token`).
+- **Papéis (`ROLES` em `src/services/gerenciador_usuarios.js`):**
+  - `admin`: acesso completo, emissão, administração de usuários, planos e configurações de IA.
+  - `veterinario` *(papel padrão para novas contas)*: emissão de ultrassom e relatórios cirúrgicos, personalização de padrões, modo volante e histórico próprio.
+  - `assistente`: visualização de relatórios (`visualizar_relatorios`).
+  - `pendente`: conta restrita ao modo somente consulta (`visualizar_relatorios`).
+- **Isolamento de Dados:** registros de `ExameLaudo`, `RelatorioCirurgico`, `ConfiguracaoLayout`, `PerfilLaudo`, `PerfilCirurgico`, `TemplateFraseOrgao`, `PreferenciaAprendidaLaudo`, `ClinicaParceira`, `Assinatura` e modelos privados (`ModeloCirurgico` com `isGlobal: false`) são escopados por `usuarioId`.
+
+### 2.6. Assinaturas Stripe, Entrega Inteligente e Modo Volante
+- **Assinaturas e Cotas (`gerenciador_assinatura.js` + `servico_stripe.js`):** planos `GRATUITO`, `SOLO`, `PRO`, `CLINICA` e `ILIMITADO`, com reserva de slot em memória contra concorrência/TOCTOU, Stripe Checkout, Customer Portal e processamento idempotente de webhooks (`StripeWebhookEvent`).
+- **Entrega Inteligente (`servico_compartilhamento.js`):** gera tokens públicos (`/l/:token`, `/l/:token/pdf`), QR Code opcional no rodapé, resumo acessível para o tutor via IA e contabilização de visualizações.
+- **Modo Volante (`servico_volante.js`):** cadastro de `ClinicaParceira`, cálculo automático de valores e repasses por exame/cirurgia, quitação em lote, extrato em PDF e exportação CSV.
 
 ---
 
-## 3. Pipeline de Compilação de Documentos
+## 3. Ciclo de Vida de Arquivos e Armazenamento (`src/config/paths.js`)
 
-Uma das maiores inovações de engenharia deste projeto é a capacidade de gerar simultaneamente documentos em **dois formatos complementares**:
-- **PDF de Alta Resolução:** Destinado ao tutor e prontuário definitivo, com tipografia exata, quebras de página protegidas e visual imutável.
-- **Word (`.docx`):** Destinado à veterinária para eventuais edições pontuais, preservando tabelas, fontes e mosaicos fotográficos no padrão nativo do Office.
-
-```mermaid
-flowchart LR
-    A[Dados Estruturados da IA] --> B1[motor_laudo.js / motor_cirurgia.js]
-    
-    B1 -->|Template HTML/CSS A4| C1[HTML Temporário]
-    B1 -->|docx Document Object| C2[docx Packer]
-    
-    C1 --> D1{Ambiente de Execução?}
-    D1 -->|Windows Local| E1[Microsoft Edge Headless CLI]
-    D1 -->|Linux / Docker / Render| E2[Puppeteer Headless Chrome]
-    
-    E1 --> F1[Arquivo PDF Final]
-    E2 --> F1[Arquivo PDF Final]
-    C2 --> F2[Arquivo DOCX Final]
-```
-
-### 3.1. Compilação Híbrida de PDF (`compilador_pdf.js`)
-Diferentes ambientes de produção possuem diferentes motores gráficos. Para garantir 100% de confiabilidade sem falhas:
-1. **Windows (Ambiente Desktop):**
-   - Detecta o executável nativo do **Microsoft Edge** (`msedge.exe`).
-   - Invoca o Edge com flags headless (`--print-to-pdf`, `--run-all-compositor-stages-before-draw`, `--no-pdf-header-footer`).
-   - Tempo de renderização: **< 1 segundo**, sem dependências externas e com fidelidade milimétrica.
-2. **Linux / Render.com / Docker (Ambiente Nuvem):**
-   - Utiliza **Puppeteer** com Chromium.
-   - Inclui rotina de auto-recuperação: se o binário do Chrome não estiver no cache (`Could not find Chrome`), o script executa automaticamente `npx puppeteer browsers install chrome` em tempo de execução e retenta a compilação.
-   - O `package.json` possui script `postinstall` configurado para pré-baixar o Chrome no build do Render.
-
-### 3.2. Compilação Nativa de DOCX (`gerar_docx.js`)
-- Constrói árvores de objetos da especificação OOXML utilizando a biblioteca `docx`.
-- Cabeçalhos construídos com tabelas de bordas invisíveis para alinhamento perfeito do logotipo e colunas de dados do paciente.
-- Rodapés institucionais fixos no documento inteiro com linha divisória cinza padronizada.
-- Mosaicos de fotos embutidos em tabelas de 2 colunas com proporcionalidade restrita para evitar desconfigurações no Word/Pages.
-- **Espaçamento Controlado:** Espaço pós-parágrafo configurado em twips (`spacing.after = 150` twips) para garantir respiro visual entre os órgãos sem gerar páginas em branco acidentais.
+- **`UPLOADS_DIR`:** controlado por `UPLOAD_PERSISTENT_DIR` (ex.: `/app/uploads` no Docker) ou `./uploads` localmente. Armazena logos, assinaturas, ativos extraídos de PDFs clonados e imagens preservadas de exames (e arquivos temporários de upload removidos em blocos `finally`).
+- **`OUTPUT_DIR`:** controlado por `OUTPUT_PERSISTENT_DIR` (ex.: `/app/output` no Docker) ou fallback em `os.tmpdir()` para armazenamento dos PDFs e DOCXs gerados por `jobId`.
+- **Banco de Dados:** PostgreSQL 16 gerenciado por Prisma (`prisma/schema.prisma`).
+- **Modelos Cirúrgicos Globais:** arquivos JSON versionados em `modelos_cirurgicos/*.json`, sincronizados com o banco via `syncModelosDoJson()`.
 
 ---
 
-## 4. Segurança, Autenticação e RBAC
-
-O sistema adota o modelo **Role-Based Access Control (RBAC)** gerenciado por `gerenciador_usuarios.js` e protegido no `servidor_web.js`:
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor User as Usuário / Dra. Camila
-    participant Frontend as Portal Web (Tailwind)
-    participant Google as Google Identity Services
-    participant Server as servidor_web.js
-    participant RBAC as gerenciador_usuarios.js
-
-    User->>Frontend: Clica em "Entrar com o Google"
-    Frontend->>Google: Solicita autenticação OAuth2
-    Google-->>Frontend: Retorna Credential (ID Token assinado)
-    Frontend->>Server: POST /api/auth/google { credential }
-    Server->>Server: Valida token (via google-auth-library)
-    Server->>RBAC: obterPerfilUsuario(email, nome, foto)
-    RBAC-->>Server: Perfil com Role e Permissões
-    Server->>Server: Assina JWT com segredo (JWT_SECRET)
-    Server-->>Frontend: Cookie HTTP-Only (upa_pet_token) + Perfil
-    Frontend->>Frontend: Atualiza UI de acordo com as permissões
-```
-
-### Papéis Disponíveis:
-- **`admin`:** Controle total do sistema. Pode emitir laudos, relatórios cirúrgicos, criar/editar modelos e promover cargos de outros usuários.
-- **`veterinario`:** Médico veterinário autorizado. Pode emitir laudos de ultrassom, emitir relatórios cirúrgicos e criar/editar modelos da biblioteca.
-- **`assistente`:** Equipe de apoio/recepção. Pode consultar modelos e visualizar relatórios previamente gerados, sem permissão para emissão de novos documentos médicos.
-- **`pendente`:** Novo usuário conectado pela primeira vez via Google SSO. Acesso bloqueado para emissão até que um administrador aprove seu cargo no painel.
-
----
-
-## 5. Ciclo de Vida dos Arquivos e Armazenamento
-
-- **Uploads Temporários:** Recebidos pelo middleware `multer` e salvos temporariamente em `os.tmpdir()/upa_pet_uploads`.
-- **Arquivos Finais Gerados:** Armazenados temporariamente na pasta de trabalho `os.tmpdir()/upa_pet_outputs/{jobId}` e disponibilizados via endpoint de download `/downloads/:jobId/:filename`.
-- **Limpeza de Memória/Disco:** Ao término de cada requisição (bloco `finally`), os arquivos temporários enviados no upload são excluídos imediatamente do disco para não consumir espaço desnecessário no servidor.
-- **Modelos Cirúrgicos Institucionais:** Persistidos em arquivos JSON versionados no diretório `modelos_cirurgicos/*.json`.
-
----
-
-*Para conhecer todas as regras médicas e parâmetros clínicos detalhados, consulte [BUSINESS_RULES.md](./BUSINESS_RULES.md).*
+*Para detalhes sobre as regras clínicas e critérios diagnósticos, consulte [BUSINESS_RULES.md](./BUSINESS_RULES.md).*

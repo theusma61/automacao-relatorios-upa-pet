@@ -245,10 +245,9 @@ npm run start:monitor
 - [`docs/README.md`](./docs/README.md) — Índice geral da documentação técnica
 - [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) — Arquitetura do sistema e fluxo de dados
 - [`docs/BUSINESS_RULES.md`](./docs/BUSINESS_RULES.md) — Regras de negócio e padrão clínico
+- [`docs/FLUXO_PROMPT_LAUDO_ULTRASSOM.md`](./docs/FLUXO_PROMPT_LAUDO_ULTRASSOM.md) — Fluxo de prompt e geração de laudos de ultrassom
 - [`docs/MODULES_AND_FEATURES.md`](./docs/MODULES_AND_FEATURES.md) — Módulos e funcionalidades do sistema
 - [`docs/DATA_MODELS_AND_SCHEMAS.md`](./docs/DATA_MODELS_AND_SCHEMAS.md) — Modelos de dados e esquemas JSON
 - [`docs/DEPLOYMENT_AND_OPERATIONS.md`](./docs/DEPLOYMENT_AND_OPERATIONS.md) — Deploy, infraestrutura e operação
-- [`docs/DESIGN_SYSTEM_VETARO.md`](./docs/DESIGN_SYSTEM_VETARO.md) — Especificação visual e tokens do frontend
-- [`docs/FLUXO_PROMPT_LAUDO_ULTRASSOM.md`](./docs/FLUXO_PROMPT_LAUDO_ULTRASSOM.md) — Fluxo de prompt e geração de laudos de ultrassom
-- [`docs/PLANEJAMENTO_CLONAGEM_ESTILO_LAUDOS.md`](./docs/PLANEJAMENTO_CLONAGEM_ESTILO_LAUDOS.md) — Especificação da clonagem de estilo visual e textual
 - [`docs/AI_AGENT_GUIDELINES.md`](./docs/AI_AGENT_GUIDELINES.md) — Diretrizes de engenharia e invariantes clínicos
+- [`docs/pricing/planos_assinatura.md`](./docs/pricing/planos_assinatura.md) — Tabela de planos, cotas e integração Stripe

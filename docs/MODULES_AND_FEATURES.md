@@ -1,182 +1,92 @@
-# 🧩 Módulos e Funcionalidades do Sistema
+# Módulos e Funcionalidades do Sistema
 
-Este documento apresenta uma análise técnica minuciosa de cada arquivo e módulo presente no repositório, detalhando suas responsabilidades, funções exportadas, parâmetros e comportamento operacional.
-
----
-
-## Índice de Módulos
-
-1. [`servidor_web.js`](#1-servidor_webjs) — Ponto de Entrada Web e API REST
-2. [`analisador_ia.js`](#2-analisador_iajs) — Visão Computacional e IA de Ultrassonografia
-3. [`analisador_cirurgia.js`](#3-analisador_cirurgiajs) — IA Multimodal para Procedimentos Cirúrgicos
-4. [`motor_laudo.js`](#4-motor_laudojs) — Gerador de Laudos de Ultrassom (PDF e DOCX)
-5. [`motor_cirurgia.js`](#5-motor_cirurgiajs) — Gerador de Relatórios Cirúrgicos (1 Pág + Anexo)
-6. [`gerar_docx.js`](#6-gerar_docxjs) — Compilador Nativo DOCX para Ultrassom
-7. [`compilador_pdf.js`](#7-compilador_pdfjs) — Motor Híbrido de Renderização PDF (Edge / Puppeteer)
-8. [`gerenciador_modelos.js`](#8-gerenciador_modelosjs) — CRUD de Modelos Cirúrgicos Institucionais
-9. [`gerenciador_usuarios.js`](#9-gerenciador_usuariosjs) — Gestão de Perfis e Permissões (RBAC)
-10. [`monitor_exames.js`](#10-monitor_examesjs) — Daemon de Monitoramento do Google Drive
-11. [`leitor_docx.js` & `leitor_pages.js`](#11-leitor_docxjs--leitor_pagesjs) — Extratores de Texto Multi-Formato
+Este documento inventaria os módulos reais presentes no repositório da plataforma **Vetaro** (`servidor_web.js`, `src/`, `frontend/` e `src/workers/`), suas responsabilidades e principais interfaces.
 
 ---
 
-## 1. `servidor_web.js`
+## 1. Entrypoint e Núcleo HTTP (`servidor_web.js` e `src/server.js`)
 
-- **Responsabilidade:** Servidor HTTP Express principal, roteador de API REST, gerenciador de sessões e fornecedor do Dashboard Web responsivo.
-- **Dependências Chave:** `express`, `multer`, `cookie-parser`, `jsonwebtoken`, `google-auth-library`, `cors`.
+- **`servidor_web.js`:** entrypoint raiz de compatibilidade para Docker, VPS e `npm start`; invoca `bootServidor()` de `src/server.js`.
+- **`src/server.js`:** servidor HTTP Express 5 multi-tenant responsável por segurança (`helmet`, `cors`, `express-rate-limit`, `cookie-parser`, validação `zod`, logs estruturados `pino`), entrega do SPA React (`frontend/dist/`), rotas SSR de SEO e todos os endpoints da API.
 
-### Middlewares Principais:
-- `obterUsuarioSessao(req, res, next)`: Lê o cookie `upa_pet_token` ou cabeçalho `Authorization: Bearer <token>`, decodifica o JWT e consulta o perfil atualizado em `gerenciador_usuarios.js`, injetando `req.usuario`.
-- `exigirAutenticacao(req, res, next)`: Bloqueia requisições caso não haja usuário autenticado (status 401).
-- `exigirPermissao(permissao)`: Bloqueia a execução caso o usuário não possua o direito especificado (ex: `'gerar_ultrassom'`, `'gerar_cirurgia'`, `'gerenciar_usuarios'`).
+### Grupos de Endpoints da API
 
-### Endpoints da API:
-- `GET /health`: Healthcheck que retorna o status da aplicação e uptime.
-- `GET /api/auth/config`: Informa ao frontend se o Google SSO está configurado (`googleClientId`).
-- `GET /api/auth/me`: Retorna o perfil do usuário logado e suas permissões ativas.
-- `POST /api/auth/google`: Recebe o `credential` emitido pelo Google Identity Services, valida o token e emite o cookie JWT HTTP-only (`upa_pet_token`).
-- `POST /api/auth/logout`: Limpa o cookie de sessão.
-- `GET /api/admin/usuarios`: Lista todos os usuários cadastrados (apenas `admin`).
-- `POST /api/admin/usuarios/role`: Altera o papel de um usuário (apenas `admin`).
-- `POST /api/ultrassom`: Recebe até 25 capturas de tela via multipart, aciona `analisarExameComIA` e `gerarDocumentosExame`, retornando os links de download.
-- `POST /api/cirurgia`: Recebe 1 documento (.docx, .pages, áudio) + fotos opcionais, aciona `analisarCirurgiaComIA` e `gerarDocumentosCirurgicos`.
-- `GET /api/modelos-cirurgicos`: Retorna todos os modelos cirúrgicos cadastrados.
-- `GET /api/modelos-cirurgicos/:id`: Retorna os dados completos de um modelo específico.
-- `POST /api/modelos-cirurgicos`: Salva ou cria um novo modelo cirúrgico (médicos veterinários e admins).
-- `DELETE /api/modelos-cirurgicos/:id`: Exclui um modelo cirúrgico (admins).
-- `GET /downloads/:jobId/:filename`: Realiza o streaming do arquivo final para o navegador.
+| Grupo | Principais Rotas | Finalidade |
+| :--- | :--- | :--- |
+| **Auth & Perfil** | `GET /api/auth/config`, `GET /api/auth/me`, `POST /api/auth/google`, `POST /api/auth/logout`, `POST /api/perfil/profissional`, `GET/POST /api/usuario/tema` | Google SSO, sessão JWT em cookie HTTP-only (`upa_pet_token`), dados profissionais (logo/assinatura/CRMV) e tema |
+| **Ultrassom** | `POST /api/ultrassom/triagem`, `POST /api/ultrassom`, `POST /api/ultrassom/preview-html`, `POST /api/ultrassom/recompilar`, `GET /api/ultrassom/:jobId/dados`, `GET /api/exames/:jobId/imagem/:nomeArquivo` | Triagem inicial das capturas, análise multimodal com IA + áudio auxiliar, preview HTML A4 ao vivo e recompilação PDF/DOCX |
+| **Cirurgia & Modelos** | `POST /api/cirurgia`, `POST /api/cirurgia/preview-html`, `POST /api/cirurgia/recompilar`, `GET /api/cirurgia/:jobId/dados`, `GET/POST/DELETE /api/modelos-cirurgicos`, `POST /api/modelos-cirurgicos/:id/clonar`, `POST /api/modelos-cirurgicos/extrair-de-relatorio` | Processamento de fichas/áudios cirúrgicos, preview/recompilação e CRUD de modelos globais e privados |
+| **Layout & Clonagem** | `GET/PUT /api/layout-config`, `POST /api/layout-config/importar-pdfs`, `POST /api/layout-config/reset`, `POST /api/laudos/aprender-padrao`, `GET/PUT/DELETE /api/laudos/meu-perfil`, `POST /api/laudos/preview-padrao`, `POST /api/laudos/preview-padrao-html`, `POST /api/cirurgia/aprender-padrao`, `GET/PUT/DELETE /api/cirurgia/meu-perfil` | Editor de layout (`snake_case`) e clonagem visual/textual de 1 a 10 PDFs de ultrassom e cirurgia |
+| **Dicionário de Frases (`Padrão IA`)** | `GET/POST /api/laudos/templates`, `POST /api/laudos/templates/lote`, `PUT/DELETE /api/laudos/templates/:id`, `PATCH /api/laudos/templates/:id/padrao-ia`, `POST /api/laudos/templates/:id/uso`, `GET /api/laudos/templates/laudos-disponiveis`, `POST /api/laudos/templates/extrair-historico`, `POST /api/laudos/templates/extrair-pdfs` | Biblioteca de frases por órgão (`NORMAL`, `ALTERACAO`, `OBSERVACAO`) com flag unificada `Padrão IA` e extração de histórico/PDFs |
+| **Aprendizado Contínuo** | `GET /api/laudos/aprendizado`, `POST /api/laudos/aprendizado/reanalisar`, `PATCH/DELETE /api/laudos/aprendizado/:id` | Gerenciamento das preferências aprendidas pelo diff de edições do veterinário |
+| **Histórico & Downloads** | `GET /api/historico`, `GET /api/pacientes/historico`, `GET /downloads/:jobId/:filename`, `GET /downloads/:jobId/fotos/:filename` | Listagem paginada/filtrada de exames e cirurgias e download seguro de PDF, DOCX e imagens |
+| **Assinaturas & Stripe** | `GET /api/assinatura/uso`, `GET /api/assinatura/status-cota`, `POST /api/assinatura/trocar-plano`, `GET /api/stripe/config`, `POST /api/stripe/checkout-session`, `POST /api/stripe/portal-session`, `POST /api/stripe/confirm-session`, `POST /api/stripe/webhook` | Controle de cotas mensais, Checkout, Customer Portal e webhooks idempotentes |
+| **Entrega Inteligente** | `POST /api/compartilhamento/:tipo/:id/link`, `PATCH /api/compartilhamento/:tipo/:id/status`, `POST/PUT /api/compartilhamento/:tipo/:id/resumo-tutor`, `POST /api/compartilhamento/:tipo/:id/registrar-envio`, `GET/PUT /api/preferencias/qrcode-rodape`, `GET /l/:token`, `GET /l/:token/pdf` | Links públicos compartilháveis, QR Code no rodapé, resumo acessível para o tutor e rastreamento de visualizações |
+| **Modo Volante & Financeiro** | `GET/POST/PUT/DELETE /api/clinicas-parceiras`, `GET /api/financeiro/resumo`, `GET /api/financeiro/lancamentos`, `PATCH /api/financeiro/lancamentos/:tipo/:id`, `POST /api/financeiro/clinicas/:clinicaId/quitar-pendentes`, `GET /api/financeiro/clinicas/:clinicaId/extrato.pdf`, `GET /api/financeiro/exportar.csv` | Cadastro de clínicas parceiras, repasses, quitação em lote, extrato em PDF e CSV |
+| **Admin, Dev & Saúde** | `GET /api/admin/usuarios`, `POST /api/admin/usuarios/role`, `POST /api/admin/usuarios/plano`, `GET/POST /api/admin/ia-config`, `GET /api/admin/telemetria-edicoes`, `GET/POST /api/dev/ia-mock`, `GET /health` | Gestão RBAC/planos, configuração de roteamento IA, telemetria, toggle de simulação local (apenas `localhost` + `ALLOW_LOCAL_AI_MOCK=true`) e healthcheck |
+| **SEO Público** | `/robots.txt`, `/sitemap.xml`, `/llms.txt`, `/og-image.png`, páginas SSR de SEO | Indexação orgânica e conteúdo semântico para buscadores |
 
 ---
 
-## 2. `analisador_ia.js`
+## 2. Inteligência Artificial e Validações (`src/ai/`)
 
-- **Responsabilidade:** Motor de visão computacional multimodal utilizando a API Google Gemini para análise de exames de ultrassonografia.
-- **Função Exportada:** `analisarExameComIA(caminhosImagens, apiKey)`
-- **Fluxo Interno:**
-  1. Carrega as imagens do disco e converte cada uma em payload Base64 `inlineData`.
-  2. Monta o prompt do sistema contendo todas as regras clínicas, valores de corte métrico caninos/felinos e a ordem canônica estrita.
-  3. Realiza a chamada à API Gemini com formatação forçada em JSON (`responseMimeType: "application/json"`).
-  4. **Fallback Automático de Modelos:** Se o modelo principal (`gemini-2.5-flash` ou similar) retornar erro transitório (503 / sobrecarga), tenta em cascata: `gemini-3.5-flash`, `gemini-3.5-flash-lite`, `gemini-flash-latest`, `gemini-3.8-flash`.
-  5. Extrai e ordena o array de imagens original conforme a prioridade retornada pela IA (`classificacaoImagens`).
-- **Retorno:**
-  ```javascript
-  {
-    paciente: { nome, especie, idade, tutor, sexo, data },
-    laudo: [ { orgao, texto, diagDif } ],
-    classificacaoImagens: [ { indice, nomeArquivo, sigla, orgao, prioridade } ],
-    caminhosOrdenados: [ "/caminho/foto1.jpg", "/caminho/foto2.jpg" ]
-  }
-  ```
+- **`analisador_ia.js`:** motor de ultrassonografia abdominal. Realiza triagem (`triarImagensUltrassom`), auditoria visual pura + redação em 2 etapas (`analisarExameComIA`, com fallback de modelos Gemini e modo mock local protegido por trava dupla `isAmbienteLocalSeguro`), além de sanitização e ordenação canônica de imagens.
+- **`referencias_biometricas.js`:** validador biométrico determinístico (0 tokens). Exporta `validarBiometriaExame` e `REFERENCIAS_BIOMETRICAS`, promovendo órgãos de `NORMAL` para `SUSPEITO` quando medidas lineares reais em `cm`/`mm` excedem referências conservadoras por espécie.
+- **`auditor_coerencia.js`:** auditoria determinística pós-Etapa 2 (0 tokens) via `auditarCoerenciaLaudo`. Verifica coerência sexo × órgãos reprodutivos, histórico de castração, lateralidade renal (`RE` × `RD`) e cobertura das `CONSIDERAÇÕES`.
+- **`audio_utils.js`:** validação de formato/tamanho (`MAX_AUDIO_BYTES`, `obterMimeTypeAudio`, `validarArquivoAudio`) e conversão de áudio clínico auxiliar em `inlineData` (`audioParaGenerativePart`).
+- **`analisador_cirurgia.js`:** analisa fichas (`.docx`, `.pages`, `.txt`) e áudios cirúrgicos (`analisarCirurgiaComIA`) e extrai novos modelos cirúrgicos reutilizáveis (`extrairModeloCirurgicoDeRelatorio`).
+- **`extrator_ativos_pdf.js` & `extrator_padrao_laudo.js`:** extração de ativos visuais (banners, assinaturas, logos) via rasterização/recorte e extração de geometria, fontes e campos de paciente de 1 a 10 PDFs de referência.
+- **`identificador_padrao_laudo.js` & `identificador_padrao_cirurgia.js`:** inferência do estilo textual, ordem de órgãos/seções e vocabulário médico a partir de PDFs enviados pelo usuário.
 
 ---
 
-## 3. `analisador_cirurgia.js`
+## 3. Configuração e Infraestrutura (`src/config/`)
 
-- **Responsabilidade:** Motor multimodal de processamento de procedimentos cirúrgicos a partir de documentos escritos ou áudios gravados pelo cirurgião.
-- **Função Exportada:** `analisarCirurgiaComIA(caminhosArquivos, apiKey)`
-- **Fluxo Interno:**
-  1. Identifica os tipos de arquivos recebidos:
-     - Documentos de texto (.docx, .pages, .txt) são convertidos para texto puro.
-     - Áudios (.m4a, .mp3, .wav, etc.) são codificados em Base64 para envio direto ao Gemini Multimodal.
-     - Imagens são anexadas como evidências fotográficas.
-  2. Consulta dinamicamente a biblioteca de modelos cirúrgicos via `obterTextoModelosParaPrompt()` (`gerenciador_modelos.js`).
-  3. Instruciona o Gemini a identificar qual técnica da Dra. Camila corresponde ao procedimento e gerar a redação final padronizada.
-- **Retorno:** Objeto estruturado com `paciente` e `cirurgia` (`procedimento`, `diagnosticoPreCirurgico`, `descricaoProcedimento`, `evolucaoConsideracoes`).
+- **`db.js`:** singleton do `PrismaClient` para PostgreSQL.
+- **`paths.js`:** centraliza caminhos canônicos (`ROOT_DIR`, `ASSETS_DIR`, `UPLOADS_DIR`, `OUTPUT_DIR`, `LOGS_DIR`, `MODELOS_CIRURGICOS_DIR`, `FRONTEND_DIST_DIR`).
+- **`logger.js`:** logger estruturado Pino (`logger`, `requestLogger`, `createModuleLogger`) e métricas de execução.
+- **`validation.js`:** schemas Zod (`authSchemas`, `adminSchemas`, `temaSchemas`, `perfilSchemas`, `modelosSchemas`, `ultrassomSchemas`, `cirurgiaSchemas`, `layoutSchemas`, etc.) e middlewares `validate`, `validateQuery`, `validateParams`.
 
 ---
 
-## 4. `motor_laudo.js`
+## 4. Documentos (`src/documents/`)
 
-- **Responsabilidade:** Orquestra a geração de documentos para o laudo de ultrassom (HTML/CSS para PDF e invocação do DOCX).
-- **Função Exportada:** `gerarDocumentosExame(dadosPaciente, laudoArray, imagensPaths, pastaSaida)`
-- **Mecanismos Importantes:**
-  - Gera o layout HTML formatado rigorosamente para A4 (210mm x 297mm) com cabeçalho institucional, tabela de paciente, corpo com espaçamento harmônico entre órgãos (`margin: 0 0 9px 0`) e rodapé legal.
-  - Divide as fotos do exame em blocos de até 8 capturas por página de anexo (mosaico 2 colunas).
-  - Salva um HTML temporário e invoca `compilador_pdf.js` para compilar o arquivo `.pdf`.
-  - Invoca `gerarDocxLaudo` de `gerar_docx.js` para compilar o arquivo `.docx`.
-  - Remove os artefatos HTML temporários ao término.
-
----
-
-## 5. `motor_cirurgia.js`
-
-- **Responsabilidade:** Orquestra a geração do Relatório Cirúrgico Oficial em PDF e DOCX.
-- **Função Exportada:** `gerarDocumentosCirurgicos(dadosPaciente, dadosCirurgia, pastaSaida, fotosCaminhos = [])`
-- **Mecanismos Importantes:**
-  - **Garantia de 1 Página (Página 1):** Utiliza tipografia Calibri proporcional, line-height ajustado e espaçamentos dinâmicos para assegurar que todo o texto do procedimento e a assinatura fiquem estritamente na Página 1.
-  - **Página 2 (Registro Fotográfico Opcional):** Se `fotosCaminhos.length > 0`, gera uma segunda página elegante contendo cabeçalho institucional, moldura para a foto da peça cirúrgica ou intraoperatória e legenda técnica.
-  - Compila o PDF de alta resolução e o DOCX editável.
+- **`motor_laudo.js`:** gera HTML de laudo padrão e clonado (`gerarHtmlExame`, `gerarHtmlTemplateClonado`) e orquestra a compilação de PDF e DOCX (`gerarDocumentosExame`).
+- **`renderizador_layout_laudo.js`:** motor de renderização A4 compartilhado (`construirHtmlLaudo`, `calcularAutoFitLaudoTextual`, `distribuirFotosEquilibradas`, `renderizarRodape`), atendendo tanto ao Preview ao Vivo quanto ao PDF final.
+- **`motor_cirurgia.js`:** compila relatórios cirúrgicos em HTML, PDF e DOCX (`gerarHtmlCirurgico`, `gerarPdfCirurgico`, `gerarDocxCirurgico`, `gerarDocumentosCirurgicos`), preservando a página única no texto principal + página opcional de foto intraoperatória.
+- **`gerar_docx.js`:** construtor OOXML nativo (`gerarDocxLaudo`) com a biblioteca `docx`.
+- **`gerar_html.js`:** gerador HTML de laudo utilizado em fluxos auxiliares (`gerarRelatorioHTML`).
+- **`compilador_pdf.js`:** compilador PDF (`compilarPDF`, `filaPdf`, `fecharBrowserCompartilhado`) usando Puppeteer/Chromium com fila de concorrência única (`p-queue@6.6.2`) e bloqueio de requisições de rede externas (anti-SSRF).
+- **`leitor_docx.js` & `leitor_pages.js`:** extratores de texto de `.docx` (via `jszip` lendo cabeçalhos e `word/document.xml`) e `.pages` (pacotes iWork via `jszip`).
 
 ---
 
-## 6. `gerar_docx.js`
+## 5. Serviços de Domínio (`src/services/`)
 
-- **Responsabilidade:** Compilador OOXML nativo para laudos de ultrassonografia utilizando a biblioteca `docx`.
-- **Função Exportada:** `gerarDocxLaudo(dados, laudo, caminhoSaida, logoPath, imagensPaths = [])`
-- **Detalhes Técnicos de Diagramação:**
-  - **Cabeçalho:** `criarCabecalhoDocx` monta uma `Table` de 3 colunas (Logotipo 28%, Coluna 1 de dados 38%, Coluna 2 de dados 34%) com bordas transparentes para alinhamento perfeito.
-  - **Espaçamento entre Tópicos:** Cada órgão é criado com `spacing: { after: 150 }` (~7.5pt), proporcionando uma clara separação visual entre os parágrafos sem quebrar para uma segunda página de texto.
-  - **Subdivisões de Órgãos:** Em órgãos como a adrenal (`AE:` e `AD:`), utiliza `TextRun({ text, break: 1 })` para quebrar linha internamente sem criar novo parágrafo.
-  - **Mosaico:** Insere tabelas de 2 colunas com até 4 linhas de imagens por página (8 fotos por página), repetindo o cabeçalho oficial a cada `PageBreak`.
-  - **Rodapé Fixo:** `Footer` com borda cinza superior (`color: "B0B0B0"`, `size: 6`) aplicado globalmente em todas as páginas do documento.
-
----
-
-## 7. `compilador_pdf.js`
-
-- **Responsabilidade:** Mecanismo agnóstico de compilação de HTML para PDF profissional.
-- **Função Exportada:** `compilarPDF(caminhoHtml, caminhoPdf)`
-- **Estratégia Híbrida de Dois Níveis:**
-  1. **Nível 1 (Windows / Desktop):** Busca o binário do `msedge.exe`. Executa via linha de comando silenciosa com flags de fidelidade gráfica. Vantagem: velocidade extrema (< 1s) e zero sobrecarga de memória.
-  2. **Nível 2 (Linux / Cloud / Docker / Render):** Executa o **Puppeteer** com argumentos de proteção (`--no-sandbox`, `--disable-dev-shm-usage`, `--single-process`).
-     - **Auto-Cura:** Se o Chromium não for encontrado no filesystem do container, o script executa automaticamente `npx puppeteer browsers install chrome` em background e retenta a renderização sem derrubar a requisição do usuário.
+- **`gerenciador_usuarios.js`:** RBAC (`ROLES`), normalização de URLs de upload, criação/atualização de usuários e perfis profissionais no Prisma.
+- **`gerenciador_modelos.js`:** CRUD de `ModeloCirurgico` (globais + privados por `usuarioId`), clonagem, inferência por texto e sincronização inicial de `modelos_cirurgicos/*.json` (`syncModelosDoJson`).
+- **`gerenciador_layout.js`:** persistência de `ConfiguracaoLayout` mantendo contrato `snake_case` e conversões para `docx` (`medidaParaTwips`, `ptParaHalfPoints`, `converterParaDocx`).
+- **`gerenciador_perfil_laudo.js` & `gerenciador_perfil_cirurgico.js`:** leitura, salvamento e desativação de `PerfilLaudo` e `PerfilCirurgico`.
+- **`servico_templates_frases.js`:** gestão do Dicionário de Frases (`TemplateFraseOrgao`), flag unificada `Padrão IA` (`definirPadraoIaTemplate`, `obterMapaNormalidadePadraoIa`), migração/sincronização com `PerfilLaudo` e extração de histórico/PDFs.
+- **`aprendizado_continuo.js` & `telemetria_edicoes.js`:** cálculo de diff (`calcularDiffLaudoIA`), registro de `TelemetriaEdicaoLaudo`, consolidação de padrões recorrentes (`PreferenciaAprendidaLaudo`), promoção automática ao atingir o limiar (padrão `3`) e injeção no prompt/frases.
+- **`servico_historico.js`:** busca inteligente, filtros por tipo/data e paginação de `ExameLaudo` e `RelatorioCirurgico`.
+- **`servico_compartilhamento.js`:** tokens públicos (`/l/:token`), QR Code (`qrcode`), resumo ao tutor via IA e renderização HTML da página pública.
+- **`servico_volante.js`:** limites por plano de `ClinicaParceira`, cálculo de repasses, agregação financeira, geração de CSV e extrato de cobrança em PDF.
+- **`gerenciador_assinatura.js` & `servico_stripe.js`:** tabela `TABELA_PLANOS`, verificação e reserva anti-TOCTOU de cota mensal, Stripe Checkout, Customer Portal e webhooks idempotentes.
+- **`servico_seo.js` & `paginas_seo.js`:** geração de `sitemap.xml`, JSON-LD e páginas SSR de SEO.
+- **`seed.js`:** carga inicial de modelos globais, layout padrão e usuários base.
 
 ---
 
-## 8. `gerenciador_modelos.js`
+## 6. Worker Local Opcional (`src/workers/monitor_exames.js`)
 
-- **Responsabilidade:** Gerenciamento do ciclo de vida (CRUD) dos modelos cirúrgicos institucionais.
-- **Armazenamento:** Arquivos JSON no diretório `./modelos_cirurgicos/`.
-- **Funções Exportadas:**
-  - `carregarModelosCirurgicos()`: Lê todos os arquivos `.json` da pasta, injeta o ID correspondente e retorna uma lista ordenada alfabeticamente por nome.
-  - `obterModeloPorId(id)`: Busca e retorna os dados de um modelo específico.
-  - `salvarOuCriarModelo(dados)`: Valida campos obrigatórios (`nome`, `descricaoProcedimento`), sanitiza o ID/slug, normaliza sinônimos (array ou string separada por vírgulas) e grava o arquivo `.json`.
-  - `excluirModelo(id)`: Exclui o arquivo `.json` do disco.
-  - `obterTextoModelosParaPrompt()`: Compila uma representação textual consolidada de todos os modelos cadastrados para injeção dinâmica no prompt da IA a cada geração de relatório cirúrgico.
+- Monitora pastas locais sincronizadas (ex.: Google Drive para Desktop) via `chokidar`, separando `Ultrassom/` e `Cirurgias/` com debounce de 25 segundos e gatilhos `pronto.txt`, `ok.txt` e `reprocessar.txt`.
 
 ---
 
-## 9. `gerenciador_usuarios.js`
+## 7. Frontend React (`frontend/src/`)
 
-- **Responsabilidade:** Controle de acesso baseado em papéis (RBAC) e persistência de perfis autorizados.
-- **Armazenamento:** Arquivo `usuarios.json`.
-- **Papéis (`ROLES`):** `admin`, `veterinario`, `assistente`, `pendente`.
-- **Funções Exportadas:**
-  - `obterPerfilUsuario(email, nome, foto)`: Busca o usuário pelo e-mail cadastrado. Se for o primeiro acesso de um e-mail novo, cadastra-o automaticamente com o papel padrão `pendente`.
-  - `temPermissao(usuario, permissao)`: Avalia se o perfil do usuário possui o direito de executar a operação.
-  - `listarUsuarios()`: Retorna a lista completa de usuários cadastrados com suas respectivas permissões.
-  - `atualizarCargoUsuario(email, novoRole)`: Atualiza o cargo de um usuário e persiste em `usuarios.json`.
-
----
-
-## 10. `monitor_exames.js`
-
-- **Responsabilidade:** Monitoramento do sistema de arquivos para execução autônoma via pastas sincronizadas do Google Drive.
-- **Padrão de Pastas Monitoradas:**
-  - `[PASTA_MONITORADA]/Ultrassom/[Nome_Paciente]/`
-  - `[PASTA_MONITORADA]/Cirurgias/[Nome_Paciente]/` (ou arquivos avulsos na raiz de Cirurgias)
-- **Temporização e Debounce:**
-  - Implementa um mapa em memória (`timersPendentes`) com timeout de 25 segundos. Cada novo arquivo adicionado à pasta reinicia o temporizador, garantindo que o upload completo dos arquivos pesados ocorra antes do disparo do processamento.
-- **Gatilhos Imediatos:** A presença de `pronto.txt` ou `ok.txt` cancela o timer e processa imediatamente.
-
----
-
-## 11. `leitor_docx.js` & `leitor_pages.js`
-
-- **Responsabilidade:** Conversores de arquivos de texto complexos para strings brutas legíveis pela IA.
-- **`leitor_docx.js`:** Utiliza `mammoth.extractRawText` para extrair texto de arquivos do Word.
-- **`leitor_pages.js`:** Descompacta o arquivo `.pages` (que é um pacote zip contendo XML e metadados no padrão Apple iWork) e extrai o texto contido nos arquivos `index.xml` ou `preview.jpg`.
-
----
-
-*Para conferir os formatos exatos de dados manipulados pelo sistema, consulte [DATA_MODELS_AND_SCHEMAS.md](./DATA_MODELS_AND_SCHEMAS.md).*
+- **Contextos:** `AuthContext.jsx` e `ThemeContext.jsx`.
+- **Serviços:** `api.js` (cliente HTTP para toda a API) e `offlineDraftDb.js` (rascunhos locais via IndexedDB).
+- **Páginas:** `LandingPage.jsx`, `LoginPage.jsx`, `DashboardHome.jsx`, `UltrasoundGenerator.jsx`, `SurgeryGenerator.jsx`, `HistoryPage.jsx`, `MeusPadroesPage.jsx`, `ClinicasFinanceiroPage.jsx`, `SettingsPage.jsx`.
+- **Componentes & Modais principais:** `UltrasoundImageSelector.jsx`, `UltrasoundImageAnalyzer.jsx`, `AudioRecorderInput.jsx`, `VoiceDictationButton.jsx`, `LiveA4HtmlPreview.jsx`, `DicionarioTemplatesPanel.jsx`, `AprendizadoContinuoTab.jsx`, `EstiloLaudoTab.jsx`, `EstiloCirurgiaTab.jsx`, `VolanteSelectorBar.jsx`, `PreSelectionOnboardingTour.jsx`, `UltrasoundAudioTour.jsx`, além dos modais em `components/modals/`.

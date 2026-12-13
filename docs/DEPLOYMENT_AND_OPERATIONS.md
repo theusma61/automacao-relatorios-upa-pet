@@ -1,131 +1,119 @@
-# 🚀 Guia de Implantação e Operação (DevOps)
+# Guia de Implantação e Operação (DevOps)
 
-Este documento orienta a configuração, implantação contínua (CI/CD) e operação do sistema tanto no ambiente de nuvem (**Render.com**) quanto em ambiente local (**Windows Desktop com Google Drive**).
-
----
-
-## 1. Implantação na Nuvem (Render.com)
-
-O sistema está configurado para deploy automático como um **Web Service** no [Render](https://render.com).
-
-### 1.1. Configuração do Serviço no Render
-- **Tipo de Serviço:** Web Service
-- **Ambiente:** `Node`
-- **Branch Monitorada:** `main`
-- **Build Command:** `npm install`  
-  *(Nota: O script `"postinstall": "npx puppeteer browsers install chrome"` no `package.json` garante o download automático do Chrome para a compilação de PDFs no Linux).*
-- **Start Command:** `npm run start:web` *(ou `node servidor_web.js`)*
-- **Plano:** Free ou Starter.
-
-### 1.2. Variáveis de Ambiente (Environment Variables)
-No painel do Render, configure as seguintes variáveis na aba **Environment**:
-
-| Variável | Obrigatória | Descrição | Exemplo de Valor |
-| :--- | :---: | :--- | :--- |
-| `GEMINI_API_KEY` | **Sim** | Chave de API do Google Gemini (gerada no Google AI Studio). | `AIzaSy...` |
-| `GOOGLE_CLIENT_ID` | **Sim** | Client ID OAuth 2.0 do Google Cloud Console para o SSO. | `123456789-abc.apps.googleusercontent.com` |
-| `JWT_SECRET` | Recomendada | Chave secreta para assinar os tokens de sessão JWT dos cookies. | `uma_chave_longa_e_segura_upa_pet_2026` |
-| `NODE_ENV` | Recomendada | Modo de execução do Node.js. | `production` |
-| `PORT` | Automática | Porta HTTP do container. O Render injeta automaticamente (`10000`). | *(Gerenciado pelo Render)* |
+Este documento descreve a configuração de ambiente, infraestrutura em container Docker, pipeline de CI/CD para VPS e operação diária da plataforma **Vetaro** (`vet-ultrasound-automation`).
 
 ---
 
-## 2. Configuração do Google SSO no Google Cloud Console
+## 1. Infraestrutura em Produção (VPS + Docker Compose + Nginx)
 
-Para que o botão "Entrar com o Google" funcione corretamente no domínio de produção e em localhost:
+A aplicação roda em VPS Linux atrás de **Nginx** (TLS/HTTPS e `client_max_body_size 50M`), orquestrada pelo [`docker-compose.yml`](../docker-compose.yml):
 
-1. Acesse o **[Google Cloud Console](https://console.cloud.google.com/)**.
-2. Vá em **APIs e Serviços** > **Credenciais**.
-3. Crie ou edite o **ID do cliente OAuth 2.0** (Tipo: *Aplicativo Web*).
-4. Em **Origens JavaScript autorizadas**, adicione:
-   - URL de Produção: `https://automacao-relatorios-upa-pet.onrender.com`
-   - URL Local (Desenvolvimento): `http://localhost:3000` e `http://localhost:3999`
-5. Em **URIs de redirecionamento autorizados**, adicione as mesmas URLs acima.
-6. Copie o **ID do cliente** (Client ID) e cole na variável de ambiente `GOOGLE_CLIENT_ID` no Render (e no `config.json` local).
+- **Serviço `postgres` (`postgres:16-alpine`):**
+  - Banco `upa_pet_db`, usuário `upa_user`, exposto apenas em `127.0.0.1:5432`.
+  - Volume persistente `postgres_data:/var/lib/postgresql/data`.
+- **Serviço `app` (build via [`Dockerfile`](../Dockerfile)):**
+  - Base `node:20-bookworm-slim` com **Chromium**, **`poppler-utils`**, fontes Liberation/Carlito e OpenSSL.
+  - Exposto em `127.0.0.1:3000:3000` (proxiado pelo Nginx).
+  - Volumes persistentes: `app_uploads:/app/uploads` e `app_outputs:/app/output`.
+  - Comando de boot:
+    ```sh
+    npx prisma migrate deploy && node scripts/ensure-schema.js && node servidor_web.js
+    ```
 
----
-
-## 3. Operação Local no Windows (Google Drive Daemon)
-
-Para clínicas onde o aparelho de ultrassom descarrega as fotos em uma pasta sincronizada com o **Google Drive para Computador**:
-
-### 3.1. Requisitos
-- Windows 10 ou 11 com **Microsoft Edge** instalado.
-- **Node.js LTS (v18+)** instalado e adicionado ao `PATH`.
-- **Google Drive para Computador** com login ativo (geralmente mapeado na unidade `G:\`).
-
-### 3.2. Configuração do `config.json`
-Crie ou edite o arquivo `config.json` na raiz do projeto:
-```json
-{
-  "pastaMonitorada": "G:\\Meu Drive\\Exames_Monitorados",
-  "geminiApiKey": "SUA_CHAVE_GEMINI_AQUI",
-  "googleClientId": "SEU_CLIENT_ID_GOOGLE_AQUI"
-}
-```
-
-### 3.3. Inicialização com Auto-Recuperação
-Execute o arquivo batch **`INICIAR_MONITOR_LAUDOS.bat`**:
-- O batch monitora o processo `node monitor_exames.js`.
-- Se houver oscilação de internet ou interrupção do processo, ele aguarda 3 segundos e **reinicia o serviço automaticamente**.
-- **Dica de Inicialização Automática com o Windows:**
-  - Pressione `Win + R`, digite `shell:startup` e pressione Enter.
-  - Cole um atalho do arquivo `INICIAR_MONITOR_LAUDOS.bat` dentro da pasta que se abriu.
-  - O robô iniciará silenciosamente sempre que o computador for ligado.
-
----
-
-## 4. Implantação em Container Docker
-
-O repositório inclui um `Dockerfile` pronto para execução em containers Docker ou Kubernetes:
-
-### Build da Imagem:
+Subida manual via Docker Compose:
 ```bash
-docker build -t upa-pet-automacao .
-```
-
-### Execução do Container:
-```bash
-docker run -d \
-  -p 3000:3000 \
-  -e GEMINI_API_KEY="SUA_CHAVE_AQUI" \
-  -e GOOGLE_CLIENT_ID="SEU_CLIENT_ID_AQUI" \
-  -e JWT_SECRET="chave_secreta" \
-  --name upa-pet-app \
-  upa-pet-automacao
+docker compose up -d --build
 ```
 
 ---
 
-## 5. Pipeline de CI/CD (GitHub para Render)
+## 2. Pipeline de CI/CD (GitHub Actions -> VPS)
 
-O fluxo de atualização é 100% automatizado:
-1. O desenvolvedor realiza commits e envia para o GitHub:
+O workflow [`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) é acionado em push na branch `main` ou manualmente via `workflow_dispatch`:
+
+1. Instala dependências Node.js do backend e o Chromium do Puppeteer.
+2. Compila o frontend React/Vite (`cd frontend && npm ci && npm run build`).
+3. Executa a suíte de testes (`npm run test:ci`).
+4. Envia `src/`, `servidor_web.js`, `prisma/`, `scripts/` e `frontend/dist/` para `/var/www/vetaro` na VPS via SSH/SCP.
+5. Executa [`scripts/deploy-vps.sh`](../scripts/deploy-vps.sh), que configura `client_max_body_size 50M` no Nginx, decide se é necessário rebuildar a imagem Docker (caso `Dockerfile` ou `docker-compose.yml` tenham mudado) e reinicia os containers com checagem de `/health`.
+
+### Secrets necessários no GitHub Actions
+- `VPS_HOST`
+- `VPS_SSH_KEY`
+- `VPS_USER` (opcional, padrão `root`)
+- `VPS_PORT` (opcional, padrão `22`)
+
+---
+
+## 3. Variáveis de Ambiente
+
+Baseie-se em [`.env.example`](../.env.example):
+
+| Variável | Obrigatória | Descrição |
+| :--- | :---: | :--- |
+| `PORT` | Não | Porta HTTP do servidor Express (padrão `3000`) |
+| `APP_BASE_URL` | **Sim** | URL pública da aplicação (ex.: `https://vetaro.com.br` ou `http://localhost:3000`) |
+| `DATABASE_URL` | **Sim** | String de conexão PostgreSQL do Prisma |
+| `JWT_SECRET` | **Sim** | Segredo de assinatura dos tokens JWT |
+| `GEMINI_API_KEY` | **Sim** | Chave principal da API Google Gemini |
+| `GEMINI_API_KEY_PAID` | Não | Chave paga opcional para roteamento prioritário |
+| `GEMINI_USE_HYDROGEN_PAID` | Não | Ativa/desativa uso da rota paga (`true` / `false`) |
+| `GOOGLE_CLIENT_ID` | **Sim** | Client ID OAuth 2.0 do Google Identity Services |
+| `ADMIN_EMAILS` / `VET_EMAILS` | Não | E-mails separados por vírgula pré-atribuídos aos papéis `admin` / `veterinario` |
+| `UPLOAD_PERSISTENT_DIR` / `OUTPUT_PERSISTENT_DIR` | Não | Diretórios persistentes de uploads e artefatos gerados |
+| `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` | Para cobrança | Chave secreta da Stripe e signing secret do webhook |
+| `STRIPE_PRICE_SOLO_MENSAL`, `STRIPE_PRICE_SOLO_ANUAL`, `STRIPE_PRICE_PRO_MENSAL`, `STRIPE_PRICE_PRO_ANUAL`, `STRIPE_PRICE_CLINICA_MENSAL`, `STRIPE_PRICE_CLINICA_ANUAL` | Para cobrança | IDs `price_...` dos planos no Stripe |
+| `ALLOW_LOCAL_AI_MOCK` | Não | Apenas desenvolvimento local (`true` somente quando `APP_BASE_URL` e `Host` são `localhost`/`127.0.0.1`/`::1`) |
+| `US_PIPELINE_MODO` | Não | `duas_etapas` (padrão) ou `legado` para rollback de emergência do prompt de ultrassom |
+| `PDF_CONCURRENCY` | Não | Concorrência da fila de Chromium no `compilador_pdf.js` (padrão `1`) |
+
+---
+
+## 4. Configuração do Google SSO e Stripe
+
+### Google SSO (Google Cloud Console)
+No **ID do cliente OAuth 2.0 (Aplicativo Web)**:
+- **Origens JavaScript autorizadas:** `https://vetaro.com.br`, `http://localhost:3000`, `http://localhost:5173`.
+- **URIs de redirecionamento autorizados:** as mesmas URLs acima.
+
+### Stripe
+1. Para criar automaticamente os produtos e preços dos planos (`SOLO`, `PRO`, `CLINICA` mensal/anual), execute:
    ```bash
-   git push origin main
+   npm run stripe:setup
    ```
-2. O webhook do Render detecta a atualização na branch `main`.
-3. O Render executa `npm install` (que aciona o `postinstall` baixando o Chrome).
-4. O novo container sobe sem tempo de inatividade (*Zero-Downtime Deployment*).
-5. Se o build falhar por qualquer razão, a versão anterior continua no ar automaticamente.
+2. Configure o webhook no Stripe Dashboard apontando para `https://vetaro.com.br/api/stripe/webhook` e copie o `whsec_...` para `STRIPE_WEBHOOK_SECRET`.
 
 ---
 
-## 6. Monitoramento e Resolução de Problemas
+## 5. Monitoramento, Backup e Troubleshooting
 
-### Endpoint de Healthcheck:
-- URL: `GET /health`
-- Resposta esperada: `{"status":"ok","service":"UPA PET Automacao","uptime":1234.56}`
-- Pode ser cadastrado em serviços gratuitos de monitoramento como **UptimeRobot** ou **BetterUptime** para manter o serviço do Render aquecido (evitando a hibernação da camada gratuita após 15 minutos de inatividade).
-
-### Diagnóstico de Erros Comuns:
-- **`Could not find Chrome` (no Linux/Render):**  
-  O script `compilador_pdf.js` possui auto-cura e tenta baixar o Chrome em tempo de execução. Certifique-se de que o script `postinstall` no `package.json` está presente.
-- **`Chave da API Gemini não configurada`:**  
-  Verifique se `GEMINI_API_KEY` foi preenchida nas configurações de ambiente do Render e clique em *Manual Deploy > Clear build cache & deploy*.
-- **`Acesso restrito: Sua conta não possui permissão`:**  
-  Novas contas entram como `pendente`. Acesse com a conta de administrador (`camilabastos@upapet.com.br` ou `matheusteteu00123@gmail.com`), clique na aba roxa **"Gerenciar Acessos"** no topo direito e promova a conta para `veterinario` ou `admin`.
+- **Healthcheck (`GET /health`):**
+  Retorna:
+  ```json
+  {
+    "status": "ok",
+    "service": "Vetaro SaaS Automacao Multi-Tenant",
+    "database": "postgresql",
+    "frontend": "react-vite",
+    "uptime": 123.45
+  }
+  ```
+- **Backup do Banco:** utilize [`scripts/backup_upa_pet.sh`](../scripts/backup_upa_pet.sh) para rotina de dump do PostgreSQL.
+- **Problemas comuns:**
+  - *Erro de schema/migration em produção:* execute `npx prisma migrate deploy` e `node scripts/ensure-schema.js` (ambos já rodam no entrypoint do `Dockerfile`).
+  - *Erro ao gerar PDF no Linux:* verifique `CHROME_BIN=/usr/bin/chromium` / `PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium` no container ou rode `npx puppeteer browsers install chrome` em ambiente sem Docker.
+  - *Upload grande barrado com `413 Request Entity Too Large`:* confirme `client_max_body_size 50M;` no Nginx (gerenciado pelo `deploy-vps.sh`).
 
 ---
 
-*Para orientações sobre boas práticas de codificação e evolução assistida por IA, veja [AI_AGENT_GUIDELINES.md](./AI_AGENT_GUIDELINES.md).*
+## 6. Worker Local Opcional (`monitor_exames.js`)
+
+Caso utilize o monitoramento de pastas locais sincronizadas (ex.: Google Drive para Desktop):
+```bash
+npm run start:monitor
+```
+Configure `WATCH_DIR` e `GEMINI_API_KEY` via ambiente (ou `config.json`). Aguarde 25 segundos de estabilização ou crie `pronto.txt`/`ok.txt` na pasta do exame para disparo imediato.
+
+---
+
+*Para convenções de desenvolvimento e invariantes técnicos, consulte [AI_AGENT_GUIDELINES.md](./AI_AGENT_GUIDELINES.md).*

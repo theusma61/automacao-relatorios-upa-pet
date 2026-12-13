@@ -1,14 +1,36 @@
-# 📊 Modelos de Dados e Esquemas JSON
+# Modelos de Dados e Esquemas
 
-Este documento define os contratos de dados, esquemas JSON e estruturas de objetos trocados entre o frontend, os analisadores de inteligência artificial e os compiladores de documentos.
+Este documento descreve os **models relacionais PostgreSQL** definidos em [`prisma/schema.prisma`](../prisma/schema.prisma) e os **contratos JSON** trocados entre frontend, motores de IA e compiladores de documentos.
 
 ---
 
-## 1. Dados do Paciente (`dadosPaciente` / `paciente`)
+## 1. Modelos Relacionais PostgreSQL (`prisma/schema.prisma`)
 
-Objeto unificado que representa o animal e o tutor. Utilizado tanto no módulo de ultrassonografia quanto no módulo cirúrgico.
+O sistema opera sobre **PostgreSQL 16** gerenciado pelo **Prisma ORM** com 15 models:
 
-### Esquema JSON:
+| Model (`@@map`) | Finalidade Principal |
+| :--- | :--- |
+| **`Clinica`** (`clinicas`) | Organização/clínica matriz vinculada a usuários e layouts |
+| **`Usuario`** (`usuarios`) | Conta do profissional (`email`, `nome`, `role`, `crmv`, `nomeClinica`, `logoUrl`, `assinaturaUrl`, `chavePix`, `temaPreferencia`, `ativo`) |
+| **`ConfiguracaoLayout`** (`configuracoes_layout`) | Configurações de tipografia, margens, cores, `modoTemplate` (`padrao_upa` \| `clonado_pdf`), `headerBannerUrl`, `footerLogoUrl`, `assinaturaExtraidaUrl`, `visualConfigJson` e `writingStyleJson` |
+| **`ModeloCirurgico`** (`modelos_cirurgicos`) | Modelos cirúrgicos globais (`isGlobal: true`) e privados por `usuarioId` (`id`, `nome`, `sinonimos[]`, `procedimento`, `diagnosticoPreCirurgico`, `descricaoProcedimento`, `evolucaoConsideracoes`) |
+| **`ExameLaudo`** (`exames_laudos`) | Histórico e estado de cada laudo de ultrassom (`laudoEstruturado` JSON, `pdfArquivo`, `docxArquivo`, entrega pública `publicToken`/`resumoTutor`/`visualizacoes` e campos financeiros do modo volante) |
+| **`RelatorioCirurgico`** (`relatorios_cirurgicos`) | Histórico de relatórios cirúrgicos (`dadosCirurgia` JSON, `tutorNome`, `possuiFoto`, entrega pública e campos financeiros do modo volante) |
+| **`Assinatura`** (`assinaturas`) | Assinatura do usuário (`plano`: `GRATUITO`, `TRIAL`, `SOLO`, `PRO`, `CLINICA`; `status`, `cotaLimite`, `ciclo`, `stripeCustomerId`, `stripeSubscriptionId`, `stripePriceId`) |
+| **`Fatura`** (`faturas`) | Histórico de faturas (`valor`, `status`, `stripeInvoiceId`, `hostedInvoiceUrl`, `pdfUrl`) |
+| **`StripeWebhookEvent`** (`stripe_webhook_events`) | Registro de eventos Stripe já processados para garantir idempotência |
+| **`TelemetriaEdicaoLaudo`** (`telemetria_edicoes_laudo`) | Registra diff por `(jobId, orgao)` entre texto/`diagDif` da IA e edição final do veterinário |
+| **`PerfilLaudo`** (`perfis_laudo`) | Perfil clonado de laudos de ultrassom (`ordemOrgaos[]`, `vocabularioPreferido`, `frasesNormalidade`, `estiloConclusao`, `layoutDetectado`, `templateVisual`) |
+| **`PerfilCirurgico`** (`perfis_cirurgia`) | Perfil clonado de relatórios cirúrgicos (`ordemSecoes[]`, `estiloRedacao`, `vocabularioPreferido`, `layoutDetectado`, `templateVisual`) |
+| **`ClinicaParceira`** (`clinicas_parceiras`) | Clínicas atendidas no modo volante (`valorPadraoUltrassom`, `valorPadraoCirurgia`, `percentualRepasse`, `diaFechamento`, `usarIdentidadePropria`) |
+| **`TemplateFraseOrgao`** (`templates_frases_orgao`) | Dicionário de frases por órgão (`categoria`: `NORMAL` \| `ALTERACAO` \| `OBSERVACAO`; `modoInsercao`, `origem`, `vezesUsado`, `padraoIa`) |
+| **`PreferenciaAprendidaLaudo`** (`preferencias_aprendidas_laudo`) | Preferências extraídas pelo aprendizado contínuo (`categoria`, `subtipo`, `orgao`, `padraoAntes`, `padraoDepois`, `instrucaoPrompt`, `ocorrencias`, `limiarAtivacao`, `jobsEvidencia[]`, `status`: `EM_OBSERVACAO` \| `ATIVA` \| `PAUSADA` \| `IGNORADA`) |
+
+---
+
+## 2. Contratos JSON de Aplicação e IA
+
+### 2.1. Dados do Paciente (`dadosPaciente` / `paciente`)
 ```json
 {
   "nome": "Thor",
@@ -17,194 +39,79 @@ Objeto unificado que representa o animal e o tutor. Utilizado tanto no módulo d
   "tutor": "Ana Silva",
   "sexo": "Macho",
   "data": "10/11/2026",
-  "peso": "14.5 kg"
+  "peso": "14.5 kg",
+  "historicoCastracao": ""
 }
 ```
 
-### Definição dos Campos:
-| Campo | Tipo | Obrigatório | Descrição |
-| :--- | :---: | :---: | :--- |
-| `nome` | `string` | Sim | Nome de identificação do animal. Se não identificado: `"Não identificado"`. |
-| `especie` | `string` | Sim | `"Canina"`, `"Felina"` ou similar. |
-| `idade` | `string` | Não | Idade declarada (ex: `"5 anos"`, `"8 meses"` ou `"Não informada"`). |
-| `tutor` | `string` | Não | Nome do responsável ou tutor. |
-| `sexo` | `string` | Sim | `"Macho"` ou `"Fêmea"`. |
-| `data` | `string` | Sim | Data do procedimento no formato `DD/MM/AAAA`. |
-| `peso` | `string` | Não | Peso do animal (ex: `"12 kg"`). Utilizado principalmente em cirurgias. |
-
----
-
-## 2. Laudo Estruturado de Ultrassom (`laudoArray` / `laudo`)
-
-Array de objetos representando cada órgão examinado, emitido pelo `analisador_ia.js` e consumido por `motor_laudo.js` e `gerar_docx.js`.
-
-### Exemplo de Estrutura:
+### 2.2. Laudo Estruturado de Ultrassom (`laudoEstruturado` / `laudo`)
 ```json
 [
   {
     "orgao": "BEXIGA",
-    "texto": "Localizada em topografia habitual, com formato preservado e repleção líquida adequada. Paredes normoespessas, medindo 0,10 cm, com margens internas regulares. Conteúdo anecogênico e homogêneo."
+    "texto": "Em topografia habitual, com formato preservado e repleção líquida adequada. Paredes normoespessas, medindo 0,10 cm, com margens internas regulares. Conteúdo anecogênico e homogêneo límpido."
   },
   {
     "orgao": "BAÇO",
     "texto": "Localizado em topografia habitual, com contornos regulares e bem definidos, com dimensões aumentadas (estendendo-se caudalmente e ultrapassando o polo cranial do rim esquerdo), parênquima com ecogenicidade usual e ecotextura homogênea. Arquitetura vascular preservada.",
     "diagDif": "PROCESSO INFLAMATÓRIO / INFECCIOSO / HEMOPARASITOSES."
-  },
-  {
-    "orgao": "GLÂNDULA ADRENAL",
-    "texto": "Apresenta dimensões e formato anatômicos preservados, contornos regulares, parênquima homogêneo e normoecogênico.\nAE: 0,35 cm em polo cranial, 0,42 cm em polo caudal, e 1,20 cm de comprimento.\nAD: 0,38 cm em polo cranial, 0,40 cm em polo caudal, e 1,18 cm de comprimento."
   }
 ]
 ```
+- `diagDif` é opcional; quando informado, não deve incluir o prefixo `DIAG DIF.:` duplicado, pois o compilador aplica a formatação padronizada.
 
-### Definição dos Campos:
-| Campo | Tipo | Obrigatório | Descrição |
-| :--- | :---: | :---: | :--- |
-| `orgao` | `string` | Sim | Nome em caixa alta do órgão (ex: `"BEXIGA"`, `"RIM ESQUERDO"`, `"BAÇO"`). |
-| `texto` | `string` | Sim | Descrição clínica detalhada do parênquima, ecotextura e medidas métricas em cm. |
-| `diagDif` | `string` | Opcional | Diagnósticos diferenciais obrigatórios quando houver achados anormais. Não deve incluir o prefixo `DIAG DIF.:`, pois o compilador adiciona a formatação automaticamente. |
-
----
-
-## 3. Classificação e Ordenação de Imagens (`classificacaoImagens`)
-
-Array retornado pela IA para reordenar as fotos do exame na sequência canônica antes da montagem do mosaico.
-
-### Exemplo de Estrutura:
+### 2.3. Classificação e Auditoria Visual das Imagens (`classificacaoImagens`)
+Gerada na Etapa 1 (`analisador_ia.js`) e enriquecida pelo Validador Biométrico (`referencias_biometricas.js`):
 ```json
 [
   {
     "indice": 0,
     "nomeArquivo": "IMG_001.jpg",
     "sigla": "BEX",
-    "orgao": "Bexiga",
-    "prioridade": 1
-  },
-  {
-    "indice": 1,
-    "nomeArquivo": "IMG_002.jpg",
-    "sigla": "RE",
-    "orgao": "Rim Esquerdo",
-    "prioridade": 2
-  },
-  {
-    "indice": 2,
-    "nomeArquivo": "IMG_003.jpg",
-    "sigla": "BACO",
-    "orgao": "Baço",
-    "prioridade": 4
+    "orgao": "BEXIGA",
+    "prioridade": 1,
+    "statusVisual": "NORMAL",
+    "medidasLidas": ["0,10 cm"],
+    "achadosVisuais": "Parede fina regular e conteúdo anecogênico.",
+    "suspeitasDiagnosticas": []
   }
 ]
 ```
 
----
-
-## 4. Modelo Cirúrgico Institucional (`modelos_cirurgicos/<id>.json`)
-
-Arquivo de persistência que define um procedimento padronizado da UPA PET.
-
-### Exemplo (`modelos_cirurgicos/celiotomia_exploratoria.json`):
+### 2.4. Modelo Cirúrgico Base (`modelos_cirurgicos/<id>.json`)
 ```json
 {
   "id": "celiotomia_exploratoria",
   "nome": "Celiotomia exploratória de urgência",
-  "sinonimos": [
-    "celiotomia",
-    "laparotomia",
-    "corpo estranho gástrico",
-    "hemoabdômen"
-  ],
+  "sinonimos": ["celiotomia", "laparotomia", "corpo estranho gástrico"],
   "procedimento": "Celiotomia exploratória de urgência",
   "diagnosticoPreCirurgico": "Suspeita de corpo estranho gástrico",
-  "descricaoProcedimento": "A paciente foi submetida à anestesia geral, posicionada em decúbito dorsal... Foi realizada incisão na linha média ventral... A síntese foi realizada por planos: peritônio e musculatura com fio não absorvível nylon 2-0 em padrão reverdin, tecido subcutâneo com fio absorvível proliglecaprone 3-0 em padrão intradérmico e pele com fio nylon 4-0 em padrão sultan.",
-  "evolucaoConsideracoes": "Procedimento realizado em caráter de urgência. Durante a abordagem da cavidade abdominal, foi identificado sangramento ativo associado à formação nodular hepática, sendo realizada hemostasia local."
+  "descricaoProcedimento": "Descrição completa da técnica, antissepsia, incisão, planos e síntese...",
+  "evolucaoConsideracoes": "Considerações pós-operatórias..."
 }
 ```
+Modelos privados criados no banco têm seu ID prefixado por `${usuarioId}__${slug}` para evitar colisão com os 14 modelos globais.
 
-### Definição dos Campos:
-| Campo | Tipo | Obrigatório | Descrição |
-| :--- | :---: | :---: | :--- |
-| `id` | `string` | Sim | Identificador único/slug sem acentos ou caracteres especiais (ex: `osh_eletiva`). |
-| `nome` | `string` | Sim | Nome de exibição institucional do modelo. |
-| `sinonimos` | `string[]` | Sim | Palavras-chave e termos alternativos para a IA mapear o procedimento. |
-| `procedimento` | `string` | Sim | Título formal do procedimento no cabeçalho cirúrgico. |
-| `diagnosticoPreCirurgico` | `string` | Não | Diagnóstico ou indicação pré-operatória padrão. |
-| `descricaoProcedimento` | `string` | Sim | Descrição completa da técnica cirúrgica, antissepsia, incisão, planos e fios. |
-| `evolucaoConsideracoes` | `string` | Não | Considerações pós-operatórias e condutas recomendadas. |
+### 2.5. Papéis RBAC (`ROLES` em `src/services/gerenciador_usuarios.js`)
 
----
-
-## 5. Resultado da Análise Cirúrgica (`cirurgia`)
-
-Objeto gerado por `analisador_cirurgia.js` para ser compilado em `motor_cirurgia.js`.
-
-### Exemplo de Estrutura:
-```json
-{
-  "procedimento": "Ovariohisterectomia (OSH) Terapêutica / Piometra",
-  "diagnosticoPreCirurgico": "Piometra com dilatação de cornos uterinos",
-  "descricaoProcedimento": "Paciente sob anestesia geral, decúbito dorsal...",
-  "evolucaoConsideracoes": "Paciente estável no pós-operatório imediato..."
-}
-```
-
----
-
-## 6. Esquema de Usuários e Permissões (`usuarios.json`)
-
-Arquivo de persistência que gerencia as contas autorizadas a acessar o portal e suas respectivas permissões de uso.
-
-### Exemplo de Estrutura:
-```json
-{
-  "regrasPadrao": {
-    "rolePadraoNovoUsuario": "pendente"
-  },
-  "usuarios": [
-    {
-      "email": "camilabastos@upapet.com.br",
-      "nome": "Dra. Camila Bastos",
-      "role": "admin",
-      "crmv": "CRMV/MG: 22904"
-    },
-    {
-      "email": "matheusteteu00123@gmail.com",
-      "nome": "Matheus Augusto",
-      "role": "admin"
-    },
-    {
-      "email": "veterinario.plantao@upapet.com.br",
-      "nome": "Dr. Veterinário Plantão",
-      "role": "veterinario",
-      "crmv": "CRMV/MG: 12345"
-    }
-  ]
-}
-```
-
-### Papéis e suas Permissões:
 | Role | Nome Legível | Permissões Ativas |
 | :--- | :--- | :--- |
 | `admin` | Administrador(a) | `gerar_ultrassom`, `gerar_cirurgia`, `gerenciar_usuarios`, `visualizar_relatorios` |
-| `veterinario` | Médico(a) Veterinário(a) | `gerar_ultrassom`, `gerar_cirurgia`, `visualizar_relatorios` |
+| `veterinario` *(padrão)* | Médico(a) Veterinário(a) | `gerar_ultrassom`, `gerar_cirurgia`, `visualizar_relatorios` |
 | `assistente` | Assistente / Recepção | `visualizar_relatorios` |
-| `pendente` | Acesso Pendente / Bloqueado | *(Nenhuma)* |
+| `pendente` | Conta Suspensa (Somente Consulta) | `visualizar_relatorios` |
 
 ---
 
-## 7. Esquema do Arquivo de Configuração (`config.json`)
-
-Configurações locais utilizadas pelo daemon de monitoramento e pelo servidor web em desenvolvimento.
-
+## 3. Configuração do Worker Local Opcional (`config.json`)
+Utilizado exclusivamente se o daemon opcional `src/workers/monitor_exames.js` (`npm run start:monitor`) for executado localmente sem variáveis de ambiente:
 ```json
 {
   "pastaMonitorada": "G:\\Meu Drive\\Exames_Monitorados",
-  "geminiApiKey": "AIzaSy...",
-  "googleClientId": "123456789-abcdef.apps.googleusercontent.com",
-  "jwtSecret": "upa_pet_jwt_secret_camila_bastos_2026"
+  "geminiApiKey": "AIzaSy..."
 }
 ```
 
 ---
 
-*Para instruções de deploy e variáveis de ambiente em produção, veja [DEPLOYMENT_AND_OPERATIONS.md](./DEPLOYMENT_AND_OPERATIONS.md).*
+*Para instruções de implantação, variáveis de ambiente e operação em produção, consulte [DEPLOYMENT_AND_OPERATIONS.md](./DEPLOYMENT_AND_OPERATIONS.md).*

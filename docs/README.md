@@ -1,66 +1,44 @@
-# 📚 Documentação Técnica - UPA PET Automação
+# Documentação Técnica — Vetaro SaaS
 
-Bem-vindo à documentação técnica do sistema **UPA PET - Central Inteligente de Laudos e Cirurgias**.
-
-Este repositório contém uma plataforma completa de processamento inteligente de exames veterinários, automação de laudos de ultrassonografia abdominal e geração de relatórios cirúrgicos padronizados no rigoroso padrão médico e estético da **Dra. Camila Bastos (CRMV/MG: 22904)**.
-
-O objetivo desta documentação é servir como **referência definitiva** tanto para engenheiros de software humanos quanto para **Agentes de IA (como Antigravity, Claude, ChatGPT, etc.)**, fornecendo o contexto necessário para compreender, manter e evoluir o sistema com segurança.
+Bem-vindo à documentação técnica da plataforma **Vetaro** (`vet-ultrasound-automation`, v2.1.2) — Sistema Multi-Tenant de **Laudos de Ultrassonografia Abdominal** e **Relatórios Cirúrgicos Veterinários**, originado no padrão clínico da **UPA PET (Dra. Camila Bastos — CRMV/MG 22904)**.
 
 ---
 
-## 🗺️ Mapa da Documentação
-
-A documentação está modularizada em 6 guias temáticos:
+## Mapa da Documentação
 
 | Documento | Conteúdo Principal |
 | :--- | :--- |
-| [**1. Arquitetura e Engenharia (`ARCHITECTURE.md`)**](./ARCHITECTURE.md) | Visão sistêmica, diagramas de arquitetura, fluxo de dados, stack tecnológica e pipeline de compilação de documentos. |
-| [**2. Regras de Negócio Clínicas (`BUSINESS_RULES.md`)**](./BUSINESS_RULES.md) | Padrões médicos da Dra. Camila Bastos, ordem canônica estrita de órgãos/imagens, tabela de corte métrico, regras de `DIAG DIF.:` e diretrizes cirúrgicas. |
-| [**3. Módulos e Funcionalidades (`MODULES_AND_FEATURES.md`)**](./MODULES_AND_FEATURES.md) | Detalhamento exaustivo de cada script e módulo do repositório, funções exportadas, parâmetros e tratamentos de erro. |
-| [**4. Modelos de Dados e Esquemas (`DATA_MODELS_AND_SCHEMAS.md`)**](./DATA_MODELS_AND_SCHEMAS.md) | Contratos JSON completos: paciente, laudo estruturado, ordenação de imagens, modelos cirúrgicos e RBAC de usuários. |
-| [**5. Deploy e Operação (`DEPLOYMENT_AND_OPERATIONS.md`)**](./DEPLOYMENT_AND_OPERATIONS.md) | Guia de implantação no Render.com, Docker, execução local no Windows (daemon de monitoramento do Google Drive), Puppeteer e variáveis de ambiente. |
-| [**6. Guia para Agentes de IA (`AI_AGENT_GUIDELINES.md`)**](./AI_AGENT_GUIDELINES.md) | Manual de sobrevivência e expansão para futuras IAs: invariantes pétreos, como estender funcionalidades sem quebrar regras clínicas e checklist de verificação. |
-| [**7. Plano de Migração PostgreSQL & Multi-Tenant (`MIGRATION_PLAN_POSTGRES_MULTITENANT.md`)**](./MIGRATION_PLAN_POSTGRES_MULTITENANT.md) | Plano diretor passo a passo para transformar a plataforma em SaaS com banco relacional, Docker Compose, Prisma e suporte a múltiplos médicos. |
+| [**Design System Vetaro (`../GEMINI.md`)**](../GEMINI.md) | Direção visual *Clínico / Editorial Limpo*, tokens CSS/Tailwind (Papel Clínico e Sala de Exame), tipografia e restrições de UI. |
+| [**1. Arquitetura e Engenharia (`ARCHITECTURE.md`)**](./ARCHITECTURE.md) | Visão sistêmica multi-tenant, diagramas de arquitetura, pipeline de IA e compilação de documentos. |
+| [**2. Regras de Negócio Clínicas (`BUSINESS_RULES.md`)**](./BUSINESS_RULES.md) | Padrão canônico da Dra. Camila Bastos, ordem anatômica 1–20, tabela de corte métrico, `DIAG DIF.:`, diretrizes cirúrgicas e validações determinísticas. |
+| [**3. Fluxo de Prompt de Ultrassom (`FLUXO_PROMPT_LAUDO_ULTRASSOM.md`)**](./FLUXO_PROMPT_LAUDO_ULTRASSOM.md) | Pipeline em 2 etapas (Auditoria Visual Pura + Redação Somente Texto), biometria, coerência, dicionário `Padrão IA` e aprendizado contínuo. |
+| [**4. Módulos e Funcionalidades (`MODULES_AND_FEATURES.md`)**](./MODULES_AND_FEATURES.md) | Inventário detalhado de `src/`, rotas da API, worker opcional e estrutura do frontend React. |
+| [**5. Modelos de Dados e Esquemas (`DATA_MODELS_AND_SCHEMAS.md`)**](./DATA_MODELS_AND_SCHEMAS.md) | Models PostgreSQL/Prisma (`prisma/schema.prisma`), contratos JSON de IA/documentos, modelos cirúrgicos e RBAC. |
+| [**6. Deploy e Operação (`DEPLOYMENT_AND_OPERATIONS.md`)**](./DEPLOYMENT_AND_OPERATIONS.md) | Docker Compose, Nginx, CI/CD via GitHub Actions para VPS, variáveis de ambiente, Google SSO, Stripe, backup e troubleshooting. |
+| [**7. Guia para Agentes de IA e Engenheiros (`AI_AGENT_GUIDELINES.md`)**](./AI_AGENT_GUIDELINES.md) | Invariantes clínicos e arquiteturais, playbooks de extensão, armadilhas comuns e checklist pré-commit. |
+| [**8. Planos e Assinaturas (`pricing/planos_assinatura.md`)**](./pricing/planos_assinatura.md) | Tabela oficial de planos (`GRATUITO`, `SOLO`, `PRO`, `CLINICA`), cotas mensais e regras da integração Stripe. |
 
 ---
 
-## 💡 Resumo do Projeto
+## Resumo da Plataforma
 
-O sistema resolve dois grandes desafios operacionais de clínicas veterinárias modernas:
-
-1. **Laudos de Ultrassonografia Abdominal em Minutos:**
-   - **Entrada:** Capturas de tela brutas do aparelho de ultrassom (Mindray) contendo medidas métricas (calipers), siglas anatômicas e anotações.
-   - **Inteligência:** Google Gemini analisa a imagem via visão computacional multimodal, extrai calipers com precisão, identifica o órgão pela sigla/anatomia, valida valores de corte (caninos vs felinos) e sugere diagnósticos diferenciais (`DIAG DIF.:`).
-   - **Saída:** Documento oficial em **PDF de alta fidelidade** e **Word (`.docx`) totalmente editável**:
-     - **Página 1:** Laudo textual padronizado em 1 página com cabeçalho institucional, dados do paciente, órgãos ordenados e assinatura oficial.
-     - **Páginas 2+:** Mosaico fotográfico em grade 2x4 com as capturas de tela organizadas rigorosamente na sequência anatômica canônica.
-
-2. **Relatórios Cirúrgicos Oficiais Padronizados:**
-   - **Entrada:** Ficha cirúrgica em texto/Word (`.docx`, `.pages`, `.txt`) ou áudio ditado pelo cirurgião (`.m4a`, `.mp3`, etc.), acompanhado opcionalmente de fotos intraoperatórias.
-   - **Inteligência:** Gemini transcreve e estrutura as informações, mapeando automaticamente o procedimento para a biblioteca de 14 modelos cirúrgicos padronizados da UPA PET.
-   - **Saída:** Documento cirúrgico formal:
-     - **Página 1:** Relatório cirúrgico completo (1 página exata em tipografia Calibri, técnica cirúrgica, fios/suturas padronizados e assinatura).
-     - **Página 2:** Registro fotográfico intraoperatório com foto emoldurada, metadados e legenda.
-
-3. **Modos de Operação Duplos:**
-   - **Portal Web (Cloud / Render):** Dashboard moderno com autenticação Google SSO, controle de acesso baseado em funções (RBAC), biblioteca interativa de modelos cirúrgicos (com busca em tempo real, adição e edição de modelos) e downloads imediatos.
-   - **Daemon Local (Windows Background Service):** Monitor em tempo real de pastas sincronizadas com o Google Drive, disparando gerações automáticas via eventos do sistema de arquivos com tolerância a falhas.
+1. **Laudos de Ultrassonografia Abdominal com IA e Auditoria:**
+   - Triagem e pré-seleção interativa de capturas de tela (`POST /api/ultrassom/triagem`).
+   - Pipeline em 2 etapas no Google Gemini (com suporte a áudio clínico auxiliar), validador biométrico determinístico (0 tokens), auditoria de coerência interna (0 tokens), preview HTML A4 ao vivo e compilação em **PDF** e **DOCX** editável.
+2. **Relatórios Cirúrgicos Padronizados:**
+   - Entrada via `.docx`, `.pages`, `.txt`, ditado em áudio e fotos intraoperatórias opcionais.
+   - Biblioteca com 14 modelos cirúrgicos globais (`modelos_cirurgicos/`), clonagem/personalização por usuário e extração de novos modelos a partir de relatórios existentes.
+3. **Personalização, Aprendizado Contínuo, Entrega e Modo Volante:**
+   - Clonagem visual e textual a partir de 1 a 10 PDFs (`PerfilLaudo` e `PerfilCirurgico`), Dicionário de Frases por órgão com flag **`Padrão IA`** e aprendizado contínuo pelo diff de edições.
+   - Entrega Inteligente (`/l/:token`, QR Code, resumo ao tutor e WhatsApp) e Modo Volante/Financeiro com gestão de Clínicas Parceiras, repasses, extrato em PDF e CSV.
 
 ---
 
-## 🛠️ Stack Tecnológica
+## Stack Tecnológica
 
-- **Backend:** Node.js (v18+) & Express.js.
-- **Inteligência Artificial:** Google Gemini (Gemini Flash Multimodal com fallback inteligente entre variantes).
-- **Processamento de Documentos:**
-  - `docx`: Geração nativa de documentos Microsoft Word / Apple Pages.
-  - `mammoth`: Leitor e extrator de arquivos `.docx`.
-  - `html2canvas` / `puppeteer`: Compilação de PDF headless no Linux/Render.
-  - `Microsoft Edge CLI`: Compilação milimétrica de PDF headless no Windows.
-- **Autenticação & Segurança:** Google Identity Services (Google SSO), JSON Web Tokens (JWT), Cookies HTTP-only, RBAC nativo.
-- **Frontend:** HTML5, Tailwind CSS, FontAwesome 6, Vanilla JS responsivo.
-- **DevOps:** Render Cloud Platform, Docker, GitHub Actions/Webhooks CI/CD.
-
----
-
-*Para entender a arquitetura interna e o fluxo de dados do sistema, continue a leitura em [ARCHITECTURE.md](./ARCHITECTURE.md).*
+- **Backend:** Node.js 20, Express 5, Prisma ORM (`@prisma/client` 5), PostgreSQL 16, Zod, Helmet, Express Rate Limit, Pino, Multer, Redis.
+- **Frontend:** React 18, Vite 6, Tailwind CSS 3, Lucide React (`frontend/`).
+- **Inteligência Artificial:** `@google/generative-ai` (Google Gemini) + módulos determinísticos de 0 tokens (`referencias_biometricas.js`, `auditor_coerencia.js`).
+- **Documentos:** Puppeteer / Chromium (PDF), `docx` (DOCX), `jszip`, `qrcode`, `poppler-utils`.
+- **Auth & Cobrança:** Google SSO (`google-auth-library`), JWT em cookie HTTP-only (`jsonwebtoken`), Stripe (`stripe`).
+- **DevOps & Testes:** Docker, Docker Compose, Nginx, GitHub Actions, Jest 29, Supertest, ESLint 9.
