@@ -2,7 +2,7 @@
 
 **Versão:** `2.1.2` (`vet-ultrasound-automation`)
 
-A **Vetaro** é uma plataforma SaaS multi-tenant para médicos veterinários e clínicas, construída originalmente a partir do padrão clínico da **UPA PET (Dra. Camila Bastos — CRMV/MG 22904)**. O sistema automatiza a análise, revisão, diagramação e entrega de **Laudos de Ultrassonografia Abdominal** e **Relatórios Cirúrgicos** utilizando inteligência artificial (**Google Gemini**), validações determinísticas de biometria e coerência, geração de documentos em **PDF** e **Word (`.docx`)**, gestão financeira para ultrassonografistas volantes e aprendizado contínuo a partir das edições do profissional.
+A **Vetaro** é uma plataforma SaaS multi-tenant para médicos veterinários e clínicas. O sistema automatiza a análise, revisão, diagramação e entrega de **Laudos de Ultrassonografia Abdominal** e **Relatórios Cirúrgicos** utilizando inteligência artificial (**Google Gemini**), validações determinísticas de biometria e coerência, geração de documentos em **PDF** e **Word (`.docx`)**, gestão financeira para ultrassonografistas volantes e aprendizado contínuo a partir das edições do profissional.
 
 ---
 
