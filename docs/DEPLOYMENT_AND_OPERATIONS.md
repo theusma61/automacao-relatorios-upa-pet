@@ -98,7 +98,41 @@ No **ID do cliente OAuth 2.0 (Aplicativo Web)**:
     "uptime": 123.45
   }
   ```
-- **Backup do Banco:** utilize [`scripts/backup_upa_pet.sh`](../scripts/backup_upa_pet.sh) para rotina de dump do PostgreSQL.
+- **Backup Diário Automatizado (03:00 BRT -> Google Drive + Telegram):**
+  A rotina completa é composta por:
+  - [`scripts/backup_upa_pet.sh`](../scripts/backup_upa_pet.sh): gera dump comprimido (`pg_dump -Fc`), valida integridade com `pg_restore --list`, envia para o Google Drive, sincroniza os volumes `upa_pet_app_uploads` e `upa_pet_app_outputs` de forma incremental com histórico de 30 dias (`--backup-dir`), aplica retenção (**7 dias na VPS / 30 dias no Drive** com `--drive-use-trash=false`), monitora espaço em disco e envia resumo/alertas via **Telegram**.
+  - [`scripts/restore_upa_pet.sh`](../scripts/restore_upa_pet.sh): lista backups locais/remotos, testa restauração em banco temporário isolado (`--test-restore`) e executa restauração segura de produção (`--restore-db` / `--restore-files`).
+  - [`scripts/setup-backup-vps.sh`](../scripts/setup-backup-vps.sh): instala `rclone`, cria `/etc/vetaro/backup.env` (baseado em [`scripts/backup.env.example`](../scripts/backup.env.example)), configura `logrotate` e ativa o `systemd` timer `vetaro-backup.timer` às **03:00 (Horário de Brasília)**.
+  - [`.github/workflows/backup-manual.yml`](../.github/workflows/backup-manual.yml): botão manual no GitHub Actions (`normal`, `dry-run`, `test-telegram`, `test-restore`) para disparo sob demanda na VPS.
+
+  **Configuração única na VPS:**
+  1. Instale o timer e dependências:
+     ```bash
+     sudo bash /var/www/vetaro/scripts/setup-backup-vps.sh
+     ```
+  2. Configure o Google Drive pessoal no `rclone` (recomendado usar escopo `drive.file` para restringir o acesso apenas à pasta criada pelo backup, sem acessar arquivos pessoais):
+     ```bash
+     sudo rclone config
+     ```
+     - `n` (New remote) → nome: `vetaro_drive` → tipo: `drive` (Google Drive).
+     - Deixe `client_id` e `client_secret` em branco (usa o OAuth padrão do `rclone`, evitando expiração de 7 dias de apps em modo *Testing*).
+     - Em `scope`, escolha `drive.file` (acesso apenas aos arquivos criados pelo próprio `rclone`).
+     - Em `Use web browser to automatically authenticate?`, responda `n` (VPS sem navegador).
+     - No seu PC Windows (com `rclone` instalado), execute o comando `rclone authorize "drive" ...` exibido no terminal da VPS, autorize sua conta Google no navegador e cole o token JSON de volta na VPS.
+  3. Crie um bot no Telegram (`@BotFather` → `/newbot`), envie uma mensagem para o novo bot e obtenha seu `chat_id` acessando `https://api.telegram.org/bot<SEU_TOKEN>/getUpdates`. Em seguida, preencha `TELEGRAM_BOT_TOKEN` e `TELEGRAM_CHAT_ID` em `/etc/vetaro/backup.env`:
+     ```bash
+     sudo nano /etc/vetaro/backup.env
+     ```
+  4. Valide tudo antes de aguardar as 03:00:
+     ```bash
+     sudo bash /var/www/vetaro/scripts/backup_upa_pet.sh --test-telegram
+     sudo bash /var/www/vetaro/scripts/backup_upa_pet.sh --dry-run
+     sudo systemctl start vetaro-backup.service
+     sudo bash /var/www/vetaro/scripts/restore_upa_pet.sh --test-restore
+     systemctl list-timers vetaro-backup.timer
+     ```
+  - **Segurança:** o `.env` da aplicação (chaves Stripe/Gemini/JWT) propositalmente **não** é enviado em texto puro para o Drive; mantenha uma cópia segura no seu gerenciador de senhas.
+  - **Logs do backup:** `journalctl -u vetaro-backup.service -n 50 --no-pager` ou `/var/log/vetaro-backup.log`.
 - **Problemas comuns:**
   - *Erro de schema/migration em produção:* execute `npx prisma migrate deploy` e `node scripts/ensure-schema.js` (ambos já rodam no entrypoint do `Dockerfile`).
   - *Erro ao gerar PDF no Linux:* verifique `CHROME_BIN=/usr/bin/chromium` / `PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium` no container ou rode `npx puppeteer browsers install chrome` em ambiente sem Docker.
